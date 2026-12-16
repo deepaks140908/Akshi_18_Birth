@@ -8,13 +8,15 @@ import { SPECIAL_QUALITIES } from '../data/specialQualities';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useViewport } from '../hooks/useViewport';
 
 /**
  * Manages the cinematic GSAP intro camera glide, phase-based camera transitions,
- * milestone, quality, book & Little World focus glides, and pointer parallax.
+ * responsive mobile/tablet/orientation framing, and subtle pointer parallax.
  */
 export default function CameraRig() {
   const { camera } = useThree();
+  const { isMobile, isSmallPhone, isTablet, isLandscape } = useViewport();
   const {
     currentPhase,
     phaseConfig,
@@ -34,19 +36,19 @@ export default function CameraRig() {
   const hasMounted = useRef(false);
 
   const desiredCamera = useMemo(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const zPull = isSmallPhone ? 2.6 : isMobile ? 2.0 : isTablet ? 1.0 : isLandscape ? 1.2 : 0;
 
     if (currentPhase === PHASES.OPENING) {
       if (openingStage === OPENING_STAGES.CANDLE_BLOW || openingStage === OPENING_STAGES.CAKE_CUT) {
         return {
-          position: isMobile ? [-0.35, 1.85, 6.6] : [-0.35, 1.55, 5.1],
+          position: isMobile ? [-0.35, 1.85, 6.8 + (isSmallPhone ? 0.6 : 0)] : [-0.35, 1.55, 5.1],
           target: [-0.35, 0.2, 0],
           isFocused: true,
         };
       }
       if (openingStage === OPENING_STAGES.GIFT_BOX) {
         return {
-          position: isMobile ? [1.2, 1.55, 6.2] : [1.15, 1.28, 4.8],
+          position: isMobile ? [1.2, 1.55, 6.4] : [1.15, 1.28, 4.8],
           target: [1.35, 0.12, 0.2],
           isFocused: true,
         };
@@ -60,7 +62,7 @@ export default function CameraRig() {
       }
       // INTRO / CAKE
       return {
-        position: isMobile ? [0, 1.85, 7.6] : [0, 1.65, 6.4],
+        position: isMobile ? [0, 1.9, 7.9 + (isSmallPhone ? 0.6 : 0)] : [0, 1.65, 6.4],
         target: [0.15, 0.25, 0],
         isFocused: false,
       };
@@ -72,7 +74,7 @@ export default function CameraRig() {
           position: [
             m.position[0] + m.cameraOffset[0],
             m.position[1] + m.cameraOffset[1],
-            m.position[2] + m.cameraOffset[2],
+            m.position[2] + m.cameraOffset[2] + (isMobile ? 1.1 : 0),
           ],
           target: [m.position[0], m.position[1] + 0.45, m.position[2]],
           isFocused: true,
@@ -86,7 +88,7 @@ export default function CameraRig() {
           position: [
             q.position[0] + q.cameraOffset[0],
             q.position[1] + q.cameraOffset[1],
-            q.position[2] + q.cameraOffset[2],
+            q.position[2] + q.cameraOffset[2] + (isMobile ? 0.9 : 0),
           ],
           target: [q.position[0], q.position[1] + 0.48, q.position[2]],
           isFocused: true,
@@ -95,7 +97,7 @@ export default function CameraRig() {
     }
     if (currentPhase === PHASES.BOOK && isBookOpen) {
       return {
-        position: [0, 1.55, -65.4],
+        position: [0, 1.55, -65.4 + (isMobile ? 1.2 : 0)],
         target: [0, 0.44, -68.0],
         isFocused: true,
       };
@@ -104,14 +106,20 @@ export default function CameraRig() {
       const z = WORLD_ZONES.find((item) => item.id === activeWorldZone);
       if (z) {
         return {
-          position: z.cameraPosition,
+          position: [
+            z.cameraPosition[0],
+            z.cameraPosition[1],
+            z.cameraPosition[2] + (isMobile ? 1.6 : 0),
+          ],
           target: z.cameraTarget,
           isFocused: true,
         };
       }
     }
+
+    const [px, py, pz] = phaseConfig.cameraPosition;
     return {
-      position: phaseConfig.cameraPosition,
+      position: [px, py + (isMobile ? 0.2 : 0), pz + zPull],
       target: phaseConfig.cameraTarget,
       isFocused: false,
     };
@@ -123,7 +131,20 @@ export default function CameraRig() {
     isBookOpen,
     activeWorldZone,
     openingStage,
+    isMobile,
+    isSmallPhone,
+    isTablet,
+    isLandscape,
   ]);
+
+  // Adapt FOV on narrow portrait phones so wide 3D scenes stay framed
+  useEffect(() => {
+    const targetFov = isSmallPhone ? 52 : isMobile ? 48 : phaseConfig.fov || 42;
+    if (camera.fov !== targetFov) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, isMobile, isSmallPhone, phaseConfig.fov]);
 
   useEffect(() => {
     const [tx, ty, tz] = desiredCamera.position;

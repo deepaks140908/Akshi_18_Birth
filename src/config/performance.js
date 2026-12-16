@@ -21,6 +21,9 @@ export function detectHardwareTier() {
 
   const cores = navigator.hardwareConcurrency || 4;
   const memory = navigator.deviceMemory || 8;
+  const isMobileViewport = window.innerWidth < 768;
+  const isCoarsePointer =
+    window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
   let isIntegratedGPU = false;
   try {
@@ -43,8 +46,11 @@ export function detectHardwareTier() {
     isIntegratedGPU = true;
   }
 
-  // Intel Core i3 / <=4 cores / <=8GB RAM / integrated graphics -> performance profile
-  cachedTier = cores <= 4 || memory <= 8 || isIntegratedGPU ? 'performance' : 'quality';
+  // Intel Core i3 / <=4 cores / <=8GB RAM / integrated graphics / mobile -> performance profile
+  cachedTier =
+    cores <= 4 || memory <= 8 || isIntegratedGPU || isMobileViewport || isCoarsePointer
+      ? 'performance'
+      : 'quality';
   return cachedTier;
 }
 
