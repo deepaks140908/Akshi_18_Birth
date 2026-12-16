@@ -51,7 +51,7 @@ const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
       charging
         ? 'Charging paused — 100% friendship energy already!'
         : 'Super cute charging mode activated! ⚡',
-      '#75B9A7'
+      '#E7CC91'
     );
   };
 
@@ -67,29 +67,29 @@ const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
       {/* Reflective Platform */}
       <mesh position={[0, -0.35, 0]} receiveShadow>
         <cylinderGeometry args={[2.25, 1.95, 0.26, 32]} />
-        <meshStandardMaterial color="#102A2A" roughness={0.35} metalness={0.4} />
+        <meshStandardMaterial color="#15141A" roughness={0.35} metalness={0.4} />
       </mesh>
 
       {/* Large 3D Smartphone */}
       <group ref={phoneRef} position={[0, 0.72, 0]} rotation={[-0.08, 0, 0]}>
         <RoundedBox args={[0.96, 1.72, 0.1]} radius={0.08} castShadow>
-          <meshStandardMaterial color="#174B45" metalness={0.65} roughness={0.25} />
+          <meshStandardMaterial color="#1C1922" metalness={0.65} roughness={0.25} />
         </RoundedBox>
 
         {/* Interactive Screen */}
         <mesh position={[0, 0, 0.052]} onClick={handleScreenClick}>
           <planeGeometry args={[0.84, 1.56]} />
           <meshStandardMaterial
-            color={unlocked ? '#102A2A' : '#071C1B'}
-            emissive={unlocked ? '#548CCB' : '#174B45'}
+            color={unlocked ? '#15141A' : '#09090D'}
+            emissive={unlocked ? '#B97872' : '#542B39'}
             emissiveIntensity={unlocked ? 0.35 : 0.12}
           />
         </mesh>
 
-        <Text position={[0, 0.25, 0.06]} fontSize={0.11} color="#F3EDE2" anchorX="center">
+        <Text position={[0, 0.25, 0.06]} fontSize={0.11} color="#F6EBDD" anchorX="center">
           {unlocked ? '9:41 PM' : 'LOCKED'}
         </Text>
-        <Text position={[0, -0.05, 0.06]} fontSize={0.065} color="#A5E6D3" anchorX="center">
+        <Text position={[0, -0.05, 0.06]} fontSize={0.065} color="#D6B779" anchorX="center">
           {unlocked ? 'Tap screen to lock' : 'Tap screen to unlock'}
         </Text>
 
@@ -97,8 +97,8 @@ const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
         <group position={[0, -0.96, 0]} onClick={handleChargeClick}>
           <RoundedBox args={[0.42, 0.14, 0.08]} radius={0.04}>
             <meshStandardMaterial
-              color="#75B9A7"
-              emissive={charging ? '#75B9A7' : '#000000'}
+              color="#D6B779"
+              emissive={charging ? '#D6B779' : '#000000'}
               emissiveIntensity={charging ? 0.9 : 0}
               toneMapped={false}
             />

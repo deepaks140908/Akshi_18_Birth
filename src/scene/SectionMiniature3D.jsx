@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { THEME } from '../config/theme';
 import { PHASES } from '../config/phases';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { RealisticRose3D, SculptedHeart3D } from './shared/RealisticModels';
 
 /**
  * Lightweight miniature LOD 3D hero objects for each of the 8 major sections.
@@ -124,33 +125,18 @@ const SectionMiniature3D = memo(function SectionMiniature3D({ phaseId, isHovered
       case PHASES.SPECIAL:
         return (
           <group>
-            <mesh position={[-0.15, 0.15, 0]}>
-              <sphereGeometry args={[0.2, 14, 14]} />
-              <meshPhysicalMaterial color={THEME.colors.aqua} transmission={0.75} transparent roughness={0.1} />
-            </mesh>
-            <mesh position={[0.15, 0.15, 0]}>
-              <sphereGeometry args={[0.2, 14, 14]} />
-              <meshPhysicalMaterial color={THEME.colors.aqua} transmission={0.75} transparent roughness={0.1} />
-            </mesh>
-            <mesh position={[0, -0.1, 0]} rotation={[0, 0, Math.PI]}>
-              <coneGeometry args={[0.33, 0.42, 14]} />
-              <meshPhysicalMaterial color={THEME.colors.emeraldHighlight} transmission={0.75} transparent roughness={0.1} />
-            </mesh>
-            {[-0.45, 0.45].map((x, idx) => (
-              <mesh key={idx} position={[x, -0.25, 0.15]}>
-                <dodecahedronGeometry args={[0.12, 0]} />
-                <meshStandardMaterial color={THEME.colors.champagneGold} emissive={THEME.colors.champagneGold} emissiveIntensity={0.5} />
-              </mesh>
-            ))}
+            <SculptedHeart3D position={[0, 0.14, 0]} scale={0.95} color={THEME.colors.aqua} glass />
+            <RealisticRose3D position={[-0.36, -0.14, 0.14]} scale={0.62} petalColor={THEME.colors.emeraldHighlight} />
+            <RealisticRose3D position={[0.36, -0.14, 0.14]} scale={0.62} petalColor="#FAD2DC" />
           </group>
         );
 
-      /* 5. A–Z Magical Book: Emerald Hardcover Book with Gold Embossed Trim */
+      /* 5. A–Z Magical Book: Charcoal Hardcover Book with Gold Embossed Trim */
       case PHASES.BOOK:
         return (
           <group rotation={[-0.3, 0.2, 0]}>
             <RoundedBox args={[0.88, 1.16, 0.18]} radius={0.03}>
-              <meshStandardMaterial color="#12423B" roughness={0.28} metalness={0.2} />
+              <meshStandardMaterial color="#15141A" roughness={0.28} metalness={0.2} />
             </RoundedBox>
             <mesh position={[0.445, 0, 0]}>
               <boxGeometry args={[0.01, 1.1, 0.14]} />
@@ -186,35 +172,48 @@ const SectionMiniature3D = memo(function SectionMiniature3D({ phaseId, isHovered
           </group>
         );
 
-      /* 7. Our Friendship Promises: Glowing 3D Lantern */
+      /* 7. Our Friendship Promises: Framed Glowing 3D Lantern */
       case PHASES.PROMISES:
         return (
           <group>
-            <mesh position={[0, 0.28, 0]}>
-              <cylinderGeometry args={[0.16, 0.24, 0.06, 12]} />
+            <mesh position={[0, 0.3, 0]}>
+              <coneGeometry args={[0.26, 0.14, 6]} />
+              <meshStandardMaterial color={THEME.colors.deepEmerald} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.24, 0]}>
+              <cylinderGeometry args={[0.24, 0.24, 0.04, 6]} />
               <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} />
             </mesh>
+            {[0, 1, 2, 3, 4, 5].map((i) => {
+              const ang = (i * Math.PI * 2) / 6;
+              return (
+                <mesh key={i} position={[Math.cos(ang) * 0.2, 0, Math.sin(ang) * 0.2]}>
+                  <cylinderGeometry args={[0.012, 0.012, 0.42, 6]} />
+                  <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} />
+                </mesh>
+              );
+            })}
             <mesh>
-              <cylinderGeometry args={[0.22, 0.22, 0.48, 8]} />
+              <cylinderGeometry args={[0.16, 0.16, 0.38, 12]} />
               <meshStandardMaterial
                 color={THEME.colors.champagneGold}
                 emissive={THEME.colors.champagneGold}
-                emissiveIntensity={1.1}
+                emissiveIntensity={1.05}
               />
             </mesh>
-            <mesh position={[0, -0.28, 0]}>
-              <cylinderGeometry args={[0.22, 0.14, 0.06, 12]} />
+            <mesh position={[0, -0.25, 0]}>
+              <cylinderGeometry args={[0.24, 0.16, 0.06, 6]} />
               <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} />
             </mesh>
           </group>
         );
 
-      /* 8. Final Birthday Letter: Emerald Envelope, Gold Seal & Fountain Pen */
+      /* 8. Final Birthday Letter: Charcoal Envelope, Gold Seal & Fountain Pen */
       case PHASES.FINALE:
         return (
           <group rotation={[-0.2, 0, 0]}>
             <RoundedBox args={[1.05, 0.7, 0.06]} radius={0.025}>
-              <meshStandardMaterial color="#13423B" roughness={0.45} />
+              <meshStandardMaterial color="#15141A" roughness={0.45} />
             </RoundedBox>
             <mesh position={[0, 0.05, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.1, 0.1, 0.03, 12]} />

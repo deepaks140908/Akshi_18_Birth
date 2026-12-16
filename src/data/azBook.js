@@ -5,12 +5,12 @@
  */
 
 export const LETTER_COLORS = {
-  AE: '#E85D75', // A–E: Rose Pink
-  FJ: '#548CCB', // F–J: Sky Blue
-  KO: '#4C9B76', // K–O: Sage Green
-  PT: '#D69A32', // P–T: Mustard Gold
-  UZ: '#9670BD', // U–Z: Lavender
-  FINALE: '#D6B98C', // Final Birthday Note: Champagne Gold
+  AE: '#B97872', // A–E: Rose Gold
+  FJ: '#548CCB', // F–J: Royal Blue
+  KO: '#B99552', // K–O: Rich Gold
+  PT: '#D6B779', // P–T: Champagne Gold
+  UZ: '#9670BD', // U–Z: Royal Violet
+  FINALE: '#D6B779', // Final Birthday Note: Champagne Gold
 };
 
 export function getLetterColor(letter) {

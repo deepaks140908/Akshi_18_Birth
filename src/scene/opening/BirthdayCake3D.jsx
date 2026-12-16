@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { THEME } from '../../config/theme';
+import { RealisticRose3D } from '../shared/RealisticModels';
 import CandleFlame from './CandleFlame';
 import CakeCutAnimation from './CakeCutAnimation';
 import CakeKnife3D from './CakeKnife3D';
@@ -47,10 +48,10 @@ const BirthdayCake3D = memo(function BirthdayCake3D({
         <meshStandardMaterial color="#F3EDE2" roughness={0.48} />
       </mesh>
 
-      {/* Middle Tier (Deep Emerald Frosting) */}
+      {/* Middle Tier (Subtle Burgundy Velvet Frosting) */}
       <mesh position={[0, 0.62, 0]}>
         <cylinderGeometry args={[0.66, 0.68, 0.36, 28]} />
-        <meshStandardMaterial color={THEME.colors.deepEmerald} roughness={0.42} />
+        <meshStandardMaterial color={THEME.colors.burgundy} roughness={0.45} />
       </mesh>
 
       {/* Top Tier (Ivory Frosting) */}
@@ -71,19 +72,25 @@ const BirthdayCake3D = memo(function BirthdayCake3D({
         </mesh>
       ))}
 
-      {/* Small Sugar Flowers & Pearls */}
+      {/* Sculpted 3D Sugar Roses & Piped Pearls */}
       {[0, 1, 2, 3, 4, 5].map((i) => {
         const ang = (i * Math.PI * 2) / 6;
         return (
-          <mesh
+          <RealisticRose3D
             key={i}
-            position={[Math.cos(ang) * 0.67, 0.48, Math.sin(ang) * 0.67]}
-          >
-            <dodecahedronGeometry args={[0.045, 0]} />
-            <meshStandardMaterial
-              color={i % 2 === 0 ? '#FAD2DC' : THEME.colors.aqua}
-              roughness={0.3}
-            />
+            position={[Math.cos(ang) * 0.68, 0.46, Math.sin(ang) * 0.68]}
+            scale={0.34}
+            petalColor={i % 2 === 0 ? THEME.colors.roseGold : THEME.colors.warmIvory}
+            withStem={false}
+          />
+        );
+      })}
+      {Array.from({ length: 14 }, (_, i) => {
+        const ang = (i * Math.PI * 2) / 14;
+        return (
+          <mesh key={`pearl-${i}`} position={[Math.cos(ang) * 0.89, 0.03, Math.sin(ang) * 0.89]}>
+            <sphereGeometry args={[0.028, 8, 8]} />
+            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.75} roughness={0.22} />
           </mesh>
         );
       })}

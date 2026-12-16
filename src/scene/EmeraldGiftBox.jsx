@@ -66,17 +66,17 @@ export default function EmeraldGiftBox({ position = [0, 0.28, 0] }) {
 
   const glassMaterialProps = useMemo(
     () => ({
-      color: '#0e3d37',
+      color: '#181620',
       transmission: 0.78,
       opacity: 1,
       transparent: true,
       ior: 1.52,
       thickness: 1.35,
       roughness: 0.09,
-      metalness: 0.06,
+      metalness: 0.08,
       clearcoat: 1,
       clearcoatRoughness: 0.06,
-      attenuationColor: THEME.colors.emeraldHighlight,
+      attenuationColor: THEME.colors.champagneGold,
       attenuationDistance: 1.5,
       envMapIntensity: 1.85,
     }),

@@ -7,6 +7,7 @@ import { PHASES } from '../config/phases';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
+import { getLeatherTexture } from '../utils/proceduralTextures';
 
 /**
  * Reusable 3D Magical Memory Book ("26 LITTLE THINGS ABOUT YOU").
@@ -39,16 +40,19 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
     return geo;
   }, []);
 
+  const leatherTex = useMemo(() => getLeatherTexture(), []);
+
   const coverMaterialProps = useMemo(
     () => ({
-      color: '#12423b',
-      roughness: 0.28,
-      metalness: 0.2,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.45,
+      map: leatherTex,
+      color: '#15141A',
+      roughness: 0.38,
+      metalness: 0.15,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.35,
     }),
-    []
+    [leatherTex]
   );
 
   const goldMaterialProps = useMemo(
@@ -150,14 +154,20 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
         <RoundedBox args={[0.07, 2.16, 0.34]} radius={0.025} smoothness={4} castShadow>
           <meshPhysicalMaterial {...coverMaterialProps} />
         </RoundedBox>
-        {/* Embossed Champagne-Gold Spine Bands */}
-        {[-0.68, 0, 0.68].map((y) => (
-          <mesh key={y} position={[-0.036, y, 0]}>
-            <boxGeometry args={[0.012, 0.045, 0.33]} />
+        {/* Embossed Champagne-Gold Spine Bands & Raised Hubs */}
+        {[-0.68, -0.22, 0.22, 0.68].map((y) => (
+          <mesh key={y} position={[-0.038, y, 0]}>
+            <boxGeometry args={[0.016, 0.045, 0.34]} />
             <meshStandardMaterial {...goldMaterialProps} />
           </mesh>
         ))}
       </group>
+
+      {/* Hanging Silk Bookmark Ribbon */}
+      <mesh position={[0.25, -1.16, 0.02]} rotation={[0, 0, 0.06]}>
+        <boxGeometry args={[0.075, 0.32, 0.008]} />
+        <meshStandardMaterial color={THEME.colors.champagneGold} roughness={0.4} metalness={0.45} />
+      </mesh>
 
       {/* Realistic White Page Block with Gold-Gilded Edges */}
       <group position={[0.01, 0, -0.005]}>

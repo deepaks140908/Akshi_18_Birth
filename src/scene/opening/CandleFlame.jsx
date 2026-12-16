@@ -129,7 +129,7 @@ const CandleFlame = memo(function CandleFlame({
       {showSmoke && (
         <points ref={smokeRef} geometry={smokeGeo} position={[0, 0.26, 0]}>
           <pointsMaterial
-            color="#A5E6D3"
+            color="#E9DDC8"
             size={0.032}
             transparent
             opacity={0.65}

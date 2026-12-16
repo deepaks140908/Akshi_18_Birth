@@ -11,7 +11,7 @@ export const FRIENDSHIP_PROMISES = [
     text: 'Unakku support thevaipadumbodhu, un feelings-ah ketka naan iruppen.',
     shape: 'cylinder',
     symbol: 'shield',
-    color: '#75B9A7',
+    color: '#D6B779',
     position: [-3.2, 0.95, -99.6],
   },
   {
@@ -21,7 +21,7 @@ export const FRIENDSHIP_PROMISES = [
     text: 'Un smile eppavume ippadiye irukkanum. Un happiness romba important.',
     shape: 'sphere',
     symbol: 'sun',
-    color: '#D6B98C',
+    color: '#E9DDC8',
     position: [-2.2, 1.35, -101.6],
   },
   {
@@ -31,7 +31,7 @@ export const FRIENDSHIP_PROMISES = [
     text: 'Un cute habits, innocent reactions and genuine character-ah eppavume maintain pannu.',
     shape: 'octahedron',
     symbol: 'star',
-    color: '#A5E6D3',
+    color: '#B97872',
     position: [-1.05, 1.75, -103.0],
   },
   {

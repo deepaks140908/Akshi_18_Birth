@@ -202,9 +202,9 @@ const Envelope3D = memo(function Envelope3D({ position = [0, 0.55, -116.5] }) {
         openFinalLetter();
       }}
     >
-      {/* Emerald Envelope Body */}
+      {/* Charcoal Obsidian Envelope Body */}
       <RoundedBox args={[1.86, 1.24, 0.07]} radius={0.025} castShadow receiveShadow>
-        <meshStandardMaterial color="#13423B" roughness={0.55} metalness={0.12} />
+        <meshStandardMaterial color="#15141A" roughness={0.55} metalness={0.14} />
       </RoundedBox>
 
       {/* Champagne-Gold Edge Trim */}
@@ -242,7 +242,7 @@ const Envelope3D = memo(function Envelope3D({ position = [0, 0.55, -116.5] }) {
       {/* Hinged Top Flap */}
       <group ref={flapRef} position={[0, 0.6, 0.04]}>
         <mesh geometry={flapGeo} castShadow>
-          <meshStandardMaterial color="#174B45" roughness={0.5} metalness={0.15} />
+          <meshStandardMaterial color="#1C1922" roughness={0.5} metalness={0.15} />
         </mesh>
 
         {/* Heart-Shaped Embossed Champagne-Gold Wax Seal (Splits on Click) */}

@@ -2,17 +2,17 @@ import { memo } from 'react';
 
 const PASTELS = {
   rose: '#FAD2DC',
-  roseDeep: '#E85D75',
+  roseDeep: '#B97872',
   sky: '#D3E6FA',
   skyDeep: '#548CCB',
-  sage: '#D4EFE0',
-  sageDeep: '#4C9B76',
+  sage: '#F3DFC1',
+  sageDeep: '#B99552',
   gold: '#FCE9C2',
-  goldDeep: '#D69A32',
+  goldDeep: '#D6B779',
   lavender: '#E6DAF7',
   lavenderDeep: '#9670BD',
   peach: '#FFE0CC',
-  cream: '#FFF9EE',
+  cream: '#F6EBDD',
 };
 
 /**
@@ -287,7 +287,7 @@ export const BirthdayCakeSticker = memo(function BirthdayCakeSticker() {
         {/* Candles */}
         <rect x="35" y="24" width="2.5" height="9" rx="1" fill="#548CCB" />
         <rect x="42.75" y="22" width="2.5" height="11" rx="1" fill="#E85D75" />
-        <rect x="50.5" y="24" width="2.5" height="9" rx="1" fill="#4C9B76" />
+        <rect x="50.5" y="24" width="2.5" height="9" rx="1" fill="#B99552" />
         {/* Top cake tier */}
         <rect x="27" y="33" width="34" height="15" rx="4" fill="#FAD2DC" stroke="#E85D75" strokeWidth="1.5" />
         <path d="M27 38 Q33 42 39 38 Q44 42 49 38 Q55 42 61 38" stroke="#FFFFFF" strokeWidth="2.5" fill="none" strokeLinecap="round" />

@@ -5,62 +5,33 @@ import * as THREE from 'three';
 import { THEME } from '../config/theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
+import { RealisticRose3D, SculptedHeart3D, Star5Point3D } from './shared/RealisticModels';
 
 /**
- * Symbolic 3D icon crowning or glowing inside each lantern.
+ * Symbolic 3D finial crowning each decorative lantern.
  */
 function LanternSymbol({ symbol, color, intensity }) {
   switch (symbol) {
-    case 'shield':
-      return (
-        <mesh position={[0, 0.34, 0]}>
-          <cylinderGeometry args={[0.08, 0.03, 0.14, 6]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
-        </mesh>
-      );
-    case 'sun':
-      return (
-        <mesh position={[0, 0.34, 0]}>
-          <sphereGeometry args={[0.075, 12, 12]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
-        </mesh>
-      );
     case 'star':
     case 'spark':
-      return (
-        <mesh position={[0, 0.34, 0]}>
-          <octahedronGeometry args={[0.085, 0]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
-        </mesh>
-      );
-    case 'wave':
-      return (
-        <mesh position={[0, 0.34, 0]} rotation={[Math.PI / 3, 0, 0]}>
-          <torusGeometry args={[0.07, 0.018, 8, 20]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
-        </mesh>
-      );
-    case 'wing':
-      return (
-        <mesh position={[0, 0.34, 0]} rotation={[0, 0, Math.PI / 4]}>
-          <coneGeometry args={[0.07, 0.16, 4]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
-        </mesh>
-      );
+      return <Star5Point3D position={[0, 0.42, 0]} scale={0.42} color={color} emissiveIntensity={intensity * 0.6} />;
     case 'heart':
+      return <SculptedHeart3D position={[0, 0.42, 0]} scale={0.38} color={color} emissiveIntensity={intensity * 0.6} />;
+    case 'sun':
+      return <RealisticRose3D position={[0, 0.4, 0]} scale={0.45} petalColor={color} withStem={false} />;
     default:
       return (
-        <mesh position={[0, 0.34, 0]}>
-          <dodecahedronGeometry args={[0.08, 0]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />
+        <mesh position={[0, 0.4, 0]}>
+          <torusGeometry args={[0.075, 0.016, 8, 20]} />
+          <meshStandardMaterial color={color} metalness={0.85} roughness={0.2} />
         </mesh>
       );
   }
 }
 
 /**
- * Individual interactive 3D Promise Lantern with unique silhouette,
- * symbolic icon, floating animation, emerging particles, and focus-to-camera glide.
+ * Realistic decorative 3D Promise Lantern with framed glass cage, vertical ribs,
+ * beveled roof & base, symbolic finial, and emerging golden particles.
  */
 const PromiseLantern = memo(function PromiseLantern({
   promise,
@@ -123,34 +94,14 @@ const PromiseLantern = memo(function PromiseLantern({
   });
 
   const emissiveIntensity = isSelected
-    ? 1.75
+    ? 1.5
     : hovered
-      ? 1.35
+      ? 1.2
       : isOpened
-        ? 1.05
+        ? 0.95
         : isDimmed
-          ? 0.28
-          : 0.72;
-
-  const renderShape = () => {
-    switch (promise.shape) {
-      case 'cylinder':
-        return <cylinderGeometry args={[0.19, 0.19, 0.44, 14]} />;
-      case 'sphere':
-        return <sphereGeometry args={[0.24, 16, 16]} />;
-      case 'octahedron':
-        return <octahedronGeometry args={[0.26, 0]} />;
-      case 'prism':
-        return <cylinderGeometry args={[0.22, 0.22, 0.44, 6]} />;
-      case 'diamond':
-        return <coneGeometry args={[0.24, 0.48, 6]} />;
-      case 'pagoda':
-        return <cylinderGeometry args={[0.14, 0.25, 0.46, 8]} />;
-      case 'lotus':
-      default:
-        return <dodecahedronGeometry args={[0.24, 0]} />;
-    }
-  };
+          ? 0.25
+          : 0.68;
 
   return (
     <group
@@ -173,36 +124,53 @@ const PromiseLantern = memo(function PromiseLantern({
         onSelect(index);
       }}
     >
-      {/* Top & Bottom Champagne-Gold Caps */}
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.16, 0.22, 0.05, 12]} />
-        <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} roughness={0.25} />
+      {/* Pagoda Roof & Finial */}
+      <mesh position={[0, 0.28, 0]}>
+        <coneGeometry args={[0.28, 0.14, 6]} />
+        <meshStandardMaterial color={THEME.colors.deepEmerald} roughness={0.35} metalness={0.25} />
       </mesh>
-      <mesh position={[0, -0.25, 0]}>
-        <cylinderGeometry args={[0.2, 0.14, 0.05, 12]} />
+      <mesh position={[0, 0.22, 0]}>
+        <cylinderGeometry args={[0.25, 0.26, 0.04, 6]} />
         <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} roughness={0.25} />
       </mesh>
 
-      {/* Unique Glowing Lantern Body */}
-      <mesh castShadow>
-        {renderShape()}
+      {/* Base */}
+      <mesh position={[0, -0.25, 0]}>
+        <cylinderGeometry args={[0.24, 0.18, 0.06, 6]} />
+        <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} roughness={0.25} />
+      </mesh>
+
+      {/* 6 Vertical Golden Frame Ribs */}
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const ang = (i * Math.PI * 2) / 6;
+        return (
+          <mesh key={i} position={[Math.cos(ang) * 0.21, 0, Math.sin(ang) * 0.21]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.44, 6]} />
+            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} roughness={0.22} />
+          </mesh>
+        );
+      })}
+
+      {/* Warm Glowing Inner Glass Core */}
+      <mesh>
+        <cylinderGeometry args={[0.17, 0.17, 0.38, 12]} />
         <meshStandardMaterial
           color={promise.color}
           emissive={promise.color}
           emissiveIntensity={emissiveIntensity}
-          roughness={0.22}
+          roughness={0.2}
           transparent
-          opacity={isDimmed ? 0.45 : 0.92}
+          opacity={isDimmed ? 0.42 : 0.9}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Symbolic Top Icon */}
+      {/* Symbolic Finial */}
       <LanternSymbol symbol={promise.symbol} color={THEME.colors.champagneGold} intensity={emissiveIntensity} />
 
       {/* Number Badge */}
       <Text
-        position={[0, -0.4, 0.18]}
+        position={[0, -0.4, 0.2]}
         fontSize={0.09}
         color={THEME.colors.textMain}
         anchorX="center"
@@ -225,7 +193,6 @@ const PromiseLantern = memo(function PromiseLantern({
         </points>
       )}
 
-      {/* Dynamic Lantern PointLight when Hovered or Selected */}
       {(isSelected || hovered) && (
         <pointLight
           position={[0, 0, 0.25]}

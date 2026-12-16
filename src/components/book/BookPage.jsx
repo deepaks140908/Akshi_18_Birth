@@ -5,10 +5,10 @@ import { LetterSticker, BirthdayCakeSticker } from './ScrapbookStickers';
 const PageHero3D = lazy(() => import('./PageHero3D'));
 
 const WASHI_PASTELS = [
-  'rgba(232, 93, 117, 0.24)',
-  'rgba(84, 140, 203, 0.24)',
-  'rgba(76, 155, 118, 0.24)',
-  'rgba(214, 154, 50, 0.26)',
+  'rgba(185, 120, 114, 0.28)',
+  'rgba(214, 183, 121, 0.28)',
+  'rgba(84, 43, 57, 0.24)',
+  'rgba(185, 149, 82, 0.28)',
   'rgba(150, 112, 189, 0.24)',
 ];
 
@@ -72,9 +72,9 @@ const BookPage = memo(function BookPage({ page, totalPages }) {
       {/* 2. Margin Corner Doodles (Stickers 3, 4, 5, 6) */}
       <div className="scrapbook-margin-doodles" aria-hidden="true">
         <Star size={13} className="m-doodle m-doodle-1" style={{ color: accentColor }} />
-        <Heart size={12} className="m-doodle m-doodle-2" style={{ color: '#E85D75' }} />
-        <Flower2 size={14} className="m-doodle m-doodle-3" style={{ color: '#4C9B76' }} />
-        <Sparkles size={13} className="m-doodle m-doodle-4" style={{ color: '#D69A32' }} />
+        <Heart size={12} className="m-doodle m-doodle-2" style={{ color: '#B97872' }} />
+        <Flower2 size={14} className="m-doodle m-doodle-3" style={{ color: '#B99552' }} />
+        <Sparkles size={13} className="m-doodle m-doodle-4" style={{ color: '#D6B779' }} />
       </div>
 
       {/* Single-Side Delicate Ornamental Border (Left Side Only) */}
@@ -131,9 +131,9 @@ const BookPage = memo(function BookPage({ page, totalPages }) {
               <div className="final-sticker-strip" aria-hidden="true">
                 <BirthdayCakeSticker />
                 <div className="final-mini-badges">
-                  <Star size={14} style={{ color: '#D69A32' }} />
-                  <Heart size={14} style={{ color: '#E85D75' }} />
-                  <Flower2 size={14} style={{ color: '#4C9B76' }} />
+                  <Star size={14} style={{ color: '#D6B779' }} />
+                  <Heart size={14} style={{ color: '#B97872' }} />
+                  <Flower2 size={14} style={{ color: '#B99552' }} />
                   <Sparkles size={14} style={{ color: '#9670BD' }} />
                 </div>
               </div>

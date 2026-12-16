@@ -200,7 +200,7 @@ const GiftBox3D = memo(function GiftBox3D({
       <group ref={lidRef} position={[0, 0.38, -0.48]}>
         <group position={[0, 0, 0.48]}>
           <RoundedBox args={[1.04, 0.18, 1.04]} radius={0.035} smoothness={4}>
-            <meshStandardMaterial color="#13423B" roughness={0.3} metalness={0.2} />
+            <meshStandardMaterial color="#181620" roughness={0.3} metalness={0.22} />
           </RoundedBox>
           <mesh>
             <boxGeometry args={[1.05, 0.19, 0.14]} />

@@ -6,6 +6,8 @@ import { SLEEPY_MESSAGES } from '../../data/littleWorld';
 import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { createSeededRandom } from '../../utils/random';
+import { getFabricTexture, getWoodTexture } from '../../utils/proceduralTextures';
+import { RealisticTeddy3D, Star5Point3D } from '../shared/RealisticModels';
 
 /**
  * Zone 1: Sleepy Kingdom — Dreamy nighttime island with floating bed,
@@ -22,6 +24,8 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
   const pillowRef = useRef();
   const cloudsRef = useRef();
   const firefliesRef = useRef();
+  const woodTex = useMemo(() => getWoodTexture(), []);
+  const duvetTex = useMemo(() => getFabricTexture('#9670BD'), []);
 
   const fireflyGeo = useMemo(() => {
     const rand = createSeededRandom(601);
@@ -72,7 +76,7 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
       dreamyNight
         ? 'Soft twilight returned to Sleepy Kingdom.'
         : 'Deep dreamy night atmosphere activated!',
-      '#A5E6D3'
+      '#F4DFA9'
     );
   };
 
@@ -91,36 +95,48 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
       {/* Island Base */}
       <mesh position={[0, -0.35, 0]} receiveShadow>
         <cylinderGeometry args={[2.3, 2.0, 0.28, 32]} />
-        <meshStandardMaterial color="#102A2A" roughness={0.45} metalness={0.25} />
+        <meshStandardMaterial color="#15141A" roughness={0.45} metalness={0.25} />
       </mesh>
 
-      {/* Floating Bed */}
+      {/* Realistic Floating Bed with Wooden Headboard, Mattress, Duvet & Mini Teddy */}
       <group position={[0, 0.05, 0]}>
-        <RoundedBox args={[1.65, 0.22, 1.25]} radius={0.05} castShadow receiveShadow>
-          <meshStandardMaterial color="#174B45" roughness={0.4} />
+        {/* Wooden Bed Frame & Headboard */}
+        <RoundedBox args={[1.76, 0.14, 1.32]} radius={0.04} position={[0, -0.02, 0]} castShadow>
+          <meshStandardMaterial map={woodTex} color="#5c402c" roughness={0.65} />
         </RoundedBox>
-        {/* Cozy Pastel Blanket */}
-        <RoundedBox args={[1.22, 0.12, 1.16]} radius={0.04} position={[0.16, 0.14, 0]}>
-          <meshStandardMaterial color="#9670BD" roughness={0.65} />
+        <RoundedBox args={[0.1, 0.62, 1.32]} radius={0.03} position={[-0.84, 0.28, 0]} castShadow>
+          <meshStandardMaterial map={woodTex} color="#5c402c" roughness={0.65} />
+        </RoundedBox>
+        {/* Mattress */}
+        <RoundedBox args={[1.64, 0.16, 1.22]} radius={0.05} position={[0, 0.12, 0]}>
+          <meshStandardMaterial color="#FFFDF7" roughness={0.65} />
+        </RoundedBox>
+        {/* Cozy Fabric Duvet Blanket */}
+        <RoundedBox args={[1.22, 0.14, 1.24]} radius={0.05} position={[0.2, 0.18, 0]}>
+          <meshStandardMaterial map={duvetTex} roughness={0.78} />
         </RoundedBox>
 
-        {/* Clickable Soft Pillow */}
-        <group ref={pillowRef} position={[-0.52, 0.24, 0]} onClick={handlePillowClick}>
-          <RoundedBox args={[0.38, 0.14, 0.72]} radius={0.05} castShadow>
-            <meshStandardMaterial color="#FAD2DC" roughness={0.6} />
+        {/* Clickable Soft Pillows */}
+        <group ref={pillowRef} position={[-0.56, 0.28, 0]} onClick={handlePillowClick}>
+          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, -0.26]} castShadow>
+            <meshStandardMaterial color="#FAD2DC" roughness={0.65} />
+          </RoundedBox>
+          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, 0.28]} castShadow>
+            <meshStandardMaterial color="#E6DAF7" roughness={0.65} />
           </RoundedBox>
         </group>
 
-        {/* Clickable Cute Sleeping Character */}
-        <group position={[-0.2, 0.3, 0]} onClick={handleCharacterClick}>
+        {/* Clickable Cute Sleeping Character + Mini Teddy */}
+        <group position={[-0.22, 0.34, -0.18]} onClick={handleCharacterClick}>
           <mesh castShadow>
-            <sphereGeometry args={[0.19, 16, 16]} />
+            <sphereGeometry args={[0.18, 16, 16]} />
             <meshStandardMaterial color="#FFE6D5" roughness={0.5} />
           </mesh>
           <Text position={[0.18, 0.28, 0.1]} fontSize={0.14} color="#D6B98C">
             zZ
           </Text>
         </group>
+        <RealisticTeddy3D position={[-0.28, 0.2, 0.35]} scale={0.42} withGift={false} />
       </group>
 
       {/* Clickable Glowing Moon */}
@@ -128,8 +144,8 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
         <mesh>
           <torusGeometry args={[0.36, 0.11, 12, 28, Math.PI * 1.4]} />
           <meshStandardMaterial
-            color="#F3EDE2"
-            emissive="#A5E6D3"
+            color="#F6EBDD"
+            emissive="#D6B779"
             emissiveIntensity={dreamyNight ? 1.4 : 0.75}
             toneMapped={false}
           />
@@ -159,22 +175,14 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
           [-0.6, 1.45, -0.9],
           [1.2, 1.15, 0.6],
         ].map((pos, idx) => (
-          <mesh key={idx} position={pos}>
-            <octahedronGeometry args={[0.09, 0]} />
-            <meshStandardMaterial
-              color="#D6B98C"
-              emissive="#D6B98C"
-              emissiveIntensity={dreamyNight ? 1.3 : 0.7}
-              toneMapped={false}
-            />
-          </mesh>
+          <Star5Point3D key={idx} position={pos} scale={0.28} color="#D6B98C" emissiveIntensity={dreamyNight ? 1.1 : 0.6} />
         ))}
       </group>
 
       {/* Tiny Fireflies */}
       <points ref={firefliesRef} geometry={fireflyGeo}>
         <pointsMaterial
-          color={dreamyNight ? '#A5E6D3' : '#D6B98C'}
+          color={dreamyNight ? '#F6EBDD' : '#D6B779'}
           size={0.055}
           transparent
           opacity={0.8}
@@ -185,7 +193,7 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
       {/* Zone Lighting */}
       <pointLight
         position={[-1.0, 2.0, -0.5]}
-        color={dreamyNight ? '#9670BD' : '#A5E6D3'}
+        color={dreamyNight ? '#B97872' : '#D6B779'}
         intensity={dreamyNight ? 2.2 : 1.3}
         distance={8}
         decay={2}

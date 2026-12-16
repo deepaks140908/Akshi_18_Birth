@@ -10,6 +10,13 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
 import Envelope3D from './Envelope3D';
 import Letter3DProps from './Letter3DProps';
+import GalaDecor from './shared/GalaDecor';
+import {
+  RealisticRose3D,
+  RealisticTree3D,
+  SculptedHeart3D,
+  Star5Point3D,
+} from './shared/RealisticModels';
 
 /**
  * 3D Celebration Scene: Rising 3D Birthday Cake on a glowing platform,
@@ -57,7 +64,7 @@ const CelebrationStage = memo(function CelebrationStage() {
       { x: -1.3, z: -117.4, color: '#548CCB', offset: 1.2 },
       { x: 1.4, z: -117.2, color: '#9670BD', offset: 2.4 },
       { x: 2.3, z: -116.0, color: '#D69A32', offset: 3.1 },
-      { x: 0.4, z: -118.0, color: '#75B9A7', offset: 0.7 },
+      { x: 0.4, z: -118.0, color: '#E7CC91', offset: 0.7 },
     ],
     []
   );
@@ -97,27 +104,7 @@ const CelebrationStage = memo(function CelebrationStage() {
   return (
     <group>
       {/* Glowing Friendship Tree */}
-      <group position={[0, -0.55, -118.6]}>
-        <mesh position={[0, 0.9, 0]} castShadow>
-          <cylinderGeometry args={[0.16, 0.28, 1.8, 10]} />
-          <meshStandardMaterial color="#123934" roughness={0.7} />
-        </mesh>
-        {[
-          { pos: [0, 2.15, 0], r: 0.95, c: THEME.colors.deepEmerald },
-          { pos: [-0.65, 1.85, 0.2], r: 0.65, c: THEME.colors.emeraldHighlight },
-          { pos: [0.65, 1.85, -0.15], r: 0.65, c: THEME.colors.aqua },
-        ].map((leaf, idx) => (
-          <mesh key={idx} position={leaf.pos}>
-            <icosahedronGeometry args={[leaf.r, 1]} />
-            <meshStandardMaterial
-              color={leaf.c}
-              emissive={THEME.colors.champagneGold}
-              emissiveIntensity={0.68}
-              roughness={0.35}
-            />
-          </mesh>
-        ))}
-      </group>
+      <RealisticTree3D position={[0, -0.55, -118.6]} scale={1.75} glowIntensity={0.55} />
 
       {/* Glowing Cake Pedestal */}
       <mesh position={[0, -0.68, -115.6]} receiveShadow>
@@ -147,7 +134,7 @@ const CelebrationStage = memo(function CelebrationStage() {
           <group key={idx} position={[x, 0.4, 0]}>
             <mesh>
               <cylinderGeometry args={[0.025, 0.025, 0.22, 8]} />
-              <meshStandardMaterial color={['#548CCB', '#E85D75', '#4C9B76'][idx]} />
+              <meshStandardMaterial color={['#E7CC91', '#C58C86', '#722D42'][idx]} />
             </mesh>
             <mesh position={[0, 0.15, 0]}>
               <sphereGeometry args={[0.04, 8, 8]} />
@@ -186,22 +173,10 @@ const CelebrationStage = memo(function CelebrationStage() {
 
       {/* Butterflies & Glowing Stars */}
       <group ref={butterfliesRef}>
-        {[
-          [-1.5, 1.25, -115.8, '#A5E6D3'],
-          [1.55, 1.35, -115.8, '#D6B98C'],
-          [-1.1, 1.85, -116.8, '#D6B98C'],
-          [1.1, 1.9, -116.8, '#E85D75'],
-        ].map(([x, y, z, col], idx) => (
-          <mesh key={idx} position={[x, y, z]}>
-            <octahedronGeometry args={[0.12, 0]} />
-            <meshStandardMaterial
-              color={col}
-              emissive={col}
-              emissiveIntensity={1.15}
-              toneMapped={false}
-            />
-          </mesh>
-        ))}
+        <Star5Point3D position={[-1.5, 1.25, -115.8]} scale={0.45} color="#F6EBDD" />
+        <Star5Point3D position={[1.55, 1.35, -115.8]} scale={0.48} color="#D6B779" />
+        <SculptedHeart3D position={[-1.1, 1.85, -116.8]} scale={0.45} color="#B97872" />
+        <SculptedHeart3D position={[1.1, 1.9, -116.8]} scale={0.45} color="#D6B779" />
       </group>
     </group>
   );
@@ -219,7 +194,8 @@ export default function FinaleUniverse() {
 
   return (
     <group>
-      {/* Reflective Midnight Emerald Floor */}
+      <GalaDecor position={[0, 0, -116.5]} scale={1.15} />
+      {/* Reflective Midnight Black Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -116.5]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[5.4, 48]} />
         {perfSettings.enableReflector ? (
@@ -229,31 +205,28 @@ export default function FinaleUniverse() {
             mixBlur={0.8}
             mixStrength={1.9}
             roughness={0.2}
-            color="#092421"
+            color="#09090D"
             metalness={0.68}
             mirror={0.74}
           />
         ) : (
-          <meshStandardMaterial color="#092421" metalness={0.78} roughness={0.2} envMapIntensity={1.35} />
+          <meshStandardMaterial color="#09090D" metalness={0.78} roughness={0.2} envMapIntensity={1.35} />
         )}
       </mesh>
 
       {/* Glowing Garden Flowers */}
       {[
-        [-2.8, -0.64, -115.6],
-        [-2.1, -0.64, -117.8],
-        [2.1, -0.64, -117.8],
-        [2.8, -0.64, -115.6],
+        [-2.8, -0.58, -115.6],
+        [-2.1, -0.58, -117.8],
+        [2.1, -0.58, -117.8],
+        [2.8, -0.58, -115.6],
       ].map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <dodecahedronGeometry args={[0.14, 0]} />
-          <meshStandardMaterial
-            color={THEME.colors.aqua}
-            emissive={THEME.colors.emeraldHighlight}
-            emissiveIntensity={isCelebration ? 1.4 : 0.85}
-            toneMapped={false}
-          />
-        </mesh>
+        <RealisticRose3D
+          key={idx}
+          position={pos}
+          scale={0.85}
+          petalColor={idx % 2 === 0 ? THEME.colors.aqua : '#FAD2DC'}
+        />
       ))}
 
       {!isCelebration && (

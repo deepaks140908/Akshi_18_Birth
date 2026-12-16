@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { THEME } from '../config/theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { RealisticRose3D } from './shared/RealisticModels';
 
 const ISLANDS = [
   { position: [-2.75, -0.38, -11.4], radius: 1.05, height: 0.95, seed: 1.1 },
@@ -14,64 +15,17 @@ const ISLANDS = [
 ];
 
 /**
- * Lightweight procedural bioluminescent flower + slender reeds.
+ * Realistic sculpted 3D emerald/blush flowers for the Memory Garden islands.
  */
-const GlowingFlora = memo(function GlowingFlora({ position, scale = 1, dimmed = false }) {
-  const petalAngles = useMemo(() => [0, 1, 2, 3, 4].map((i) => (i * Math.PI * 2) / 5), []);
-
+const GlowingFlora = memo(function GlowingFlora({ position, scale = 1 }) {
   return (
     <group position={position} scale={scale}>
-      {/* Slender glowing reeds */}
-      <mesh position={[-0.08, 0.14, 0.04]} rotation={[0.12, 0, 0.22]}>
-        <coneGeometry args={[0.022, 0.34, 5]} />
-        <meshStandardMaterial
-          color={THEME.colors.deepEmerald}
-          emissive={THEME.colors.emeraldHighlight}
-          emissiveIntensity={dimmed ? 0.15 : 0.45}
-          roughness={0.4}
-        />
-      </mesh>
-      <mesh position={[0.07, 0.11, -0.05]} rotation={[-0.1, 0, -0.25]}>
-        <coneGeometry args={[0.018, 0.28, 5]} />
-        <meshStandardMaterial
-          color={THEME.colors.deepEmerald}
-          emissive={THEME.colors.aqua}
-          emissiveIntensity={dimmed ? 0.15 : 0.4}
-          roughness={0.4}
-        />
-      </mesh>
-
-      {/* Luminous lotus blossom */}
-      <group position={[0, 0.06, 0]}>
-        {petalAngles.map((angle, idx) => (
-          <mesh
-            key={idx}
-            position={[Math.cos(angle) * 0.055, 0.02, Math.sin(angle) * 0.055]}
-            rotation={[0.55, -angle, 0]}
-          >
-            <coneGeometry args={[0.032, 0.11, 4]} />
-            <meshStandardMaterial
-              color={THEME.colors.aqua}
-              emissive={THEME.colors.emeraldHighlight}
-              emissiveIntensity={dimmed ? 0.2 : 0.85}
-              roughness={0.25}
-              transparent
-              opacity={0.9}
-              toneMapped={false}
-            />
-          </mesh>
-        ))}
-        {/* Champagne-gold stamen */}
-        <mesh position={[0, 0.045, 0]}>
-          <sphereGeometry args={[0.026, 8, 8]} />
-          <meshStandardMaterial
-            color={THEME.colors.champagneGold}
-            emissive={THEME.colors.champagneGold}
-            emissiveIntensity={dimmed ? 0.25 : 1.1}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
+      <RealisticRose3D position={[0, 0.14, 0]} scale={0.72} petalColor={THEME.colors.aqua} />
+      <RealisticRose3D
+        position={[0.14, 0.1, 0.08]}
+        scale={0.52}
+        petalColor={THEME.colors.champagneGold}
+      />
     </group>
   );
 });

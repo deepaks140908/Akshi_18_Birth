@@ -68,13 +68,13 @@ export const PHONE_APPS = [
   {
     id: 'music-vibe',
     label: 'Chill Mix',
-    color: '#548CCB',
+    color: '#B97872',
     message: 'Headphones on, world off — pure peaceful vibes. 🎧',
   },
   {
     id: 'little-notes',
     label: 'Sweet Notes',
-    color: '#E85D75',
+    color: '#D6B779',
     message: 'Reminder: You deserve all the happiest little moments today! ✨',
   },
 ];
@@ -83,13 +83,13 @@ export const LITTLE_THINGS_ITEMS = [
   {
     id: 'teddy',
     title: 'Cute Teddy',
-    color: '#D6B98C',
+    color: '#D6B779',
     message: 'Soft, warm, and always bringing an instant smile to the room.',
   },
   {
     id: 'flowers',
-    title: 'Emerald Blossoms',
-    color: '#75B9A7',
+    title: 'Rose-Gold Blossoms',
+    color: '#B97872',
     message: 'Fresh, gentle, and brightening every little corner effortlessly.',
   },
   {

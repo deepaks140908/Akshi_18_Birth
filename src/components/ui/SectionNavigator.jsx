@@ -139,7 +139,7 @@ const SectionNavigator = memo(function SectionNavigator() {
                     camera={{ position: [0, 0.35, 2.35], fov: 38, near: 0.1, far: 15 }}
                     gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
                   >
-                    <ambientLight intensity={0.75} color="#A5E6D3" />
+                    <ambientLight intensity={0.75} color="#F6EBDD" />
                     <directionalLight position={[2, 3, 2]} intensity={1.2} />
                     <SectionMiniature3D
                       phaseId={previewPhase}

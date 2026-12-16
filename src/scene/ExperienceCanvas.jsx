@@ -128,39 +128,39 @@ export default function ExperienceCanvas() {
           <FrameRateController targetFps={perfSettings.targetFps} paused={isMainCanvasPaused} />
         )}
 
-        {/* Cinematic Ambient & Accent Lighting */}
+        {/* Cinematic Warm Golden & Rose-Gold Gala Lighting */}
         <ambientLight
-          intensity={isDimmed ? 0.14 : THEME.lighting.ambientIntensity}
-          color={THEME.colors.emeraldHighlight}
+          intensity={isDimmed ? 0.16 : THEME.lighting.ambientIntensity}
+          color={THEME.colors.warmCream}
         />
         <pointLight
-          position={[2.6, 2.2, 2.8]}
-          intensity={isDimmed ? 0.5 : THEME.lighting.goldAccentIntensity}
+          position={[2.8, 2.5, 3.0]}
+          intensity={isDimmed ? 0.6 : THEME.lighting.goldAccentIntensity}
           color={THEME.lighting.goldAccentColor}
+          distance={12}
+          decay={2}
+        />
+        <pointLight
+          position={[-2.8, 1.6, 2.4]}
+          intensity={isDimmed ? 0.4 : THEME.lighting.emeraldFillIntensity}
+          color={THEME.lighting.emeraldFillColor}
           distance={10}
           decay={2}
         />
-        <pointLight
-          position={[-2.8, 1.4, 2.2]}
-          intensity={isDimmed ? 0.35 : THEME.lighting.emeraldFillIntensity}
-          color={THEME.lighting.emeraldFillColor}
-          distance={9}
-          decay={2}
-        />
 
-        {/* Procedural Studio Environment for Glass & Champagne Gold Reflections */}
+        {/* Procedural Studio Environment for Crystal, Black Marble & Liquid Gold Reflections */}
         <Environment resolution={perfSettings.tier === 'quality' ? 256 : 128}>
           <group rotation={[-Math.PI / 4, 0, 0]}>
             <Lightformer
               form="rect"
-              intensity={2.2}
-              color={THEME.colors.aqua}
+              intensity={2.4}
+              color={THEME.colors.liquidGold}
               scale={[8, 2, 1]}
               position={[-3, 5, -4]}
             />
             <Lightformer
               form="rect"
-              intensity={1.8}
+              intensity={2.0}
               color={THEME.colors.champagneGold}
               scale={[6, 1.5, 1]}
               position={[4, 3, 2]}
@@ -168,16 +168,16 @@ export default function ExperienceCanvas() {
             />
             <Lightformer
               form="ring"
-              intensity={1.4}
-              color={THEME.colors.textMain}
+              intensity={1.5}
+              color={THEME.colors.pearlIvory}
               scale={4}
               position={[0, 6, 0]}
               rotation={[Math.PI / 2, 0, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={1.0}
-              color={THEME.colors.deepEmerald}
+              intensity={1.1}
+              color={THEME.colors.rubyBurgundy}
               scale={[12, 4, 1]}
               position={[0, -3, 4]}
             />

@@ -4,6 +4,12 @@ import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { THEME } from '../config/theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import {
+  RealisticButterfly3D,
+  RealisticRose3D,
+  SculptedHeart3D,
+  Star5Point3D,
+} from './shared/RealisticModels';
 
 /**
  * Floating 3D Roses, Butterflies, Fountain Pen, Heart Ornament,
@@ -93,71 +99,30 @@ const Letter3DProps = memo(function Letter3DProps({ isPhaseActive, isWriting }) 
 
       {/* 3D Roses & Leaves (Left & Right Depths) */}
       {[
-        { pos: [-2.15, -0.45, -114.8], color: '#E85D75', scale: 1.0 },
-        { pos: [-1.75, -0.52, -115.4], color: '#FAD2DC', scale: 0.85 },
-        { pos: [2.25, -0.46, -115.2], color: '#E85D75', scale: 0.95 },
+        { pos: [-2.15, -0.36, -114.8], color: '#E85D75', scale: 1.05 },
+        { pos: [-1.75, -0.44, -115.4], color: '#FAD2DC', scale: 0.85 },
+        { pos: [2.25, -0.38, -115.2], color: '#E85D75', scale: 0.95 },
       ].map((rose, idx) => (
-        <group key={idx} position={rose.pos} scale={rose.scale}>
-          <mesh position={[0, 0.16, 0]} castShadow>
-            <dodecahedronGeometry args={[0.16, 0]} />
-            <meshStandardMaterial color={rose.color} roughness={0.35} />
-          </mesh>
-          {/* Leaves */}
-          <mesh position={[-0.14, 0.04, 0.06]} rotation={[0.3, 0, 0.6]}>
-            <coneGeometry args={[0.07, 0.22, 5]} />
-            <meshStandardMaterial color="#4C9B76" roughness={0.45} />
-          </mesh>
-          <mesh position={[0.14, 0.04, -0.04]} rotation={[-0.2, 0, -0.6]}>
-            <coneGeometry args={[0.07, 0.22, 5]} />
-            <meshStandardMaterial color="#75B9A7" roughness={0.45} />
-          </mesh>
-        </group>
+        <RealisticRose3D key={idx} position={rose.pos} scale={rose.scale} petalColor={rose.color} />
       ))}
 
       {/* Tiny Fluttering Butterflies */}
       <group ref={butterfly1Ref} position={[-2.1, 1.45, -114.9]}>
-        {[-0.09, 0.09].map((x, i) => (
-          <mesh key={i} position={[x, 0, 0]} rotation={[0.2, i === 0 ? 0.35 : -0.35, 0]}>
-            <sphereGeometry args={[0.09, 10, 10]} scale={[1, 0.7, 0.2]} />
-            <meshStandardMaterial color="#A5E6D3" emissive="#75B9A7" emissiveIntensity={0.45} />
-          </mesh>
-        ))}
+        <RealisticButterfly3D scale={0.95} color="#B97872" />
       </group>
 
       <group ref={butterfly2Ref} position={[2.15, 1.15, -115.0]}>
-        {[-0.08, 0.08].map((x, i) => (
-          <mesh key={i} position={[x, 0, 0]} rotation={[0.2, i === 0 ? 0.35 : -0.35, 0]}>
-            <sphereGeometry args={[0.08, 10, 10]} scale={[1, 0.7, 0.2]} />
-            <meshStandardMaterial color="#D6B98C" emissive="#D6B98C" emissiveIntensity={0.45} />
-          </mesh>
-        ))}
+        <RealisticButterfly3D scale={0.85} color="#D6B779" />
       </group>
 
       {/* Miniature Golden Star */}
-      <mesh ref={starRef} position={[-1.95, 1.68, -115.6]}>
-        <octahedronGeometry args={[0.14, 0]} />
-        <meshStandardMaterial
-          color={THEME.colors.champagneGold}
-          emissive={THEME.colors.champagneGold}
-          emissiveIntensity={1.1}
-          toneMapped={false}
-        />
-      </mesh>
+      <group ref={starRef} position={[-1.95, 1.68, -115.6]}>
+        <Star5Point3D scale={0.62} color={THEME.colors.champagneGold} emissiveIntensity={0.85} />
+      </group>
 
       {/* Small Heart Ornament */}
       <group ref={heartRef} position={[-2.35, 1.02, -114.6]}>
-        <mesh position={[-0.06, 0.05, 0]}>
-          <sphereGeometry args={[0.075, 10, 10]} />
-          <meshStandardMaterial color="#E85D75" emissive="#E85D75" emissiveIntensity={0.7} />
-        </mesh>
-        <mesh position={[0.06, 0.05, 0]}>
-          <sphereGeometry args={[0.075, 10, 10]} />
-          <meshStandardMaterial color="#E85D75" emissive="#E85D75" emissiveIntensity={0.7} />
-        </mesh>
-        <mesh position={[0, -0.04, 0]} rotation={[0, 0, Math.PI]}>
-          <coneGeometry args={[0.12, 0.16, 10]} />
-          <meshStandardMaterial color="#E85D75" emissive="#E85D75" emissiveIntensity={0.7} />
-        </mesh>
+        <SculptedHeart3D scale={0.52} color="#E85D75" emissiveIntensity={0.55} />
       </group>
 
       {/* Decorative Curved Ribbons */}

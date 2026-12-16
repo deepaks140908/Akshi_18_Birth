@@ -5,6 +5,7 @@ import { playCakeCut, playGiftPortal, playRibbonAndSeal } from '../../utils/soun
 import BirthdayCake3D from './BirthdayCake3D';
 import GiftBox3D from './GiftBox3D';
 import GoldenPortalTransition from './GoldenPortalTransition';
+import GalaDecor from '../shared/GalaDecor';
 
 /**
  * Root 3D scene for Phase 1 Ultimate Cinematic Birthday Opening.
@@ -44,6 +45,7 @@ export default function BirthdayOpeningScene() {
 
   return (
     <group>
+      <GalaDecor position={[0, 0, 0]} />
       {/* Prominent 3D Birthday Cake */}
       <BirthdayCake3D
         candlesLit={candlesLit}

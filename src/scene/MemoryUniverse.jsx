@@ -3,6 +3,7 @@ import { MEMORIES } from '../data/memories';
 import { useExperience } from '../context/ExperienceContext';
 import MemoryGarden from './MemoryGarden';
 import MemoryFrame from './MemoryFrame';
+import GalaDecor from './shared/GalaDecor';
 
 /**
  * Phase 2 3D Scene: "OUR LITTLE MEMORIES"
@@ -15,6 +16,7 @@ export default function MemoryUniverse() {
 
   return (
     <group>
+      <GalaDecor position={[0, 0, -12.0]} scale={1.15} />
       <MemoryGarden dimmed={hasSelection} />
 
       {MEMORIES.map((memory, index) => (

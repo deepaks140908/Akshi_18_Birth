@@ -9,6 +9,8 @@ import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
 import PromiseLantern from './PromiseLantern';
+import GalaDecor from './shared/GalaDecor';
+import { RealisticRose3D, RealisticTree3D, SculptedHeart3D } from './shared/RealisticModels';
 
 /**
  * Central Glowing Friendship Tree with completion heart & golden convergence particles.
@@ -74,66 +76,14 @@ const FriendshipTree = memo(function FriendshipTree({ isCompleted, isPhaseActive
     }
   });
 
-  const canopyEmissive = isCompleted ? 0.85 : 0.28;
-
   return (
     <group position={[0, -0.55, -101.8]}>
-      {/* Trunk */}
-      <mesh position={[0, 0.85, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.28, 1.75, 10]} />
-        <meshStandardMaterial color="#123934" roughness={0.75} />
-      </mesh>
-
-      {/* Layered Emerald & Aqua Canopy */}
-      {[
-        { pos: [0, 2.05, 0], r: 0.92, c: THEME.colors.deepEmerald },
-        { pos: [-0.62, 1.78, 0.22], r: 0.62, c: THEME.colors.emeraldHighlight },
-        { pos: [0.64, 1.8, -0.18], r: 0.64, c: THEME.colors.emeraldHighlight },
-        { pos: [0.1, 2.48, 0.12], r: 0.56, c: THEME.colors.aqua },
-      ].map((leaf, idx) => (
-        <mesh key={idx} position={leaf.pos} castShadow>
-          <icosahedronGeometry args={[leaf.r, 1]} />
-          <meshStandardMaterial
-            color={leaf.c}
-            emissive={isCompleted ? THEME.colors.champagneGold : THEME.colors.deepEmerald}
-            emissiveIntensity={canopyEmissive}
-            roughness={0.42}
-            transparent
-            opacity={0.94}
-          />
-        </mesh>
-      ))}
+      <RealisticTree3D scale={1.75} glowIntensity={isCompleted ? 0.72 : 0.22} />
 
       {/* Glowing Heart on the Tree when all 7 promises are opened */}
       {isCompleted && (
-        <group ref={heartRef} position={[0, 1.45, 0.36]}>
-          <mesh position={[-0.09, 0.08, 0]}>
-            <sphereGeometry args={[0.11, 12, 12]} />
-            <meshStandardMaterial
-              color="#E85D75"
-              emissive="#E85D75"
-              emissiveIntensity={1.6}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh position={[0.09, 0.08, 0]}>
-            <sphereGeometry args={[0.11, 12, 12]} />
-            <meshStandardMaterial
-              color="#E85D75"
-              emissive="#E85D75"
-              emissiveIntensity={1.6}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh position={[0, -0.04, 0]} rotation={[0, 0, Math.PI]}>
-            <coneGeometry args={[0.18, 0.24, 12]} />
-            <meshStandardMaterial
-              color="#E85D75"
-              emissive="#E85D75"
-              emissiveIntensity={1.6}
-              toneMapped={false}
-            />
-          </mesh>
+        <group ref={heartRef} position={[0, 1.45, 0.42]}>
+          <SculptedHeart3D scale={0.75} color="#E85D75" emissiveIntensity={1.2} />
         </group>
       )}
 
@@ -194,7 +144,8 @@ export default function PromisesUniverse() {
 
   return (
     <group>
-      {/* Reflective Emerald Pond */}
+      <GalaDecor position={[0, 0, -101.2]} scale={1.25} />
+      {/* Reflective Black Marble Pond */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.72, -101.6]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[4.4, 48]} />
         {perfSettings.enableReflector ? (
@@ -204,12 +155,12 @@ export default function PromisesUniverse() {
             mixBlur={0.8}
             mixStrength={1.8}
             roughness={0.22}
-            color="#0a2926"
+            color="#09090D"
             metalness={0.65}
             mirror={0.7}
           />
         ) : (
-          <meshStandardMaterial color="#0a2926" metalness={0.78} roughness={0.22} envMapIntensity={1.3} />
+          <meshStandardMaterial color="#09090D" metalness={0.78} roughness={0.22} envMapIntensity={1.3} />
         )}
       </mesh>
 
@@ -233,20 +184,17 @@ export default function PromisesUniverse() {
 
       {/* Glowing Pond-Edge Flowers */}
       {[
-        [-3.4, -0.65, -100.8],
-        [-2.8, -0.65, -102.8],
-        [2.8, -0.65, -102.8],
-        [3.4, -0.65, -100.8],
+        [-3.4, -0.58, -100.8],
+        [-2.8, -0.58, -102.8],
+        [2.8, -0.58, -102.8],
+        [3.4, -0.58, -100.8],
       ].map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <dodecahedronGeometry args={[0.12, 0]} />
-          <meshStandardMaterial
-            color={THEME.colors.aqua}
-            emissive={THEME.colors.emeraldHighlight}
-            emissiveIntensity={0.85}
-            toneMapped={false}
-          />
-        </mesh>
+        <RealisticRose3D
+          key={idx}
+          position={pos}
+          scale={0.85}
+          petalColor={idx % 2 === 0 ? THEME.colors.aqua : '#FAD2DC'}
+        />
       ))}
 
       {/* Central Friendship Tree */}

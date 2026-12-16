@@ -48,7 +48,7 @@ const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
       {/* Cinema Platform */}
       <mesh position={[0, -0.35, 0]} receiveShadow>
         <cylinderGeometry args={[2.3, 2.0, 0.26, 32]} />
-        <meshStandardMaterial color="#102A2A" roughness={0.45} metalness={0.3} />
+        <meshStandardMaterial color="#15141A" roughness={0.45} metalness={0.3} />
       </mesh>
 
       {/* Large Television Screen */}
@@ -63,34 +63,34 @@ const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
             next
               ? 'Episode 1... Episode 2... Episode 10! Have fun binge-watching!'
               : 'Quick snack break before the next episode!',
-            '#D69A32'
+            '#D6B779'
           );
         }}
       >
         <RoundedBox args={[2.1, 1.18, 0.12]} radius={0.05} castShadow>
-          <meshStandardMaterial color="#174B45" roughness={0.3} metalness={0.4} />
+          <meshStandardMaterial color="#1C1922" roughness={0.3} metalness={0.4} />
         </RoundedBox>
         <mesh position={[0, 0, 0.065]}>
           <planeGeometry args={[1.92, 1.02]} />
           <meshStandardMaterial
             ref={screenMatRef}
-            color="#071C1B"
-            emissive={isPlaying ? '#D69A32' : '#548CCB'}
+            color="#09090D"
+            emissive={isPlaying ? '#D6B779' : '#B97872'}
             emissiveIntensity={isPlaying ? 0.75 : 0.3}
           />
         </mesh>
-        <Text position={[0, 0.04, 0.08]} fontSize={0.12} color="#F3EDE2" anchorX="center">
+        <Text position={[0, 0.04, 0.08]} fontSize={0.12} color="#F6EBDD" anchorX="center">
           {isPlaying ? '▶ BINGE MODE ON' : '▶ TAP TO PLAY'}
         </Text>
       </group>
 
-      {/* Cozy Sofa */}
+      {/* Cozy Velvet Sofa */}
       <group position={[0, -0.05, 0.55]}>
         <RoundedBox args={[1.45, 0.28, 0.65]} radius={0.06} castShadow receiveShadow>
-          <meshStandardMaterial color="#174B45" roughness={0.7} />
+          <meshStandardMaterial color="#542B39" roughness={0.7} />
         </RoundedBox>
         <RoundedBox args={[1.45, 0.42, 0.16]} radius={0.05} position={[0, 0.26, 0.24]} castShadow>
-          <meshStandardMaterial color="#174B45" roughness={0.7} />
+          <meshStandardMaterial color="#542B39" roughness={0.7} />
         </RoundedBox>
       </group>
 
@@ -137,7 +137,7 @@ const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
         {[-0.2, 0.2].map((x) => (
           <mesh key={x} position={[x, -0.02, 0]}>
             <cylinderGeometry args={[0.07, 0.07, 0.08, 12]} />
-            <meshStandardMaterial color="#174B45" />
+            <meshStandardMaterial color="#542B39" />
           </mesh>
         ))}
       </group>

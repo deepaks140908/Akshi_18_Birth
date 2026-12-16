@@ -7,6 +7,7 @@ import { SPECIAL_QUALITIES } from '../data/specialQualities';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import SpecialDisplayObject from './SpecialDisplays';
+import GalaDecor from './shared/GalaDecor';
 
 /**
  * Individual floating glass display platform for a Special Quality.
@@ -116,6 +117,7 @@ export default function SpecialUniverse() {
 
   return (
     <group>
+      <GalaDecor position={[0, 0, -53.5]} scale={1.2} />
       {SPECIAL_QUALITIES.map((quality, index) => (
         <SpecialPlatform
           key={quality.id}
