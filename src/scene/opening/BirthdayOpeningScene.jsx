@@ -1,0 +1,75 @@
+import { useCallback, useState } from 'react';
+import { OPENING_STAGES } from '../../config/phases';
+import { useExperience } from '../../context/ExperienceContext';
+import { playCakeCut, playGiftPortal, playRibbonAndSeal } from '../../utils/soundEffects';
+import BirthdayCake3D from './BirthdayCake3D';
+import GiftBox3D from './GiftBox3D';
+import GoldenPortalTransition from './GoldenPortalTransition';
+
+/**
+ * Root 3D scene for Phase 1 Ultimate Cinematic Birthday Opening.
+ * Coordinates Cake -> Candles -> Cake Cut -> Gift Box -> Golden Portal -> Main World.
+ */
+export default function BirthdayOpeningScene() {
+  const {
+    openingStage,
+    candlesLit,
+    extinguishCandle,
+    cakeCutDone,
+    triggerCakeCut,
+    startPortalTransition,
+    completeOpeningToMainWorld,
+    isAudioEnabled,
+    perfSettings,
+  } = useExperience();
+
+  const [giftOpening, setGiftOpening] = useState(false);
+
+  const handleCutTriggered = useCallback(() => {
+    if (cakeCutDone) return;
+    playCakeCut(isAudioEnabled);
+    triggerCakeCut();
+  }, [cakeCutDone, isAudioEnabled, triggerCakeCut]);
+
+  const handleGiftOpenStart = useCallback(() => {
+    if (giftOpening) return;
+    setGiftOpening(true);
+    playRibbonAndSeal(isAudioEnabled);
+  }, [giftOpening, isAudioEnabled]);
+
+  const handleGiftOpenComplete = useCallback(() => {
+    playGiftPortal(isAudioEnabled);
+    startPortalTransition();
+  }, [isAudioEnabled, startPortalTransition]);
+
+  return (
+    <group>
+      {/* Prominent 3D Birthday Cake */}
+      <BirthdayCake3D
+        candlesLit={candlesLit}
+        canExtinguish={openingStage === OPENING_STAGES.CANDLE_BLOW}
+        onExtinguishCandle={extinguishCandle}
+        showCuttingGuide={openingStage === OPENING_STAGES.CAKE_CUT}
+        isCut={cakeCutDone}
+        onCutTriggered={handleCutTriggered}
+        showCrumbs={perfSettings.tier === 'quality'}
+      />
+
+      {/* Luxury Emerald Gift Box Beside the Cake */}
+      <GiftBox3D
+        isHighlighted={openingStage === OPENING_STAGES.GIFT_BOX}
+        isInteractive={openingStage === OPENING_STAGES.GIFT_BOX}
+        isOpening={giftOpening}
+        onOpenStart={handleGiftOpenStart}
+        onOpenComplete={handleGiftOpenComplete}
+      />
+
+      {/* Cinematic Golden Explosion & Portal Transition */}
+      <GoldenPortalTransition
+        active={openingStage === OPENING_STAGES.PORTAL_TRANSITION}
+        particleCount={perfSettings.tier === 'quality' ? 240 : 120}
+        onComplete={completeOpeningToMainWorld}
+      />
+    </group>
+  );
+}

@@ -1,0 +1,431 @@
+import { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { PHASES, PHASE_CONFIG, OPENING_STAGES } from '../config/phases';
+import { PERFORMANCE_MODES, getPerformanceSettings } from '../config/performance';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { MEMORIES } from '../data/memories';
+import { JOURNEY_MILESTONES } from '../data/journey';
+import { SPECIAL_QUALITIES } from '../data/specialQualities';
+import { AZ_BOOK_PAGES } from '../data/azBook';
+import { WORLD_ZONES } from '../data/littleWorld';
+import { FRIENDSHIP_PROMISES } from '../data/promises';
+
+const ExperienceContext = createContext(null);
+
+/**
+ * Provides global phase, memory, journey, special qualities, book state,
+ * Little World zone state, Promise Garden state, and audio state.
+ */
+export function ExperienceProvider({ children }) {
+  const [currentPhase, setCurrentPhase] = useState(PHASES.OPENING);
+  const [openingStage, setOpeningStage] = useState(OPENING_STAGES.INTRO);
+  const [candlesLit, setCandlesLit] = useState([true, true, true, true, true]);
+  const [cakeCutDone, setCakeCutDone] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [isAudioEnabled, setIsAudioEnabled] = useState(false);
+  const [selectedMemoryIndex, setSelectedMemoryIndex] = useState(null);
+  const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
+  const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
+  const [isBookOpen, setIsBookOpen] = useState(false);
+  const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const [activeWorldZone, setActiveWorldZone] = useState(null);
+  const [worldMessage, setWorldMessage] = useState(null);
+  const [selectedPromiseIndex, setSelectedPromiseIndex] = useState(null);
+  const [openedPromiseIds, setOpenedPromiseIds] = useState([]);
+  const [finaleStage, setFinaleStage] = useState('closed'); // 'closed' | 'opening' | 'reading' | 'celebration'
+  const [performanceMode, setPerformanceMode] = useState(PERFORMANCE_MODES.AUTO);
+  const [webglContextLost, setWebglContextLost] = useState(false);
+  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
+
+  const prefersReducedMotion = useReducedMotion();
+  const perfSettings = useMemo(
+    () => getPerformanceSettings(performanceMode, prefersReducedMotion),
+    [performanceMode, prefersReducedMotion]
+  );
+
+  const phaseConfig = useMemo(
+    () => PHASE_CONFIG[currentPhase] || PHASE_CONFIG[PHASES.WELCOME],
+    [currentPhase]
+  );
+
+  const goToPhase = useCallback((phaseId) => {
+    if (PHASE_CONFIG[phaseId]) {
+      setSelectedMemoryIndex(null);
+      setSelectedMilestoneIndex(null);
+      setSelectedQualityIndex(null);
+      setIsBookOpen(false);
+      setActiveWorldZone(null);
+      setWorldMessage(null);
+      setSelectedPromiseIndex(null);
+      setFinaleStage('closed');
+      setIsNavigatorOpen(false);
+      setCurrentPhase(phaseId);
+    }
+  }, []);
+
+  const enterWorld = useCallback(() => goToPhase(PHASES.MEMORIES), [goToPhase]);
+  const backToWorld = useCallback(() => goToPhase(PHASES.WELCOME), [goToPhase]);
+  const enterJourney = useCallback(() => goToPhase(PHASES.JOURNEY), [goToPhase]);
+  const backToMemories = useCallback(() => goToPhase(PHASES.MEMORIES), [goToPhase]);
+  const enterSpecial = useCallback(() => goToPhase(PHASES.SPECIAL), [goToPhase]);
+  const backToJourney = useCallback(() => goToPhase(PHASES.JOURNEY), [goToPhase]);
+  const enterBook = useCallback(() => goToPhase(PHASES.BOOK), [goToPhase]);
+  const backToSpecial = useCallback(() => goToPhase(PHASES.SPECIAL), [goToPhase]);
+  const enterLittleWorld = useCallback(() => goToPhase(PHASES.LITTLE_WORLD), [goToPhase]);
+  const backToBook = useCallback(() => goToPhase(PHASES.BOOK), [goToPhase]);
+  const enterPromises = useCallback(() => goToPhase(PHASES.PROMISES), [goToPhase]);
+  const backToLittleWorld = useCallback(() => goToPhase(PHASES.LITTLE_WORLD), [goToPhase]);
+  const enterFinale = useCallback(() => goToPhase(PHASES.FINALE), [goToPhase]);
+  const backToPromises = useCallback(() => goToPhase(PHASES.PROMISES), [goToPhase]);
+  const returnToBeginning = useCallback(() => goToPhase(PHASES.WELCOME), [goToPhase]);
+
+  const selectMemory = useCallback((index) => {
+    if (index >= 0 && index < MEMORIES.length) setSelectedMemoryIndex(index);
+  }, []);
+  const closeMemory = useCallback(() => setSelectedMemoryIndex(null), []);
+  const nextMemory = useCallback(() => {
+    setSelectedMemoryIndex((prev) => (prev === null ? 0 : (prev + 1) % MEMORIES.length));
+  }, []);
+  const prevMemory = useCallback(() => {
+    setSelectedMemoryIndex((prev) =>
+      prev === null ? 0 : (prev - 1 + MEMORIES.length) % MEMORIES.length
+    );
+  }, []);
+
+  const selectMilestone = useCallback((index) => {
+    if (index >= 0 && index < JOURNEY_MILESTONES.length) setSelectedMilestoneIndex(index);
+  }, []);
+  const clearMilestone = useCallback(() => setSelectedMilestoneIndex(null), []);
+  const nextMilestone = useCallback(() => {
+    setSelectedMilestoneIndex((prev) =>
+      prev === null ? 0 : (prev + 1) % JOURNEY_MILESTONES.length
+    );
+  }, []);
+  const prevMilestone = useCallback(() => {
+    setSelectedMilestoneIndex((prev) =>
+      prev === null ? 0 : (prev - 1 + JOURNEY_MILESTONES.length) % JOURNEY_MILESTONES.length
+    );
+  }, []);
+
+  const selectQuality = useCallback((index) => {
+    if (index >= 0 && index < SPECIAL_QUALITIES.length) setSelectedQualityIndex(index);
+  }, []);
+  const clearQuality = useCallback(() => setSelectedQualityIndex(null), []);
+  const nextQuality = useCallback(() => {
+    setSelectedQualityIndex((prev) =>
+      prev === null ? 0 : (prev + 1) % SPECIAL_QUALITIES.length
+    );
+  }, []);
+  const prevQuality = useCallback(() => {
+    setSelectedQualityIndex((prev) =>
+      prev === null ? 0 : (prev - 1 + SPECIAL_QUALITIES.length) % SPECIAL_QUALITIES.length
+    );
+  }, []);
+
+  const openBook = useCallback(() => setIsBookOpen(true), []);
+  const closeBook = useCallback(() => setIsBookOpen(false), []);
+  const nextBookPage = useCallback(() => {
+    setCurrentPageIndex((prev) => Math.min(prev + 1, AZ_BOOK_PAGES.length - 1));
+  }, []);
+  const prevBookPage = useCallback(() => {
+    setCurrentPageIndex((prev) => Math.max(prev - 1, 0));
+  }, []);
+  const goToBookPage = useCallback((index) => {
+    if (index >= 0 && index < AZ_BOOK_PAGES.length) setCurrentPageIndex(index);
+  }, []);
+
+  const enterWorldZone = useCallback((zoneId) => {
+    if (WORLD_ZONES.some((z) => z.id === zoneId)) {
+      setWorldMessage(null);
+      setActiveWorldZone(zoneId);
+    }
+  }, []);
+
+  const exitWorldZone = useCallback(() => {
+    setWorldMessage(null);
+    setActiveWorldZone(null);
+  }, []);
+
+  const showWorldMessage = useCallback((title, text, accentColor = '#D6B98C') => {
+    setWorldMessage({ title, text, accentColor });
+  }, []);
+
+  const clearWorldMessage = useCallback(() => {
+    setWorldMessage(null);
+  }, []);
+
+  const selectPromise = useCallback((index) => {
+    if (index >= 0 && index < FRIENDSHIP_PROMISES.length) {
+      setSelectedPromiseIndex(index);
+      const id = FRIENDSHIP_PROMISES[index].id;
+      setOpenedPromiseIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    }
+  }, []);
+
+  const closePromise = useCallback(() => {
+    setSelectedPromiseIndex(null);
+  }, []);
+
+  const isPromisesCompleted = openedPromiseIds.length === FRIENDSHIP_PROMISES.length;
+
+  const openFinalLetter = useCallback(() => {
+    setFinaleStage((prev) => (prev === 'closed' ? 'opening' : prev));
+  }, []);
+
+  const finishEnvelopeOpening = useCallback(() => {
+    setFinaleStage((prev) => (prev === 'opening' ? 'reading' : prev));
+  }, []);
+
+  const completeLetterReading = useCallback(() => {
+    setFinaleStage('celebration');
+  }, []);
+
+  const replayFinale = useCallback(() => {
+    setFinaleStage('closed');
+  }, []);
+
+  // Birthday Opening State Machine Controls (enforces strict order)
+  const startCelebration = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.INTRO || prev === OPENING_STAGES.CAKE
+        ? OPENING_STAGES.CANDLE_BLOW
+        : prev
+    );
+  }, []);
+
+  const extinguishCandle = useCallback((index) => {
+    setCandlesLit((prev) => {
+      if (!prev[index]) return prev;
+      const next = [...prev];
+      next[index] = false;
+      return next;
+    });
+  }, []);
+
+  const extinguishAllCandles = useCallback(() => {
+    setCandlesLit([false, false, false, false, false]);
+  }, []);
+
+  const proceedToCakeCut = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.CANDLE_BLOW ? OPENING_STAGES.CAKE_CUT : prev
+    );
+  }, []);
+
+  const triggerCakeCut = useCallback(() => {
+    setCakeCutDone(true);
+  }, []);
+
+  const proceedToGiftBox = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.CAKE_CUT ? OPENING_STAGES.GIFT_BOX : prev
+    );
+  }, []);
+
+  const startPortalTransition = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.GIFT_BOX ? OPENING_STAGES.PORTAL_TRANSITION : prev
+    );
+  }, []);
+
+  const completeOpeningToMainWorld = useCallback(() => {
+    setOpeningStage(OPENING_STAGES.MAIN_WORLD);
+    goToPhase(PHASES.WELCOME);
+  }, [goToPhase]);
+
+  const skipToGiftBox = useCallback(() => {
+    setCandlesLit([false, false, false, false, false]);
+    setCakeCutDone(true);
+    setOpeningStage(OPENING_STAGES.GIFT_BOX);
+  }, []);
+
+  const skipOpeningToMainWorld = useCallback(() => {
+    setOpeningStage(OPENING_STAGES.MAIN_WORLD);
+    goToPhase(PHASES.WELCOME);
+  }, [goToPhase]);
+
+  const replayBirthdayOpening = useCallback(() => {
+    setCandlesLit([true, true, true, true, true]);
+    setCakeCutDone(false);
+    setOpeningStage(OPENING_STAGES.CAKE);
+    goToPhase(PHASES.OPENING);
+  }, [goToPhase]);
+
+  const value = useMemo(
+    () => ({
+      currentPhase,
+      phaseConfig,
+      goToPhase,
+      enterWorld,
+      backToWorld,
+      enterJourney,
+      backToMemories,
+      enterSpecial,
+      backToJourney,
+      enterBook,
+      backToSpecial,
+      enterLittleWorld,
+      backToBook,
+      enterPromises,
+      backToLittleWorld,
+      enterFinale,
+      backToPromises,
+      returnToBeginning,
+      isReady,
+      setIsReady,
+      isAudioEnabled,
+      setIsAudioEnabled,
+      selectedMemoryIndex,
+      selectMemory,
+      closeMemory,
+      nextMemory,
+      prevMemory,
+      selectedMilestoneIndex,
+      selectMilestone,
+      clearMilestone,
+      nextMilestone,
+      prevMilestone,
+      selectedQualityIndex,
+      selectQuality,
+      clearQuality,
+      nextQuality,
+      prevQuality,
+      isBookOpen,
+      openBook,
+      closeBook,
+      currentPageIndex,
+      nextBookPage,
+      prevBookPage,
+      goToBookPage,
+      activeWorldZone,
+      enterWorldZone,
+      exitWorldZone,
+      worldMessage,
+      showWorldMessage,
+      clearWorldMessage,
+      selectedPromiseIndex,
+      openedPromiseIds,
+      selectPromise,
+      closePromise,
+      isPromisesCompleted,
+      finaleStage,
+      openFinalLetter,
+      finishEnvelopeOpening,
+      completeLetterReading,
+      replayFinale,
+      performanceMode,
+      setPerformanceMode,
+      perfSettings,
+      webglContextLost,
+      setWebglContextLost,
+      openingStage,
+      setOpeningStage,
+      candlesLit,
+      cakeCutDone,
+      startCelebration,
+      extinguishCandle,
+      extinguishAllCandles,
+      proceedToCakeCut,
+      triggerCakeCut,
+      proceedToGiftBox,
+      startPortalTransition,
+      completeOpeningToMainWorld,
+      skipToGiftBox,
+      skipOpeningToMainWorld,
+      replayBirthdayOpening,
+      isNavigatorOpen,
+      setIsNavigatorOpen,
+    }),
+    [
+      currentPhase,
+      phaseConfig,
+      goToPhase,
+      enterWorld,
+      backToWorld,
+      enterJourney,
+      backToMemories,
+      enterSpecial,
+      backToJourney,
+      enterBook,
+      backToSpecial,
+      enterLittleWorld,
+      backToBook,
+      enterPromises,
+      backToLittleWorld,
+      enterFinale,
+      backToPromises,
+      returnToBeginning,
+      isReady,
+      isAudioEnabled,
+      selectedMemoryIndex,
+      selectMemory,
+      closeMemory,
+      nextMemory,
+      prevMemory,
+      selectedMilestoneIndex,
+      selectMilestone,
+      clearMilestone,
+      nextMilestone,
+      prevMilestone,
+      selectedQualityIndex,
+      selectQuality,
+      clearQuality,
+      nextQuality,
+      prevQuality,
+      isBookOpen,
+      openBook,
+      closeBook,
+      currentPageIndex,
+      nextBookPage,
+      prevBookPage,
+      goToBookPage,
+      activeWorldZone,
+      enterWorldZone,
+      exitWorldZone,
+      worldMessage,
+      showWorldMessage,
+      clearWorldMessage,
+      selectedPromiseIndex,
+      openedPromiseIds,
+      selectPromise,
+      closePromise,
+      isPromisesCompleted,
+      finaleStage,
+      openFinalLetter,
+      finishEnvelopeOpening,
+      completeLetterReading,
+      replayFinale,
+      performanceMode,
+      perfSettings,
+      webglContextLost,
+      openingStage,
+      candlesLit,
+      cakeCutDone,
+      startCelebration,
+      extinguishCandle,
+      extinguishAllCandles,
+      proceedToCakeCut,
+      triggerCakeCut,
+      proceedToGiftBox,
+      startPortalTransition,
+      completeOpeningToMainWorld,
+      skipToGiftBox,
+      skipOpeningToMainWorld,
+      replayBirthdayOpening,
+      isNavigatorOpen,
+    ]
+  );
+
+  return (
+    <ExperienceContext.Provider value={value}>
+      {children}
+    </ExperienceContext.Provider>
+  );
+}
+
+export function useExperience() {
+  const ctx = useContext(ExperienceContext);
+  if (!ctx) {
+    throw new Error('useExperience must be used within an ExperienceProvider');
+  }
+  return ctx;
+}

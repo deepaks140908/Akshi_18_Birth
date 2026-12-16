@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import gsap from 'gsap';
+import * as THREE from 'three';
+import { PHASES, OPENING_STAGES } from '../config/phases';
+import { JOURNEY_MILESTONES } from '../data/journey';
+import { SPECIAL_QUALITIES } from '../data/specialQualities';
+import { WORLD_ZONES } from '../data/littleWorld';
+import { useExperience } from '../context/ExperienceContext';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+
+/**
+ * Manages the cinematic GSAP intro camera glide, phase-based camera transitions,
+ * milestone, quality, book & Little World focus glides, and pointer parallax.
+ */
+export default function CameraRig() {
+  const { camera } = useThree();
+  const {
+    currentPhase,
+    phaseConfig,
+    setIsReady,
+    selectedMemoryIndex,
+    selectedMilestoneIndex,
+    selectedQualityIndex,
+    isBookOpen,
+    activeWorldZone,
+    selectedPromiseIndex,
+    finaleStage,
+    openingStage,
+  } = useExperience();
+  const prefersReducedMotion = useReducedMotion();
+  const basePos = useRef(new THREE.Vector3(0, 2.2, 8.2));
+  const targetLookAt = useRef(new THREE.Vector3(0, 0.55, 0));
+  const hasMounted = useRef(false);
+
+  const desiredCamera = useMemo(() => {
+    if (currentPhase === PHASES.OPENING) {
+      if (openingStage === OPENING_STAGES.CANDLE_BLOW || openingStage === OPENING_STAGES.CAKE_CUT) {
+        return {
+          position: [-0.45, 1.45, 4.5],
+          target: [-0.5, 0.55, 0],
+          isFocused: true,
+        };
+      }
+      if (openingStage === OPENING_STAGES.GIFT_BOX) {
+        return {
+          position: [1.1, 1.25, 4.7],
+          target: [1.2, 0.25, 0.2],
+          isFocused: true,
+        };
+      }
+      if (openingStage === OPENING_STAGES.PORTAL_TRANSITION) {
+        return {
+          position: [0.1, 0.65, 2.4],
+          target: [0.1, 0.55, 0],
+          isFocused: true,
+        };
+      }
+    }
+    if (currentPhase === PHASES.JOURNEY && selectedMilestoneIndex !== null) {
+      const m = JOURNEY_MILESTONES[selectedMilestoneIndex];
+      if (m) {
+        return {
+          position: [
+            m.position[0] + m.cameraOffset[0],
+            m.position[1] + m.cameraOffset[1],
+            m.position[2] + m.cameraOffset[2],
+          ],
+          target: [m.position[0], m.position[1] + 0.45, m.position[2]],
+          isFocused: true,
+        };
+      }
+    }
+    if (currentPhase === PHASES.SPECIAL && selectedQualityIndex !== null) {
+      const q = SPECIAL_QUALITIES[selectedQualityIndex];
+      if (q) {
+        return {
+          position: [
+            q.position[0] + q.cameraOffset[0],
+            q.position[1] + q.cameraOffset[1],
+            q.position[2] + q.cameraOffset[2],
+          ],
+          target: [q.position[0], q.position[1] + 0.48, q.position[2]],
+          isFocused: true,
+        };
+      }
+    }
+    if (currentPhase === PHASES.BOOK && isBookOpen) {
+      return {
+        position: [0, 1.55, -65.4],
+        target: [0, 0.44, -68.0],
+        isFocused: true,
+      };
+    }
+    if (currentPhase === PHASES.LITTLE_WORLD && activeWorldZone) {
+      const z = WORLD_ZONES.find((item) => item.id === activeWorldZone);
+      if (z) {
+        return {
+          position: z.cameraPosition,
+          target: z.cameraTarget,
+          isFocused: true,
+        };
+      }
+    }
+    return {
+      position: phaseConfig.cameraPosition,
+      target: phaseConfig.cameraTarget,
+      isFocused: false,
+    };
+  }, [
+    currentPhase,
+    phaseConfig,
+    selectedMilestoneIndex,
+    selectedQualityIndex,
+    isBookOpen,
+    activeWorldZone,
+    openingStage,
+  ]);
+
+  useEffect(() => {
+    const [tx, ty, tz] = desiredCamera.position;
+    const [lx, ly, lz] = desiredCamera.target;
+
+    const duration = prefersReducedMotion
+      ? 0.05
+      : !hasMounted.current
+        ? 2.4
+        : desiredCamera.isFocused
+          ? 1.3
+          : 2.0;
+    const ease = !hasMounted.current ? 'power3.out' : 'power3.inOut';
+    hasMounted.current = true;
+
+    const animPos = {
+      x: basePos.current.x,
+      y: basePos.current.y,
+      z: basePos.current.z,
+    };
+
+    const posTween = gsap.to(animPos, {
+      x: tx,
+      y: ty,
+      z: tz,
+      duration,
+      ease,
+      onUpdate: () => {
+        basePos.current.set(animPos.x, animPos.y, animPos.z);
+      },
+      onComplete: () => {
+        setIsReady(true);
+      },
+    });
+
+    const lookTween = gsap.to(targetLookAt.current, {
+      x: lx,
+      y: ly,
+      z: lz,
+      duration: prefersReducedMotion ? 0.05 : duration * 0.9,
+      ease,
+    });
+
+    return () => {
+      posTween.kill();
+      lookTween.kill();
+    };
+  }, [desiredCamera, setIsReady, prefersReducedMotion]);
+
+  useFrame(({ pointer }, delta) => {
+    const isFocused =
+      selectedMemoryIndex !== null ||
+      selectedMilestoneIndex !== null ||
+      selectedQualityIndex !== null ||
+      isBookOpen ||
+      selectedPromiseIndex !== null ||
+      finaleStage !== 'closed';
+    const parallaxScale = prefersReducedMotion || isFocused ? 0 : 1;
+    const parallaxX = pointer.x * 0.28 * parallaxScale;
+    const parallaxY = pointer.y * 0.14 * parallaxScale;
+
+    const desiredX = basePos.current.x + parallaxX;
+    const desiredY = basePos.current.y + parallaxY;
+    const desiredZ = basePos.current.z;
+
+    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-3.2 * delta);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, smooth);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, smooth);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, smooth);
+    camera.lookAt(targetLookAt.current);
+  });
+
+  return null;
+}
