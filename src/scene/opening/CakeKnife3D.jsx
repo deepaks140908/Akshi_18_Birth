@@ -19,21 +19,21 @@ const CakeKnife3D = memo(function CakeKnife3D({ visible, isCut, onCutTriggered }
     if (!isCut || !knifeRef.current || prefersReducedMotion) return undefined;
     const tl = gsap.timeline();
     tl.to(knifeRef.current.position, {
-      x: -0.25,
-      y: 0.72,
-      z: 0.75,
-      duration: 0.45,
+      x: 0.26,
+      y: 0.68,
+      z: 0.58,
+      duration: 0.42,
       ease: 'power2.out',
     })
       .to(knifeRef.current.position, {
-        y: 0.22,
-        duration: 0.35,
+        y: 0.14,
+        duration: 0.38,
         ease: 'power2.inOut',
       })
       .to(knifeRef.current.position, {
-        x: 0.65,
-        y: 0.55,
-        z: 1.05,
+        x: 0.98,
+        y: 0.62,
+        z: 1.08,
         duration: 0.45,
         ease: 'power2.out',
       });

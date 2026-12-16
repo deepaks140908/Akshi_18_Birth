@@ -1798,6 +1798,44 @@ body,
   gap: 0.55rem;
 }
 
+.opening-top-banner {
+  margin: 0.65rem auto auto;
+  width: min(560px, 94vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid rgba(214, 185, 140, 0.28);
+  background: rgba(7, 28, 27, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.opening-banner-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.1rem, 2.4vw, 1.55rem);
+  color: var(--champagne-gold);
+}
+
+.opening-banner-sub {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: rgba(243, 237, 226, 0.85);
+}
+
+.opening-bottom-bar {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.25rem;
+  pointer-events: auto;
+}
+
 .opening-stage-card {
   margin-top: auto;
   margin-bottom: clamp(0.5rem, 2vh, 1.5rem);

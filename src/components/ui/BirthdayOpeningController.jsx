@@ -8,7 +8,8 @@ import { playCakeCut, playCandleExtinguish } from '../../utils/soundEffects';
 
 /**
  * UI & State Controller for Phase 1 Ultimate Cinematic Birthday Opening.
- * Coordinates INTRO -> CAKE -> CANDLE_BLOW -> CAKE_CUT -> GIFT_BOX -> PORTAL_TRANSITION -> MAIN_WORLD.
+ * Keeps the center viewport 100% clear of message boxes during candle blowing
+ * and cake cutting so the cake, knife, and separated slice are never obstructed.
  */
 export default function BirthdayOpeningController() {
   const {
@@ -35,7 +36,6 @@ export default function BirthdayOpeningController() {
     },
   });
 
-  // Play candle extinguish sound once when all candles go out & stop mic
   useEffect(() => {
     if (allCandlesOut && !prevAllOutRef.current) {
       prevAllOutRef.current = true;
@@ -46,7 +46,6 @@ export default function BirthdayOpeningController() {
     }
   }, [allCandlesOut, isAudioEnabled, stopListening]);
 
-  // Stop microphone if user leaves CANDLE_BLOW stage
   useEffect(() => {
     if (openingStage !== OPENING_STAGES.CANDLE_BLOW) {
       stopListening();
@@ -65,6 +64,10 @@ export default function BirthdayOpeningController() {
     playCakeCut(isAudioEnabled);
     triggerCakeCut();
   };
+
+  const isCakeInteractionActive =
+    (openingStage === OPENING_STAGES.CANDLE_BLOW && !allCandlesOut) ||
+    (openingStage === OPENING_STAGES.CAKE_CUT && !cakeCutDone);
 
   return (
     <div className="opening-overlay">
@@ -108,8 +111,88 @@ export default function BirthdayOpeningController() {
         </button>
       </header>
 
-      {/* Stage Copy & Interactive Controls */}
-      {openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
+      {/* Top Compact Banner during Active Candle Blow & Cake Cut (Zero Cake Overlap) */}
+      {isCakeInteractionActive && (
+        <div className="opening-top-banner">
+          {openingStage === OPENING_STAGES.CANDLE_BLOW && !allCandlesOut && (
+            <>
+              <h2 className="opening-banner-title">
+                Close your eyes, make a wish and blow your candles! ✨
+              </h2>
+              <p className="opening-banner-sub">
+                Tap candles individually, use your microphone locally, or press Blow the Candles.
+              </p>
+              {micStatus === 'listening' && (
+                <div className="breath-meter" aria-label="Microphone breath level">
+                  <div
+                    className="breath-meter-fill"
+                    style={{ width: `${Math.round(breathLevel * 100)}%` }}
+                  />
+                </div>
+              )}
+              {micStatus === 'denied' && (
+                <p className="opening-mic-note">
+                  Microphone access declined — tap candles or use the button below.
+                </p>
+              )}
+            </>
+          )}
+
+          {openingStage === OPENING_STAGES.CAKE_CUT && !cakeCutDone && (
+            <>
+              <h2 className="opening-banner-title">
+                Now it&apos;s time for the birthday cake! 🎂
+              </h2>
+              <p className="opening-banner-sub">
+                Let&apos;s cut your cake, Akshi! Drag the 3D knife onto the golden line or tap below.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Slim Bottom Action Bar for Active Candle Blow & Cake Cut */}
+      {isCakeInteractionActive && (
+        <div className="opening-bottom-bar">
+          {openingStage === OPENING_STAGES.CANDLE_BLOW && !allCandlesOut && (
+            <div className="opening-actions-row">
+              {micStatus !== 'listening' && micStatus !== 'calibrating' && micStatus !== 'unsupported' && (
+                <button
+                  type="button"
+                  className="back-world-btn"
+                  onClick={startListening}
+                >
+                  <Mic size={15} />
+                  <span>{micStatus === 'calibrating' ? 'Calibrating...' : 'Use Microphone'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="enter-world-btn"
+                onClick={extinguishAllCandles}
+              >
+                <Wind size={15} />
+                <span>Blow the Candles</span>
+              </button>
+            </div>
+          )}
+
+          {openingStage === OPENING_STAGES.CAKE_CUT && !cakeCutDone && (
+            <button
+              type="button"
+              className="enter-world-btn"
+              onClick={handleFallbackCut}
+            >
+              <Cake size={15} />
+              <span>CUT THE CAKE</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Stage Card for Intro, Completion Prompts & Gift Box */}
+      {!isCakeInteractionActive && openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
         <main className="opening-stage-card">
           {(openingStage === OPENING_STAGES.INTRO || openingStage === OPENING_STAGES.CAKE) && (
             <div className="opening-copy-block">
@@ -132,54 +215,6 @@ export default function BirthdayOpeningController() {
             </div>
           )}
 
-          {openingStage === OPENING_STAGES.CANDLE_BLOW && !allCandlesOut && (
-            <div className="opening-copy-block">
-              <h2 className="opening-heading">
-                Close your eyes, make a wish and blow your candles! ✨
-              </h2>
-              <p className="opening-hint-text">
-                Tap individual candles, use your microphone locally (audio is never recorded), or use the button below.
-              </p>
-
-              {micStatus === 'listening' && (
-                <div className="breath-meter" aria-label="Microphone breath level">
-                  <div
-                    className="breath-meter-fill"
-                    style={{ width: `${Math.round(breathLevel * 100)}%` }}
-                  />
-                </div>
-              )}
-
-              {micStatus === 'denied' && (
-                <p className="opening-mic-note">
-                  Microphone access was declined — no worries, use the button or tap the candles!
-                </p>
-              )}
-
-              <div className="opening-actions-row">
-                {micStatus !== 'listening' && micStatus !== 'calibrating' && micStatus !== 'unsupported' && (
-                  <button
-                    type="button"
-                    className="back-world-btn"
-                    onClick={startListening}
-                  >
-                    <Mic size={15} />
-                    <span>{micStatus === 'calibrating' ? 'Calibrating...' : 'Use Microphone'}</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="enter-world-btn"
-                  onClick={extinguishAllCandles}
-                >
-                  <Wind size={15} />
-                  <span>Blow the Candles</span>
-                </button>
-              </div>
-            </div>
-          )}
-
           {openingStage === OPENING_STAGES.CANDLE_BLOW && allCandlesOut && (
             <div className="opening-copy-block">
               <h2 className="opening-heading">Wish made! ✨</h2>
@@ -191,24 +226,6 @@ export default function BirthdayOpeningController() {
               >
                 <Cake size={15} />
                 <span>Continue to Cake Cutting</span>
-              </button>
-            </div>
-          )}
-
-          {openingStage === OPENING_STAGES.CAKE_CUT && !cakeCutDone && (
-            <div className="opening-copy-block">
-              <h2 className="opening-heading">Now it&apos;s time for the birthday cake! 🎂</h2>
-              <p className="opening-sub">Let&apos;s cut your cake, Akshi!</p>
-              <p className="opening-hint-text">
-                Drag the 3D knife onto the golden cutting guide, or tap below.
-              </p>
-              <button
-                type="button"
-                className="enter-world-btn"
-                onClick={handleFallbackCut}
-              >
-                <Cake size={15} />
-                <span>CUT THE CAKE</span>
               </button>
             </div>
           )}

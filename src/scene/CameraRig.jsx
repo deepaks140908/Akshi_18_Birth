@@ -34,18 +34,20 @@ export default function CameraRig() {
   const hasMounted = useRef(false);
 
   const desiredCamera = useMemo(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
     if (currentPhase === PHASES.OPENING) {
       if (openingStage === OPENING_STAGES.CANDLE_BLOW || openingStage === OPENING_STAGES.CAKE_CUT) {
         return {
-          position: [-0.45, 1.45, 4.5],
-          target: [-0.5, 0.55, 0],
+          position: isMobile ? [-0.35, 1.85, 6.6] : [-0.35, 1.55, 5.1],
+          target: [-0.35, 0.2, 0],
           isFocused: true,
         };
       }
       if (openingStage === OPENING_STAGES.GIFT_BOX) {
         return {
-          position: [1.1, 1.25, 4.7],
-          target: [1.2, 0.25, 0.2],
+          position: isMobile ? [1.2, 1.55, 6.2] : [1.15, 1.28, 4.8],
+          target: [1.35, 0.12, 0.2],
           isFocused: true,
         };
       }
@@ -56,6 +58,12 @@ export default function CameraRig() {
           isFocused: true,
         };
       }
+      // INTRO / CAKE
+      return {
+        position: isMobile ? [0, 1.85, 7.6] : [0, 1.65, 6.4],
+        target: [0.15, 0.25, 0],
+        isFocused: false,
+      };
     }
     if (currentPhase === PHASES.JOURNEY && selectedMilestoneIndex !== null) {
       const m = JOURNEY_MILESTONES[selectedMilestoneIndex];

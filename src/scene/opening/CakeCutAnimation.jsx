@@ -17,14 +17,16 @@ const CakeCutAnimation = memo(function CakeCutAnimation({ isCut, showCrumbs }) {
 
     if (!isCut) {
       sliceRef.current.position.set(0, 0, 0);
+      sliceRef.current.rotation.set(0, 0, 0);
       plateRef.current.position.set(1.25, -0.04, 0.55);
       plateRef.current.scale.setScalar(0.01);
       return undefined;
     }
 
     if (prefersReducedMotion) {
-      sliceRef.current.position.set(0.82, -0.02, 0.45);
-      plateRef.current.position.set(0.82, -0.04, 0.45);
+      sliceRef.current.position.set(0.96, 0.03, 0.66);
+      sliceRef.current.rotation.set(0, 0.18, 0);
+      plateRef.current.position.set(0.96, -0.04, 0.66);
       plateRef.current.scale.setScalar(1);
       return undefined;
     }
@@ -39,13 +41,18 @@ const CakeCutAnimation = memo(function CakeCutAnimation({ isCut, showCrumbs }) {
     })
       .to(
         plateRef.current.position,
-        { x: 0.92, y: -0.04, z: 0.55, duration: 0.7, ease: 'power3.out' },
+        { x: 0.96, y: -0.04, z: 0.66, duration: 0.7, ease: 'power3.out' },
         '<'
       )
       .to(
         sliceRef.current.position,
-        { x: 0.92, y: 0.01, z: 0.55, duration: 0.85, ease: 'power3.out' },
-        '-=0.5'
+        { x: 0.96, y: 0.04, z: 0.66, duration: 0.9, ease: 'power3.out' },
+        '-=0.45'
+      )
+      .to(
+        sliceRef.current.rotation,
+        { y: 0.18, duration: 0.7, ease: 'power2.out' },
+        '<'
       );
 
     return () => tl.kill();
