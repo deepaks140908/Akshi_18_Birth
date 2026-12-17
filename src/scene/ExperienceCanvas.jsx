@@ -23,6 +23,8 @@ const Book3D = lazy(() => import('./Book3D'));
 const LittleWorldUniverse = lazy(() => import('./littleWorld/LittleWorldUniverse'));
 const PromisesUniverse = lazy(() => import('./PromisesUniverse'));
 const FinaleUniverse = lazy(() => import('./FinaleUniverse'));
+const HiddenSurprise3D = lazy(() => import('./surprises/HiddenSurprise3D'));
+const GoldenButterfly3D = lazy(() => import('./surprises/GoldenButterfly3D'));
 
 /**
  * Throttles rendering to ~30 FPS on low-spec hardware and pauses when tab is hidden.
@@ -202,6 +204,8 @@ export default function ExperienceCanvas() {
           {currentPhase === PHASES.LITTLE_WORLD && <LittleWorldUniverse />}
           {currentPhase === PHASES.PROMISES && <PromisesUniverse />}
           {currentPhase === PHASES.FINALE && <FinaleUniverse />}
+          <HiddenSurprise3D />
+          <GoldenButterfly3D />
 
           {perfSettings.enablePostProcessing && (
             <EffectComposer multisampling={0}>

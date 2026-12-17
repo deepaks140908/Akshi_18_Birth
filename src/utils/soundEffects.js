@@ -109,3 +109,88 @@ export function playGiftPortal(enabled) {
     osc.stop(now + 2.3);
   });
 }
+
+export function playStarChime(enabled = true) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  [587.33, 880, 1174.66].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+    gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.08 + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.65);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.08);
+    osc.stop(now + idx * 0.08 + 0.7);
+  });
+}
+
+/**
+ * Plays an original soft music-box celesta melody strictly after user interaction.
+ * Returns a stop() function to halt playback cleanly.
+ */
+export function startMusicBoxMelody() {
+  const ctx = getAudioContext();
+  if (!ctx) return () => {};
+
+  // Gentle original D-major / pentatonic music-box arpeggio
+  const notes = [
+    587.33, 739.99, 880.0, 1174.66, 880.0, 739.99,
+    659.25, 880.0, 987.77, 1318.51, 987.77, 880.0,
+    587.33, 659.25, 739.99, 880.0, 739.99, 659.25,
+    587.33, 440.0, 587.33, 739.99, 587.33, 0,
+  ];
+  let step = 0;
+  let stopped = false;
+
+  const playNote = () => {
+    if (stopped) return;
+    const freq = notes[step % notes.length];
+    step += 1;
+    if (freq > 0) {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.0005, now);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.012, now);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+      osc.connect(gain);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      overtone.start(now);
+      osc.stop(now + 0.9);
+      overtone.stop(now + 0.5);
+    }
+  };
+
+  playNote();
+  const timerId = setInterval(playNote, 430);
+
+  return () => {
+    stopped = true;
+    clearInterval(timerId);
+  };
+}

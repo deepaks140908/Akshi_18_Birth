@@ -1,10 +1,12 @@
 import { memo, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Compass, X } from 'lucide-react';
+import { Compass, Lock, Sparkles, Star, X } from 'lucide-react';
 import { PHASES } from '../../config/phases';
 import { isWebGLAvailable } from '../../utils/webgl';
 import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { HIDDEN_STARS } from '../../data/surprises';
+import { GOLDEN_BUTTERFLIES } from '../../data/adventure';
 import SectionMiniature3D from '../../scene/SectionMiniature3D';
 
 const SECTIONS = [
@@ -72,7 +74,37 @@ const SectionNavigator = memo(function SectionNavigator() {
     setIsNavigatorOpen,
     perfSettings,
     webglContextLost,
+    foundStarIds,
+    discoveredSurprises,
+    isFinalSecretUnlocked,
+    openSurpriseModal,
+    collectedButterflyIds,
+    openAdventureModal,
   } = useExperience();
+
+  const ADVENTURE_ITEMS = [
+    { id: 'puzzle_box', title: 'Golden Puzzle Box', desc: 'Solve 3 easy friendship clues' },
+    { id: 'friendship_puzzle', title: 'Friendship Puzzle', desc: '9-piece interactive crest' },
+    { id: 'spin_wheel', title: 'Spin the Surprise', desc: 'Champagne-gold prize wheel' },
+    {
+      id: 'butterfly_collection',
+      title: `Butterflies (${collectedButterflyIds.length}/${GOLDEN_BUTTERFLIES.length})`,
+      desc: 'Collect 3D golden butterflies',
+    },
+  ];
+
+  const SURPRISE_ITEMS = [
+    { id: 'constellation', title: 'Friendship Constellation', desc: 'Connect the golden stars' },
+    { id: 'music_box', title: 'Magical Music Box', desc: 'Soft celesta melody & sparkles' },
+    {
+      id: 'treasure_hunt',
+      title: `Treasure Hunt (${foundStarIds.length}/${HIDDEN_STARS.length})`,
+      desc: 'Five golden stars across chapters',
+    },
+    { id: 'mirror', title: 'Mirror of Compliments', desc: 'Tap to reveal heartfelt reminders' },
+    { id: 'future_wishes', title: 'Future Friendship Wishes', desc: 'Positive wishes for tomorrow' },
+    { id: 'time_capsule', title: 'Friendship Time Capsule', desc: 'Unseal a golden keepsake note' },
+  ];
 
   const prefersReducedMotion = useReducedMotion();
   const webglSupported = useMemo(() => isWebGLAvailable(), []);
@@ -183,6 +215,79 @@ const SectionNavigator = memo(function SectionNavigator() {
                 })}
               </nav>
             </div>
+
+            {/* Phase 10: Optional Secret Treasures & Hidden Surprises */}
+            <section className="universe-surprises-section" aria-label="Secret Treasures">
+              <div className="universe-surprises-head">
+                <span className="universe-map-eyebrow">
+                  <Sparkles size={12} /> SECRET TREASURES (OPTIONAL)
+                </span>
+                <span className="universe-surprises-progress">
+                  <Star size={12} fill="#F4DFA9" /> {foundStarIds.length}/{HIDDEN_STARS.length} Stars
+                </span>
+              </div>
+
+              <div className="universe-surprises-grid">
+                {SURPRISE_ITEMS.map((item) => {
+                  const done = discoveredSurprises.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`universe-surprise-pill ${done ? 'is-discovered' : ''}`}
+                      onClick={() => openSurpriseModal(item.id)}
+                    >
+                      <strong>{item.title}</strong>
+                      <span>{item.desc}</span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  className={`universe-surprise-pill is-final-secret ${
+                    isFinalSecretUnlocked ? 'is-unlocked' : 'is-locked'
+                  }`}
+                  disabled={!isFinalSecretUnlocked}
+                  onClick={() => openSurpriseModal('final_secret')}
+                >
+                  <strong>
+                    {!isFinalSecretUnlocked && <Lock size={12} />} Final Secret Envelope
+                  </strong>
+                  <span>
+                    {isFinalSecretUnlocked
+                      ? 'Unlocked! Tap to break the wax seal'
+                      : 'Discover all 5 stars & surprises to unlock'}
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            {/* Phase 11: Interactive Birthday Adventure */}
+            <section className="universe-surprises-section" aria-label="Birthday Adventure">
+              <div className="universe-surprises-head">
+                <span className="universe-map-eyebrow">
+                  <Sparkles size={12} /> BIRTHDAY ADVENTURE (OPTIONAL)
+                </span>
+                <span className="universe-surprises-progress">
+                  🦋 {collectedButterflyIds.length}/{GOLDEN_BUTTERFLIES.length} Butterflies
+                </span>
+              </div>
+
+              <div className="universe-surprises-grid">
+                {ADVENTURE_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="universe-surprise-pill"
+                    onClick={() => openAdventureModal(item.id)}
+                  >
+                    <strong>{item.title}</strong>
+                    <span>{item.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
       )}

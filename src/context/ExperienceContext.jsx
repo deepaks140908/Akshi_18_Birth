@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { PHASES, PHASE_CONFIG, OPENING_STAGES } from '../config/phases';
 import { PERFORMANCE_MODES, getPerformanceSettings } from '../config/performance';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -8,6 +8,50 @@ import { SPECIAL_QUALITIES } from '../data/specialQualities';
 import { AZ_BOOK_PAGES } from '../data/azBook';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
+import { HIDDEN_STARS, SURPRISE_EXPERIENCE_IDS } from '../data/surprises';
+import { playRibbonAndSeal, playStarChime } from '../utils/soundEffects';
+
+const SURPRISE_STORAGE_KEY = 'akshi_birthday_surprises_v1';
+
+function loadSurpriseProgress() {
+  if (typeof window === 'undefined') {
+    return {
+      foundStarIds: [],
+      openedGiftIds: [],
+      discoveredSurprises: [],
+      collectedButterflyIds: [],
+    };
+  }
+  try {
+    const raw = window.localStorage.getItem(SURPRISE_STORAGE_KEY);
+    if (!raw) {
+      return {
+        foundStarIds: [],
+        openedGiftIds: [],
+        discoveredSurprises: [],
+        collectedButterflyIds: [],
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      foundStarIds: Array.isArray(parsed.foundStarIds) ? parsed.foundStarIds : [],
+      openedGiftIds: Array.isArray(parsed.openedGiftIds) ? parsed.openedGiftIds : [],
+      discoveredSurprises: Array.isArray(parsed.discoveredSurprises)
+        ? parsed.discoveredSurprises
+        : [],
+      collectedButterflyIds: Array.isArray(parsed.collectedButterflyIds)
+        ? parsed.collectedButterflyIds
+        : [],
+    };
+  } catch {
+    return {
+      foundStarIds: [],
+      openedGiftIds: [],
+      discoveredSurprises: [],
+      collectedButterflyIds: [],
+    };
+  }
+}
 
 const ExperienceContext = createContext(null);
 
@@ -36,6 +80,38 @@ export function ExperienceProvider({ children }) {
   const [webglContextLost, setWebglContextLost] = useState(false);
   const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
 
+  // Phase 10: Unexpected Surprise state (persisted locally, zero server required)
+  const initialProgress = useMemo(() => loadSurpriseProgress(), []);
+  const [foundStarIds, setFoundStarIds] = useState(initialProgress.foundStarIds);
+  const [openedGiftIds, setOpenedGiftIds] = useState(initialProgress.openedGiftIds);
+  const [discoveredSurprises, setDiscoveredSurprises] = useState(
+    initialProgress.discoveredSurprises
+  );
+  const [activeSurpriseModal, setActiveSurpriseModal] = useState(null);
+  const [activeGiftPopup, setActiveGiftPopup] = useState(null);
+  const [activeStarToast, setActiveStarToast] = useState(null);
+  const [collectedButterflyIds, setCollectedButterflyIds] = useState(
+    initialProgress.collectedButterflyIds
+  );
+  const [activeButterflyToast, setActiveButterflyToast] = useState(null);
+  const [activeAdventureModal, setActiveAdventureModal] = useState(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SURPRISE_STORAGE_KEY,
+        JSON.stringify({
+          foundStarIds,
+          openedGiftIds,
+          discoveredSurprises,
+          collectedButterflyIds,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }, [foundStarIds, openedGiftIds, discoveredSurprises, collectedButterflyIds]);
+
   const prefersReducedMotion = useReducedMotion();
   const perfSettings = useMemo(
     () => getPerformanceSettings(performanceMode, prefersReducedMotion),
@@ -58,6 +134,8 @@ export function ExperienceProvider({ children }) {
       setSelectedPromiseIndex(null);
       setFinaleStage('closed');
       setIsNavigatorOpen(false);
+      setActiveGiftPopup(null);
+      setActiveSurpriseModal(null);
       setCurrentPhase(phaseId);
     }
   }, []);
@@ -250,6 +328,89 @@ export function ExperienceProvider({ children }) {
     goToPhase(PHASES.OPENING);
   }, [goToPhase]);
 
+  const isFinalSecretUnlocked = useMemo(
+    () =>
+      foundStarIds.length >= HIDDEN_STARS.length &&
+      SURPRISE_EXPERIENCE_IDS.every((id) => discoveredSurprises.includes(id)),
+    [foundStarIds, discoveredSurprises]
+  );
+
+  const markSurpriseDiscovered = useCallback((id) => {
+    setDiscoveredSurprises((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
+  const discoverStar = useCallback(
+    (star) => {
+      if (!star) return;
+      playStarChime(isAudioEnabled);
+      setFoundStarIds((prev) => {
+        const next = prev.includes(star.id) ? prev : [...prev, star.id];
+        if (next.length >= HIDDEN_STARS.length) {
+          setDiscoveredSurprises((d) =>
+            d.includes('treasure_hunt') ? d : [...d, 'treasure_hunt']
+          );
+        }
+        return next;
+      });
+      setActiveStarToast({
+        id: star.id,
+        label: star.label,
+        note: star.note,
+      });
+    },
+    [isAudioEnabled]
+  );
+
+  const dismissStarToast = useCallback(() => setActiveStarToast(null), []);
+
+  const openSecretGift = useCallback(
+    (gift) => {
+      if (!gift) return;
+      playRibbonAndSeal(isAudioEnabled);
+      setOpenedGiftIds((prev) => (prev.includes(gift.id) ? prev : [...prev, gift.id]));
+      setActiveGiftPopup(gift);
+    },
+    [isAudioEnabled]
+  );
+
+  const closeSecretGift = useCallback(() => setActiveGiftPopup(null), []);
+
+  const openSurpriseModal = useCallback(
+    (modalId) => {
+      setIsNavigatorOpen(false);
+      setActiveAdventureModal(null);
+      setActiveSurpriseModal(modalId);
+      if (SURPRISE_EXPERIENCE_IDS.includes(modalId)) {
+        markSurpriseDiscovered(modalId);
+      }
+    },
+    [markSurpriseDiscovered]
+  );
+
+  const closeSurpriseModal = useCallback(() => setActiveSurpriseModal(null), []);
+
+  const collectButterfly = useCallback(
+    (butterfly) => {
+      if (!butterfly) return;
+      playStarChime(isAudioEnabled);
+      setCollectedButterflyIds((prev) =>
+        prev.includes(butterfly.id) ? prev : [...prev, butterfly.id]
+      );
+      setActiveButterflyToast(butterfly);
+    },
+    [isAudioEnabled]
+  );
+
+  const dismissButterflyToast = useCallback(() => setActiveButterflyToast(null), []);
+
+  const openAdventureModal = useCallback((modalId) => {
+    setIsNavigatorOpen(false);
+    setActiveSurpriseModal(null);
+    setActiveAdventureModal(modalId);
+  }, []);
+
+  const closeAdventureModal = useCallback(() => setActiveAdventureModal(null), []);
+
   const value = useMemo(
     () => ({
       currentPhase,
@@ -334,6 +495,27 @@ export function ExperienceProvider({ children }) {
       replayBirthdayOpening,
       isNavigatorOpen,
       setIsNavigatorOpen,
+      foundStarIds,
+      openedGiftIds,
+      discoveredSurprises,
+      activeSurpriseModal,
+      activeGiftPopup,
+      activeStarToast,
+      isFinalSecretUnlocked,
+      discoverStar,
+      dismissStarToast,
+      openSecretGift,
+      closeSecretGift,
+      openSurpriseModal,
+      closeSurpriseModal,
+      markSurpriseDiscovered,
+      collectedButterflyIds,
+      activeButterflyToast,
+      activeAdventureModal,
+      collectButterfly,
+      dismissButterflyToast,
+      openAdventureModal,
+      closeAdventureModal,
     }),
     [
       currentPhase,
@@ -412,6 +594,27 @@ export function ExperienceProvider({ children }) {
       skipOpeningToMainWorld,
       replayBirthdayOpening,
       isNavigatorOpen,
+      foundStarIds,
+      openedGiftIds,
+      discoveredSurprises,
+      activeSurpriseModal,
+      activeGiftPopup,
+      activeStarToast,
+      isFinalSecretUnlocked,
+      discoverStar,
+      dismissStarToast,
+      openSecretGift,
+      closeSecretGift,
+      openSurpriseModal,
+      closeSurpriseModal,
+      markSurpriseDiscovered,
+      collectedButterflyIds,
+      activeButterflyToast,
+      activeAdventureModal,
+      collectButterfly,
+      dismissButterflyToast,
+      openAdventureModal,
+      closeAdventureModal,
     ]
   );
 

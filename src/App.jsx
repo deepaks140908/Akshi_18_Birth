@@ -19,6 +19,9 @@ import PromisePanel from './components/ui/PromisePanel';
 import FinaleOverlay from './components/ui/FinaleOverlay';
 import FinalLetterModal from './components/ui/FinalLetterModal';
 import SectionNavigator from './components/ui/SectionNavigator';
+import SurpriseModal from './components/ui/SurpriseModal';
+import AdventureModal from './components/ui/AdventureModal';
+import TouchOfMagicLayer from './components/ui/TouchOfMagicLayer';
 import WebGLFallback from './components/ui/WebGLFallback';
 
 function ExperienceStage() {
@@ -45,6 +48,9 @@ function ExperienceStage() {
       <BookReader />
       <PromisePanel />
       <FinalLetterModal />
+      <SurpriseModal />
+      <AdventureModal />
+      <TouchOfMagicLayer />
       <SectionNavigator />
     </div>
   );

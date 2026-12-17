@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowLeft, Home, MailOpen, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Heart, Home, MailOpen, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { FINALE_INTRO, FINALE_CELEBRATION } from '../../data/finalLetter';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
@@ -17,6 +17,8 @@ export default function FinaleOverlay() {
     finaleStage,
     openFinalLetter,
     replayFinale,
+    openSurpriseModal,
+    isFinalSecretUnlocked,
   } = useExperience();
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
@@ -109,6 +111,26 @@ export default function FinaleOverlay() {
               <RotateCcw size={15} strokeWidth={1.6} />
               <span>Replay Letter</span>
             </button>
+
+            <button
+              type="button"
+              className="back-world-btn"
+              onClick={() => openSurpriseModal('time_capsule')}
+            >
+              <Sparkles size={15} strokeWidth={1.6} />
+              <span>Time Capsule</span>
+            </button>
+
+            {isFinalSecretUnlocked && (
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={() => openSurpriseModal('final_secret')}
+              >
+                <Heart size={15} strokeWidth={1.6} />
+                <span>Final Secret</span>
+              </button>
+            )}
 
             <button
               type="button"

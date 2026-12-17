@@ -2236,6 +2236,975 @@ body,
   filter: drop-shadow(0 2px 16px rgba(9, 8, 11, 0.85));
 }
 
+/* ============================================================
+   PHASE 10 – THE UNEXPECTED SURPRISE EXPERIENCE
+   ============================================================ */
+
+.touch-magic-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.magic-particle {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  animation: magicFloatBurst 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 8px rgba(244, 223, 169, 0.55));
+}
+
+@keyframes magicFloatBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--magic-dx, 0px)),
+        calc(-50% + var(--magic-dy, -36px))
+      )
+      scale(1.15)
+      rotate(var(--magic-rot, 18deg));
+  }
+}
+
+/* Secret Gift & Golden Star Floating Toast */
+.secret-gift-toast {
+  position: fixed;
+  bottom: max(4.5rem, calc(env(safe-area-inset-bottom) + 3.75rem));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  width: min(420px, 92vw);
+  padding: 1rem 1.15rem;
+  border-radius: 18px;
+  border: 1px solid rgba(231, 204, 145, 0.45);
+  background: linear-gradient(155deg, rgba(20, 17, 23, 0.94), rgba(33, 21, 29, 0.94));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: var(--text-main);
+}
+
+.secret-gift-toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.secret-gift-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
+.surprise-close-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.28);
+  background: rgba(9, 8, 11, 0.5);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.secret-gift-toast h4 {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--liquid-gold);
+}
+
+.secret-gift-toast p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: rgba(255, 243, 226, 0.88);
+}
+
+/* Surprise Modal Shell */
+.surprise-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background: rgba(9, 8, 11, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow-y: auto;
+}
+
+.surprise-modal-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  padding: clamp(1.35rem, 3.5vw, 2.2rem);
+  border-radius: 24px;
+  border: 1px solid rgba(231, 204, 145, 0.42);
+  background: linear-gradient(155deg, rgba(20, 17, 23, 0.96), rgba(33, 21, 29, 0.95));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
+  color: var(--text-main);
+}
+
+.surprise-close-btn {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.surprise-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+}
+
+.surprise-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
+.surprise-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-weight: 500;
+  color: var(--liquid-gold);
+  padding: 0 1.5rem;
+}
+
+.surprise-sub {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(255, 243, 226, 0.8);
+  max-width: 44ch;
+}
+
+.surprise-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.5);
+  background: linear-gradient(135deg, rgba(114, 45, 66, 0.72), rgba(20, 17, 23, 0.88));
+  color: var(--liquid-gold);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.surprise-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--liquid-gold);
+}
+
+.surprise-action-btn.is-compact {
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  font-size: 0.7rem;
+  align-self: flex-start;
+}
+
+.surprise-reveal-box {
+  width: 100%;
+  padding: 1rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid rgba(231, 204, 145, 0.36);
+  background: rgba(9, 8, 11, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.surprise-reveal-box h3 {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--champagne-gold);
+}
+
+.surprise-reveal-box p {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: rgba(255, 243, 226, 0.9);
+}
+
+/* Constellation */
+.constellation-sky {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 18px;
+  border: 1px solid rgba(231, 204, 145, 0.28);
+  background: radial-gradient(circle at 50% 45%, rgba(33, 21, 29, 0.85), rgba(9, 8, 11, 0.96));
+  overflow: hidden;
+}
+
+.constellation-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.constellation-line {
+  stroke: rgba(231, 204, 145, 0.14);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+  transition: stroke 0.4s ease, stroke-width 0.4s ease;
+}
+
+.constellation-line.is-lit {
+  stroke: #f4dfa9;
+  stroke-width: 1.15;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px rgba(244, 223, 169, 0.8));
+}
+
+.constellation-star-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  color: rgba(255, 243, 226, 0.65);
+}
+
+.constellation-star-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(231, 204, 145, 0.45);
+  border: 1px solid rgba(244, 223, 169, 0.7);
+  transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.constellation-star-btn.is-lit .constellation-star-dot {
+  background: #f4dfa9;
+  transform: scale(1.28);
+  box-shadow: 0 0 14px rgba(244, 223, 169, 0.95);
+}
+
+.constellation-star-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Magical Music Box */
+.music-box-stage {
+  position: relative;
+  width: 210px;
+  height: 175px;
+  margin: 0.5rem auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.music-box-lid {
+  width: 176px;
+  height: 36px;
+  border-radius: 12px 12px 4px 4px;
+  border: 1px solid rgba(244, 223, 169, 0.65);
+  background: linear-gradient(135deg, #21151d, #722d42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: bottom center;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.music-box-stage.is-open .music-box-lid {
+  transform: translateY(-28px) rotateX(55deg);
+}
+
+.music-box-crest {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--liquid-gold);
+}
+
+.music-box-interior {
+  position: relative;
+  width: 168px;
+  height: 64px;
+  border-left: 1px solid rgba(231, 204, 145, 0.4);
+  border-right: 1px solid rgba(231, 204, 145, 0.4);
+  background: radial-gradient(circle at 50% 60%, rgba(244, 223, 169, 0.2), rgba(9, 8, 11, 0.92));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.music-box-charm {
+  color: var(--liquid-gold);
+  transition: transform 0.4s ease;
+}
+
+.music-box-stage.is-playing .music-box-charm {
+  animation: spinCharm 4.5s linear infinite;
+}
+
+@keyframes spinCharm {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  50% {
+    transform: rotateY(180deg) scale(1.12);
+  }
+  100% {
+    transform: rotateY(360deg) scale(1);
+  }
+}
+
+.music-box-butterflies {
+  position: absolute;
+  inset: -26px 0 0;
+  pointer-events: none;
+}
+
+.mb-sparkle {
+  position: absolute;
+  color: var(--liquid-gold);
+  font-size: 0.9rem;
+  animation: floatSparkle 2.4s ease-in-out infinite;
+}
+
+.mb-sparkle.s1 { left: 16%; top: 18%; animation-delay: 0s; }
+.mb-sparkle.s2 { right: 18%; top: 10%; animation-delay: 0.6s; }
+.mb-sparkle.s3 { left: 28%; top: -6%; animation-delay: 1.1s; }
+.mb-sparkle.s4 { right: 26%; top: 24%; animation-delay: 1.5s; }
+
+@keyframes floatSparkle {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-10px); opacity: 1; }
+}
+
+.music-box-base {
+  width: 186px;
+  height: 44px;
+  border-radius: 6px 6px 14px 14px;
+  border: 1px solid rgba(231, 204, 145, 0.55);
+  background: linear-gradient(135deg, #141117, #21151d);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--champagne-gold);
+}
+
+/* Treasure Hunt */
+.treasure-star-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  text-align: left;
+}
+
+.treasure-star-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid rgba(231, 204, 145, 0.2);
+  background: rgba(9, 8, 11, 0.45);
+}
+
+.treasure-star-row.is-found {
+  border-color: rgba(244, 223, 169, 0.55);
+  background: rgba(114, 45, 66, 0.25);
+}
+
+.treasure-star-badge {
+  color: var(--champagne-gold);
+  margin-top: 2px;
+}
+
+.treasure-star-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.treasure-star-info strong {
+  font-size: 0.82rem;
+  color: var(--liquid-gold);
+}
+
+.treasure-star-info span {
+  font-size: 0.76rem;
+  color: rgba(255, 243, 226, 0.78);
+}
+
+/* Mirror of Compliments */
+.mirror-frame-btn {
+  position: relative;
+  width: min(320px, 100%);
+  min-height: 220px;
+  padding: 1.75rem 1.35rem;
+  border-radius: 160px 160px 26px 26px;
+  border: 3px solid rgba(231, 204, 145, 0.7);
+  background: radial-gradient(circle at 35% 25%, rgba(255, 243, 226, 0.16), rgba(20, 17, 23, 0.94) 70%);
+  box-shadow: inset 0 0 32px rgba(244, 223, 169, 0.16), 0 18px 46px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  cursor: pointer;
+  overflow: hidden;
+  color: var(--text-main);
+}
+
+.mirror-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(244, 223, 169, 0.28) 50%, transparent 75%);
+  animation: mirrorSweep 0.7s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes mirrorSweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.mirror-count {
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  color: var(--champagne-gold);
+}
+
+.mirror-quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: var(--pearl-ivory);
+}
+
+.mirror-tap-hint {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(231, 204, 145, 0.8);
+}
+
+/* Future Wishes */
+.future-wish-card {
+  width: 100%;
+  padding: 1.25rem;
+  border-radius: 18px;
+  border: 1px solid rgba(231, 204, 145, 0.38);
+  background: rgba(9, 8, 11, 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.future-wish-num {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--champagne-gold);
+}
+
+.future-wish-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--liquid-gold);
+}
+
+.future-wish-card p {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(255, 243, 226, 0.88);
+}
+
+.future-wish-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.future-dot-btn {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.3);
+  background: rgba(20, 17, 23, 0.7);
+  color: var(--text-main);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.future-dot-btn.is-active {
+  border-color: var(--liquid-gold);
+  background: rgba(114, 45, 66, 0.7);
+  color: var(--liquid-gold);
+}
+
+/* Time Capsule */
+.capsule-shell {
+  width: min(300px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.capsule-cap-top,
+.capsule-cap-bottom {
+  width: 72%;
+  height: 22px;
+  border: 1px solid rgba(244, 223, 169, 0.65);
+  background: linear-gradient(90deg, #80602f, #f4dfa9, #c49a52);
+  transition: transform 0.5s ease;
+}
+
+.capsule-cap-top { border-radius: 20px 20px 4px 4px; }
+.capsule-cap-bottom { border-radius: 4px 4px 20px 20px; }
+
+.capsule-shell.is-unsealed .capsule-cap-top {
+  transform: translateY(-10px);
+}
+
+.capsule-body {
+  width: 100%;
+  padding: 1.15rem;
+  border-radius: 18px;
+  border: 1px solid rgba(231, 204, 145, 0.45);
+  background: rgba(9, 8, 11, 0.75);
+}
+
+.capsule-locked,
+.capsule-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--champagne-gold);
+}
+
+.capsule-message p {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--pearl-ivory);
+}
+
+/* Final Secret Paper */
+.final-secret-paper {
+  width: 100%;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff3e2, #e8d9c2);
+  color: #21151d;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.final-secret-salutation {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #722d42;
+}
+
+.final-secret-para {
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.final-secret-sign {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  color: #722d42;
+  margin-top: 0.25rem;
+}
+
+/* Universe Map Secret Treasures Section */
+.universe-surprises-section {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(231, 204, 145, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.universe-surprises-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.universe-surprises-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--liquid-gold);
+}
+
+.universe-surprises-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.55rem;
+}
+
+.universe-surprise-pill {
+  text-align: left;
+  min-height: 52px;
+  padding: 0.65rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid rgba(231, 204, 145, 0.26);
+  background: rgba(9, 8, 11, 0.5);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.universe-surprise-pill:hover:not(:disabled) {
+  border-color: var(--liquid-gold);
+  transform: translateY(-1px);
+}
+
+.universe-surprise-pill.is-discovered,
+.universe-surprise-pill.is-unlocked {
+  border-color: rgba(244, 223, 169, 0.6);
+  background: rgba(114, 45, 66, 0.35);
+}
+
+.universe-surprise-pill.is-locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.universe-surprise-pill strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--liquid-gold);
+}
+
+.universe-surprise-pill span {
+  font-size: 0.7rem;
+  color: rgba(255, 243, 226, 0.74);
+}
+
+/* ============================================================
+   PHASE 11 – AKSHI'S INTERACTIVE BIRTHDAY ADVENTURE
+   ============================================================ */
+
+.puzzle-box-3d {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.puzzle-box-lid {
+  width: 92%;
+  padding: 0.7rem 1rem;
+  border-radius: 14px 14px 4px 4px;
+  border: 1px solid rgba(244, 223, 169, 0.58);
+  background: linear-gradient(135deg, #21151d, #722d42);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.puzzle-box-3d.is-unlocked .puzzle-box-lid {
+  transform: translateY(-10px) rotateX(18deg);
+}
+
+.puzzle-box-dials {
+  display: flex;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.puzzle-dial {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.45);
+  background: rgba(9, 8, 11, 0.65);
+  color: rgba(255, 243, 226, 0.6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s ease, background-color 0.35s ease, color 0.35s ease;
+}
+
+.puzzle-dial.is-solved {
+  background: linear-gradient(135deg, #f4dfa9, #c49a52);
+  color: #141117;
+  transform: rotate(360deg);
+}
+
+.puzzle-box-body {
+  width: 100%;
+  padding: 1rem 1.15rem;
+  border-radius: 8px 8px 18px 18px;
+  border: 1px solid rgba(231, 204, 145, 0.42);
+  background: rgba(9, 8, 11, 0.72);
+}
+
+.puzzle-box-locked-text {
+  font-size: 0.82rem;
+  color: rgba(255, 243, 226, 0.82);
+}
+
+.puzzle-box-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.puzzle-reveal-icon {
+  color: var(--liquid-gold);
+}
+
+.puzzle-box-reveal h3 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  color: var(--liquid-gold);
+}
+
+.puzzle-box-reveal p {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--pearl-ivory);
+}
+
+.puzzle-clue-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.puzzle-clue-prompt {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--pearl-ivory);
+}
+
+.puzzle-clue-options {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.puzzle-option-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(231, 204, 145, 0.34);
+  background: rgba(20, 17, 23, 0.72);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.puzzle-option-btn:hover {
+  border-color: var(--liquid-gold);
+  background: rgba(114, 45, 66, 0.45);
+}
+
+.puzzle-clue-hint {
+  font-size: 0.78rem;
+  color: var(--champagne-gold);
+}
+
+.puzzle-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.24);
+  background: transparent;
+  color: rgba(255, 243, 226, 0.76);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* 9-Piece Friendship Puzzle */
+.fp-board {
+  width: min(288px, 84vw);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(231, 204, 145, 0.45);
+  background: rgba(9, 8, 11, 0.8);
+  touch-action: manipulation;
+}
+
+.fp-board.is-solved {
+  border-color: var(--liquid-gold);
+  box-shadow: 0 0 28px rgba(244, 223, 169, 0.35);
+}
+
+.fp-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(231, 204, 145, 0.24);
+  background: #09080b;
+  overflow: hidden;
+  cursor: grab;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fp-slot.is-selected {
+  border-color: var(--liquid-gold);
+  transform: scale(0.95);
+  box-shadow: 0 0 14px rgba(244, 223, 169, 0.65);
+}
+
+.fp-slot.is-correct {
+  border-color: rgba(244, 223, 169, 0.72);
+}
+
+.fp-tile-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fp-snap-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(20, 17, 23, 0.85);
+  border: 1px solid rgba(244, 223, 169, 0.7);
+  color: var(--liquid-gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adventure-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* Spin the Surprise Wheel */
+.wheel-stage {
+  position: relative;
+  width: min(240px, 72vw);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 18px solid #f4dfa9;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(231, 204, 145, 0.22);
+  transition: transform 3.3s cubic-bezier(0.14, 0.86, 0.22, 1);
+}
+
+.wheel-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wheel-butterfly-burst {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  margin-top: 0.25rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
