@@ -5,6 +5,8 @@ import { playCakeCut, playGiftPortal, playRibbonAndSeal } from '../../utils/soun
 import BirthdayCake3D from './BirthdayCake3D';
 import GiftBox3D from './GiftBox3D';
 import GoldenPortalTransition from './GoldenPortalTransition';
+import CakeCutFireworks3D from './CakeCutFireworks3D';
+import CakeCutTitle3D from './CakeCutTitle3D';
 import GalaDecor from '../shared/GalaDecor';
 
 /**
@@ -17,6 +19,7 @@ export default function BirthdayOpeningScene() {
     candlesLit,
     extinguishCandle,
     cakeCutDone,
+    cakeCelebrationStage,
     triggerCakeCut,
     startPortalTransition,
     completeOpeningToMainWorld,
@@ -64,6 +67,27 @@ export default function BirthdayOpeningScene() {
         isOpening={giftOpening}
         onOpenStart={handleGiftOpenStart}
         onOpenComplete={handleGiftOpenComplete}
+      />
+
+      {/* Grand 3D Fireworks + 3D Extruded "HAPPY BIRTHDAY AKSHI!" Title */}
+      <CakeCutFireworks3D
+        active={
+          openingStage === OPENING_STAGES.CAKE_CUT &&
+          (cakeCelebrationStage === 'fireworks' ||
+            cakeCelebrationStage === 'title' ||
+            cakeCelebrationStage === 'fading')
+        }
+        fading={cakeCelebrationStage === 'fading'}
+        isAudioEnabled={isAudioEnabled}
+        perfSettings={perfSettings}
+      />
+
+      <CakeCutTitle3D
+        visible={
+          openingStage === OPENING_STAGES.CAKE_CUT &&
+          (cakeCelebrationStage === 'title' || cakeCelebrationStage === 'fading')
+        }
+        fading={cakeCelebrationStage === 'fading'}
       />
 
       {/* Cinematic Golden Explosion & Portal Transition */}

@@ -29,6 +29,8 @@ export default function CameraRig() {
     selectedPromiseIndex,
     finaleStage,
     openingStage,
+    cakeCutDone,
+    cakeCelebrationStage,
   } = useExperience();
   const prefersReducedMotion = useReducedMotion();
   const basePos = useRef(new THREE.Vector3(0, 2.2, 8.2));
@@ -39,6 +41,21 @@ export default function CameraRig() {
     const zPull = isSmallPhone ? 2.6 : isMobile ? 2.0 : isTablet ? 1.0 : isLandscape ? 1.2 : 0;
 
     if (currentPhase === PHASES.OPENING) {
+      if (
+        openingStage === OPENING_STAGES.CAKE_CUT &&
+        cakeCutDone &&
+        cakeCelebrationStage !== 'done'
+      ) {
+        return {
+          position: isSmallPhone
+            ? [-0.25, 1.85, 7.6]
+            : isMobile
+              ? [-0.25, 1.75, 6.9]
+              : [-0.25, 1.65, 5.85],
+          target: [-0.25, isMobile ? 1.05 : 0.95, -0.35],
+          isFocused: true,
+        };
+      }
       if (openingStage === OPENING_STAGES.CANDLE_BLOW || openingStage === OPENING_STAGES.CAKE_CUT) {
         return {
           position: isMobile ? [-0.35, 1.85, 6.8 + (isSmallPhone ? 0.6 : 0)] : [-0.35, 1.55, 5.1],
@@ -131,6 +148,8 @@ export default function CameraRig() {
     isBookOpen,
     activeWorldZone,
     openingStage,
+    cakeCutDone,
+    cakeCelebrationStage,
     isMobile,
     isSmallPhone,
     isTablet,

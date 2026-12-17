@@ -60,6 +60,7 @@ export default function ExperienceCanvas() {
     isBookOpen,
     selectedPromiseIndex,
     finaleStage,
+    cakeCelebrationStage,
     perfSettings,
     setWebglContextLost,
     isNavigatorOpen,
@@ -71,7 +72,9 @@ export default function ExperienceCanvas() {
     selectedQualityIndex !== null ||
     isBookOpen ||
     selectedPromiseIndex !== null ||
-    finaleStage === 'reading';
+    finaleStage === 'reading' ||
+    cakeCelebrationStage === 'fireworks' ||
+    cakeCelebrationStage === 'title';
 
   const fogDensity =
     currentPhase === PHASES.JOURNEY ||

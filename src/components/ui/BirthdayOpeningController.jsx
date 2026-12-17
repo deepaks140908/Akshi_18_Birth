@@ -17,6 +17,8 @@ export default function BirthdayOpeningController() {
     openingStage,
     candlesLit,
     cakeCutDone,
+    cakeCelebrationStage,
+    setCakeCelebrationStage,
     startCelebration,
     extinguishAllCandles,
     proceedToCakeCut,
@@ -30,27 +32,51 @@ export default function BirthdayOpeningController() {
   const prevAllOutRef = useRef(false);
   const [showVoiceSparkle, setShowVoiceSparkle] = useState(false);
   const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
+  const celebrationTimersRef = useRef([]);
 
   const allCandlesOut = candlesLit.every((lit) => !lit);
 
   useEffect(() => {
     if (!cakeCutDone) {
+      celebrationTimersRef.current.forEach(clearTimeout);
+      celebrationTimersRef.current = [];
       const t = setTimeout(() => {
         setShowVoiceSparkle(false);
         setCakeAnnouncementDone(false);
+        setCakeCelebrationStage('idle');
       }, 0);
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [cakeCutDone]);
+  }, [cakeCutDone, setCakeCelebrationStage]);
+
+  useEffect(() => {
+    return () => {
+      celebrationTimersRef.current.forEach(clearTimeout);
+      celebrationTimersRef.current = [];
+    };
+  }, []);
 
   const handleAnnouncementStart = useCallback(() => {
     setShowVoiceSparkle(true);
-  }, []);
+    setCakeCelebrationStage('fireworks');
+
+    celebrationTimersRef.current.forEach(clearTimeout);
+    celebrationTimersRef.current = [
+      // Reveal grand 3D "HAPPY BIRTHDAY / AKSHI! ❤️" title during central firework
+      setTimeout(() => setCakeCelebrationStage('title'), 1450),
+      // Fade fireworks and title gracefully before gift box transition
+      setTimeout(() => setCakeCelebrationStage('fading'), 4400),
+      setTimeout(() => {
+        setCakeCelebrationStage('done');
+        setCakeAnnouncementDone(true);
+        setShowVoiceSparkle(false);
+      }, 5300),
+    ];
+  }, [setCakeCelebrationStage]);
 
   const handleAnnouncementEnd = useCallback(() => {
-    setCakeAnnouncementDone(true);
-    setTimeout(() => setShowVoiceSparkle(false), 1200);
+    // Keep title & fireworks visible for their full cinematic arc
   }, []);
 
   const { micStatus, breathLevel, startListening, stopListening } = useBlowDetection({
@@ -278,6 +304,15 @@ export default function BirthdayOpeningController() {
                 onAnnouncementStart={handleAnnouncementStart}
                 onAnnouncementEnd={handleAnnouncementEnd}
               />
+              {(cakeCelebrationStage === 'title' || cakeCelebrationStage === 'fading') && (
+                <p
+                  className={`cake-celebration-subtitle ${
+                    cakeCelebrationStage === 'fading' ? 'is-fading' : ''
+                  }`}
+                >
+                  This Moment Is All Yours, Akshi! ❤️
+                </p>
+              )}
               {cakeAnnouncementDone && (
                 <div className="opening-copy-block">
                   <h2 className="opening-heading">Yay! Cake cutting completed! ❤️</h2>

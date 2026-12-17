@@ -3769,6 +3769,40 @@ body,
   color: rgba(255, 243, 226, 0.85);
 }
 
+.cake-celebration-subtitle {
+  margin: 0 auto 0.5rem;
+  max-width: min(440px, 90vw);
+  padding: 0.48rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.38);
+  background: rgba(9, 8, 11, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(0.95rem, 2.3vw, 1.25rem);
+  color: var(--pearl-ivory);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  animation: subtitleFadeIn 0.75s ease forwards;
+  transition: opacity 0.75s ease;
+}
+
+.cake-celebration-subtitle.is-fading {
+  opacity: 0;
+}
+
+@keyframes subtitleFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

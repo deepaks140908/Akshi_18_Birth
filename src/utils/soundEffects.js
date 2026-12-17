@@ -194,3 +194,42 @@ export function startMusicBoxMelody() {
     clearInterval(timerId);
   };
 }
+
+/**
+ * Subtle filtered firework pop + warm sparkle chime.
+ * Kept intentionally softer than the female birthday voice announcement.
+ */
+export function playFireworkBurst(enabled, intensity = 1) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Soft warm low-mid thump
+  const thumpOsc = ctx.createOscillator();
+  const thumpGain = ctx.createGain();
+  thumpOsc.type = 'sine';
+  thumpOsc.frequency.setValueAtTime(140 * intensity, now);
+  thumpOsc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
+  thumpGain.gain.setValueAtTime(0.001, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.045 * intensity, now + 0.02);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+  thumpOsc.connect(thumpGain);
+  thumpGain.connect(ctx.destination);
+  thumpOsc.start(now);
+  thumpOsc.stop(now + 0.3);
+
+  // Subtle high shimmer crackle
+  const sparkleOsc = ctx.createOscillator();
+  const sparkleGain = ctx.createGain();
+  sparkleOsc.type = 'triangle';
+  sparkleOsc.frequency.setValueAtTime(980 + intensity * 240, now + 0.04);
+  sparkleOsc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+  sparkleGain.gain.setValueAtTime(0.001, now + 0.04);
+  sparkleGain.gain.exponentialRampToValueAtTime(0.022 * intensity, now + 0.07);
+  sparkleGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+  sparkleOsc.connect(sparkleGain);
+  sparkleGain.connect(ctx.destination);
+  sparkleOsc.start(now + 0.04);
+  sparkleOsc.stop(now + 0.4);
+}

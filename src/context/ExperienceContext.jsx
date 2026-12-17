@@ -64,6 +64,7 @@ export function ExperienceProvider({ children }) {
   const [openingStage, setOpeningStage] = useState(OPENING_STAGES.INTRO);
   const [candlesLit, setCandlesLit] = useState([true, true, true, true, true]);
   const [cakeCutDone, setCakeCutDone] = useState(false);
+  const [cakeCelebrationStage, setCakeCelebrationStage] = useState('idle'); // 'idle' | 'fireworks' | 'title' | 'fading' | 'done'
   const [isReady, setIsReady] = useState(false);
   const [isAudioEnabled, setIsAudioEnabled] = useState(false);
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState(null);
@@ -293,6 +294,7 @@ export function ExperienceProvider({ children }) {
 
   const triggerCakeCut = useCallback(() => {
     setCakeCutDone(true);
+    setCakeCelebrationStage('idle');
   }, []);
 
   const proceedToGiftBox = useCallback(() => {
@@ -315,6 +317,7 @@ export function ExperienceProvider({ children }) {
   const skipToGiftBox = useCallback(() => {
     setCandlesLit([false, false, false, false, false]);
     setCakeCutDone(true);
+    setCakeCelebrationStage('done');
     setOpeningStage(OPENING_STAGES.GIFT_BOX);
   }, []);
 
@@ -326,6 +329,7 @@ export function ExperienceProvider({ children }) {
   const replayBirthdayOpening = useCallback(() => {
     setCandlesLit([true, true, true, true, true]);
     setCakeCutDone(false);
+    setCakeCelebrationStage('idle');
     setOpeningStage(OPENING_STAGES.CAKE);
     goToPhase(PHASES.OPENING);
   }, [goToPhase]);
@@ -498,6 +502,8 @@ export function ExperienceProvider({ children }) {
       setOpeningStage,
       candlesLit,
       cakeCutDone,
+      cakeCelebrationStage,
+      setCakeCelebrationStage,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,
@@ -604,6 +610,7 @@ export function ExperienceProvider({ children }) {
       openingStage,
       candlesLit,
       cakeCutDone,
+      cakeCelebrationStage,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,
