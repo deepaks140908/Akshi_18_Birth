@@ -80,6 +80,8 @@ const SectionNavigator = memo(function SectionNavigator() {
     openSurpriseModal,
     collectedButterflyIds,
     openAdventureModal,
+    openKeepsakeBox,
+    launchGrandFinale,
   } = useExperience();
 
   const ADVENTURE_ITEMS = [
@@ -286,6 +288,22 @@ const SectionNavigator = memo(function SectionNavigator() {
                     <span>{item.desc}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="universe-surprise-pill"
+                  onClick={openKeepsakeBox}
+                >
+                  <strong>Velvet Keepsake Box</strong>
+                  <span>A special reminder message for Akshi</span>
+                </button>
+                <button
+                  type="button"
+                  className="universe-surprise-pill is-discovered"
+                  onClick={launchGrandFinale}
+                >
+                  <strong>ONE LAST SURPRISE ✨</strong>
+                  <span>Grand cinematic birthday finale</span>
+                </button>
               </div>
             </section>
           </div>

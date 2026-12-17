@@ -95,6 +95,8 @@ export function ExperienceProvider({ children }) {
   );
   const [activeButterflyToast, setActiveButterflyToast] = useState(null);
   const [activeAdventureModal, setActiveAdventureModal] = useState(null);
+  const [isKeepsakeBoxOpen, setIsKeepsakeBoxOpen] = useState(false);
+  const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -411,6 +413,20 @@ export function ExperienceProvider({ children }) {
 
   const closeAdventureModal = useCallback(() => setActiveAdventureModal(null), []);
 
+  const openKeepsakeBox = useCallback(() => {
+    setIsNavigatorOpen(false);
+    setIsKeepsakeBoxOpen(true);
+  }, []);
+
+  const closeKeepsakeBox = useCallback(() => setIsKeepsakeBoxOpen(false), []);
+
+  const launchGrandFinale = useCallback(() => {
+    setIsNavigatorOpen(false);
+    setIsGrandFinaleOpen(true);
+  }, []);
+
+  const closeGrandFinale = useCallback(() => setIsGrandFinaleOpen(false), []);
+
   const value = useMemo(
     () => ({
       currentPhase,
@@ -516,6 +532,12 @@ export function ExperienceProvider({ children }) {
       dismissButterflyToast,
       openAdventureModal,
       closeAdventureModal,
+      isKeepsakeBoxOpen,
+      openKeepsakeBox,
+      closeKeepsakeBox,
+      isGrandFinaleOpen,
+      launchGrandFinale,
+      closeGrandFinale,
     }),
     [
       currentPhase,
@@ -615,6 +637,12 @@ export function ExperienceProvider({ children }) {
       dismissButterflyToast,
       openAdventureModal,
       closeAdventureModal,
+      isKeepsakeBoxOpen,
+      openKeepsakeBox,
+      closeKeepsakeBox,
+      isGrandFinaleOpen,
+      launchGrandFinale,
+      closeGrandFinale,
     ]
   );
 

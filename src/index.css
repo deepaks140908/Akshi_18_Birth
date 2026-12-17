@@ -3205,6 +3205,509 @@ body,
   margin-top: 0.25rem;
 }
 
+/* ============================================================
+   PHASE 12 – EMOTIONAL FINISHING TOUCHES & GRAND FINALE
+   ============================================================ */
+
+/* Subtle Emotional Moments (never obscures text) */
+.book-reader-shell {
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 42px rgba(244, 223, 169, 0.14);
+}
+
+.letter-paper-wrap {
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 60px rgba(244, 223, 169, 0.22);
+}
+
+.memory-viewer-card {
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.68), 0 0 36px rgba(231, 204, 145, 0.16);
+}
+
+.promise-panel {
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.65), 0 0 38px rgba(244, 223, 169, 0.18);
+}
+
+/* Miniature 3D Music Player */
+.mini-music-player {
+  position: fixed;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.34);
+  background: rgba(20, 17, 23, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  max-width: calc(100vw - 5.5rem);
+}
+
+.mini-disc-3d {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle, #21151d 28%, #09080b 65%, #c49a52 100%);
+  border: 1px solid rgba(244, 223, 169, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-music-player.is-playing .mini-disc-3d {
+  animation: spinCharm 4s linear infinite;
+}
+
+.mini-disc-ring {
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px;
+  border: 1px dashed rgba(231, 204, 145, 0.5);
+}
+
+.mini-disc-core {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--liquid-gold);
+}
+
+.mini-player-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.mini-player-track {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--liquid-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-player-status {
+  font-size: 0.6rem;
+  color: rgba(255, 243, 226, 0.68);
+  white-space: nowrap;
+}
+
+.mini-player-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.3);
+  background: rgba(9, 8, 11, 0.55);
+  color: var(--champagne-gold);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .mini-player-meta {
+    display: none;
+  }
+
+  .mini-player-btn.is-mute {
+    display: none;
+  }
+
+  .mini-music-player {
+    padding: 0.35rem 0.5rem;
+  }
+}
+
+/* 3D Champagne-Gold & Ruby Velvet Keepsake Box */
+.keepsake-box-3d {
+  position: relative;
+  width: 210px;
+  height: 138px;
+  margin: 0.35rem auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.keepsake-lid {
+  position: relative;
+  width: 186px;
+  height: 44px;
+  border-radius: 14px 14px 4px 4px;
+  border: 1.5px solid rgba(244, 223, 169, 0.72);
+  background: linear-gradient(145deg, #722d42, #3b1522);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.keepsake-box-3d.is-opened .keepsake-lid {
+  transform: translateY(-22px) rotateX(48deg);
+}
+
+.keepsake-lid-trim {
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px 10px 2px 2px;
+  border: 1px solid rgba(244, 223, 169, 0.35);
+}
+
+.keepsake-heart-seal {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f4dfa9, #c49a52);
+  border: 1px solid #fff3e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+.keepsake-box-3d.is-opened .keepsake-heart-seal {
+  transform: translateX(-50%) scale(0.7);
+  opacity: 0.45;
+}
+
+.keepsake-ribbon-h {
+  position: absolute;
+  bottom: 34px;
+  width: 184px;
+  height: 10px;
+  background: linear-gradient(90deg, #c49a52, #f4dfa9, #c49a52);
+  z-index: 1;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.keepsake-ribbon-v {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 118px;
+  background: linear-gradient(180deg, #f4dfa9, #c49a52);
+  z-index: 1;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.keepsake-box-3d.is-opened .keepsake-ribbon-h,
+.keepsake-box-3d.is-opened .keepsake-ribbon-v {
+  opacity: 0.25;
+  transform: scaleX(1.12);
+}
+
+.keepsake-base {
+  width: 176px;
+  height: 76px;
+  border-radius: 6px 6px 14px 14px;
+  border: 1.5px solid rgba(231, 204, 145, 0.55);
+  background: linear-gradient(160deg, #542b39, #141117);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.6rem;
+}
+
+.keepsake-base-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.24em;
+  color: var(--liquid-gold);
+}
+
+.keepsake-card-reveal {
+  width: 100%;
+  padding: 1.2rem;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff3e2, #e8d9c2);
+  color: #21151d;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.keepsake-line {
+  font-size: 0.88rem;
+  line-height: 1.58;
+}
+
+.keepsake-signature {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  color: #722d42;
+  margin-top: 0.35rem;
+}
+
+/* Grand Cinematic Birthday Finale */
+.grand-finale-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: radial-gradient(circle at 50% 45%, #191016 0%, #09080b 80%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  animation: gfFadeDark 0.85s ease forwards;
+}
+
+.grand-finale-screen.has-golden-glow {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(231, 204, 145, 0.22) 0%,
+    rgba(33, 21, 29, 0.94) 45%,
+    #09080b 85%
+  );
+  transition: background 1.4s ease;
+}
+
+@keyframes gfFadeDark {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.gf-content {
+  position: relative;
+  z-index: 3;
+  width: min(600px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+}
+
+.gf-cake-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: gfCakeRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gfCakeRise {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gf-candles-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: -2px;
+}
+
+.gf-candle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gf-candle-stick {
+  width: 7px;
+  height: 26px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff3e2, #e7cc91);
+}
+
+.gf-flame {
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: transparent;
+  margin-bottom: 2px;
+  transition: background-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+}
+
+.gf-flame.is-lit {
+  background: radial-gradient(circle at 50% 65%, #fff3e2, #f4dfa9 55%, #d69a32);
+  box-shadow: 0 0 16px #f4dfa9, 0 0 28px rgba(231, 204, 145, 0.75);
+  animation: flameFlicker 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes flameFlicker {
+  from { transform: scale(0.95) rotate(-2deg); }
+  to { transform: scale(1.08) rotate(2deg); }
+}
+
+.gf-cake-tier {
+  border: 1.5px solid rgba(244, 223, 169, 0.65);
+  background: linear-gradient(180deg, #fff3e2, #e8d9c2 72%, #c49a52);
+  box-shadow: inset 0 -4px 10px rgba(114, 45, 66, 0.25);
+}
+
+.gf-cake-tier.top {
+  width: 110px;
+  height: 30px;
+  border-radius: 10px 10px 4px 4px;
+}
+
+.gf-cake-tier.mid {
+  width: 150px;
+  height: 34px;
+  border-radius: 8px 8px 4px 4px;
+}
+
+.gf-cake-tier.base {
+  width: 192px;
+  height: 38px;
+  border-radius: 8px 8px 6px 6px;
+}
+
+.gf-cake-plate {
+  width: 224px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #80602f, #f4dfa9, #80602f);
+}
+
+.gf-message-block {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gf-message-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gf-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  color: var(--champagne-gold);
+}
+
+.gf-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.7rem, 5vw, 2.7rem);
+  font-weight: 500;
+  background: linear-gradient(135deg, #f4dfa9, #e7cc91, #c49a52);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gf-subtitle {
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  color: var(--pearl-ivory);
+}
+
+.gf-signature {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--champagne-gold);
+}
+
+.gf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* Fireworks, Balloons & Petals */
+.gf-fireworks,
+.gf-balloons,
+.gf-fall-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.gf-burst {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  box-shadow:
+    0 -48px 0 2px #f4dfa9,
+    34px -34px 0 2px #e7cc91,
+    48px 0 0 2px #c58c86,
+    34px 34px 0 2px #f4dfa9,
+    0 48px 0 2px #e7cc91,
+    -34px 34px 0 2px #c58c86,
+    -48px 0 0 2px #f4dfa9,
+    -34px -34px 0 2px #e7cc91;
+  animation: gfFirework 2.4s ease-out infinite;
+}
+
+.gf-burst.b1 { top: 20%; left: 22%; animation-delay: 0s; }
+.gf-burst.b2 { top: 18%; right: 20%; animation-delay: 0.8s; }
+.gf-burst.b3 { top: 34%; left: 50%; animation-delay: 1.5s; }
+
+@keyframes gfFirework {
+  0% { transform: scale(0.15); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.gf-balloon {
+  position: absolute;
+  bottom: -60px;
+  width: 26px;
+  height: 34px;
+  border-radius: 50% 50% 45% 45%;
+  opacity: 0.72;
+  animation: gfBalloonRise 7s linear infinite;
+}
+
+@keyframes gfBalloonRise {
+  from { transform: translateY(0); }
+  to { transform: translateY(-115vh); }
+}
+
+.gf-fall-item {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 12px;
+  animation: gfPetalFall 5.5s linear infinite;
+}
+
+.gf-fall-item.is-petal {
+  border-radius: 70% 0 70% 0;
+  background: rgba(114, 45, 66, 0.88);
+  border: 1px solid rgba(231, 204, 145, 0.45);
+}
+
+.gf-fall-item.is-confetti {
+  border-radius: 2px;
+  background: #f4dfa9;
+}
+
+@keyframes gfPetalFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+  100% { transform: translateY(108vh) rotate(260deg); opacity: 0.1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

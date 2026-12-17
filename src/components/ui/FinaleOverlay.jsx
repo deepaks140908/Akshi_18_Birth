@@ -19,6 +19,8 @@ export default function FinaleOverlay() {
     replayFinale,
     openSurpriseModal,
     isFinalSecretUnlocked,
+    openKeepsakeBox,
+    launchGrandFinale,
   } = useExperience();
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
@@ -110,6 +112,24 @@ export default function FinaleOverlay() {
             >
               <RotateCcw size={15} strokeWidth={1.6} />
               <span>Replay Letter</span>
+            </button>
+
+            <button
+              type="button"
+              className="enter-world-btn"
+              onClick={launchGrandFinale}
+            >
+              <Sparkles size={15} strokeWidth={1.6} />
+              <span>ONE LAST SURPRISE ✨</span>
+            </button>
+
+            <button
+              type="button"
+              className="back-world-btn"
+              onClick={openKeepsakeBox}
+            >
+              <Heart size={15} strokeWidth={1.6} />
+              <span>Keepsake Box</span>
             </button>
 
             <button

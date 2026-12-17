@@ -21,11 +21,15 @@ import FinalLetterModal from './components/ui/FinalLetterModal';
 import SectionNavigator from './components/ui/SectionNavigator';
 import SurpriseModal from './components/ui/SurpriseModal';
 import AdventureModal from './components/ui/AdventureModal';
+import KeepsakeBoxModal from './components/ui/KeepsakeBoxModal';
+import GrandFinaleOverlay from './components/ui/GrandFinaleOverlay';
+import MiniMusicPlayer from './components/ui/MiniMusicPlayer';
 import TouchOfMagicLayer from './components/ui/TouchOfMagicLayer';
 import WebGLFallback from './components/ui/WebGLFallback';
 
 function ExperienceStage() {
-  const { currentPhase, webglContextLost } = useExperience();
+  const { currentPhase, webglContextLost, isKeepsakeBoxOpen, closeKeepsakeBox } =
+    useExperience();
   const webglSupported = useMemo(() => isWebGLAvailable(), []);
 
   return (
@@ -50,7 +54,10 @@ function ExperienceStage() {
       <FinalLetterModal />
       <SurpriseModal />
       <AdventureModal />
+      <KeepsakeBoxModal isOpen={isKeepsakeBoxOpen} onClose={closeKeepsakeBox} />
+      <GrandFinaleOverlay />
       <TouchOfMagicLayer />
+      <MiniMusicPlayer />
       <SectionNavigator />
     </div>
   );
