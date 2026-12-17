@@ -4,7 +4,8 @@ import { OPENING_STAGES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useBlowDetection } from '../../hooks/useBlowDetection';
-import { playCakeCut, playCandleExtinguish } from '../../utils/soundEffects';
+import { playCakeCut, playCandleExtinguish, playDoorUnlock } from '../../utils/soundEffects';
+import { unlockBirthdayVoice } from '../../utils/audioEngine';
 import BirthdayVoiceAnnouncement from '../audio/BirthdayVoiceAnnouncement';
 
 /**
@@ -19,6 +20,7 @@ export default function BirthdayOpeningController() {
     cakeCutDone,
     cakeCelebrationStage,
     setCakeCelebrationStage,
+    openRoyalDoors,
     startCelebration,
     extinguishAllCandles,
     proceedToCakeCut,
@@ -101,6 +103,15 @@ export default function BirthdayOpeningController() {
     }
   }, [openingStage, stopListening]);
 
+  const handleOpenRoyalDoors = () => {
+    unlockBirthdayVoice();
+    if (!isAudioEnabled) {
+      toggleAudio();
+    }
+    playDoorUnlock(true);
+    openRoyalDoors();
+  };
+
   const handleStartCelebration = () => {
     if (!isAudioEnabled) {
       toggleAudio();
@@ -110,6 +121,7 @@ export default function BirthdayOpeningController() {
 
   const handleFallbackCut = () => {
     if (cakeCutDone) return;
+    unlockBirthdayVoice();
     playCakeCut(isAudioEnabled);
     triggerCakeCut();
   };
@@ -256,9 +268,31 @@ export default function BirthdayOpeningController() {
         </div>
       )}
 
-      {/* Stage Card for Intro, Completion Prompts & Gift Box */}
-      {!isCakeInteractionActive && openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
+      {/* Stage Card for Door Intro, Cake Intro, Completion Prompts & Gift Box */}
+      {!isCakeInteractionActive &&
+        openingStage !== OPENING_STAGES.DOOR_OPENING &&
+        openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
         <main className="opening-stage-card">
+          {openingStage === OPENING_STAGES.ROYAL_DOOR_INTRO && (
+            <div className="opening-copy-block">
+              <div className="hero-ornament is-visible">
+                <span className="ornament-line" />
+                <Sparkles size={14} className="ornament-icon" />
+                <span className="ornament-line" />
+              </div>
+              <p className="door-intro-eyebrow">A SPECIAL CELEBRATION AWAITS...</p>
+              <h1 className="opening-heading">MADE JUST FOR YOU, AKSHI ❤️</h1>
+              <button
+                type="button"
+                className="enter-world-btn"
+                onClick={handleOpenRoyalDoors}
+              >
+                <Sparkles size={15} />
+                <span>OPEN YOUR WORLD ✨</span>
+              </button>
+            </div>
+          )}
+
           {(openingStage === OPENING_STAGES.INTRO || openingStage === OPENING_STAGES.CAKE) && (
             <div className="opening-copy-block">
               <div className="hero-ornament is-visible">
@@ -295,7 +329,7 @@ export default function BirthdayOpeningController() {
             </div>
           )}
 
-          {openingStage === OPENING_STAGES.CAKE_CUT && cakeCutDone && (
+          {openingStage === OPENING_STAGES.CAKE_CUT && (
             <>
               <BirthdayVoiceAnnouncement
                 cakeCutDone={cakeCutDone}
@@ -313,7 +347,7 @@ export default function BirthdayOpeningController() {
                   This Moment Is All Yours, Akshi! ❤️
                 </p>
               )}
-              {cakeAnnouncementDone && (
+              {cakeCutDone && cakeAnnouncementDone && (
                 <div className="opening-copy-block">
                   <h2 className="opening-heading">Yay! Cake cutting completed! ❤️</h2>
                   <p className="opening-sub">There&apos;s still one more surprise waiting...</p>

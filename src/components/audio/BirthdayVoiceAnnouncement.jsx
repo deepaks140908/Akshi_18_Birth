@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { playStarChime } from '../../utils/soundEffects';
-
-const VOICE_SRC = '/audio/happy-birthday-akshi.mp3';
+import { duckBackgroundMusic, getBirthdayVoiceState } from '../../utils/audioEngine';
 
 /**
  * Plays the pre-generated Indian English female voice announcement
  * ("Happy Birthday, Akshi!") once per cake-cutting sequence, ~500ms after
  * the cake slice visibly separates.
+ * Uses the singleton HTMLAudioElement from audioEngine so it is preloaded,
+ * unlocked on user gesture, and never cut off or duplicated.
  */
 export default function BirthdayVoiceAnnouncement({
   cakeCutDone,
@@ -15,32 +16,24 @@ export default function BirthdayVoiceAnnouncement({
   onAnnouncementStart,
   onAnnouncementEnd,
 }) {
-  const audioRef = useRef(null);
   const hasPlayedRef = useRef(false);
   const [errorNote, setErrorNote] = useState(null);
 
-  // Preload single audio instance on mount
+  // Preload on mount
   useEffect(() => {
-    const audio = new Audio(VOICE_SRC);
-    audio.preload = 'auto';
-    audio.volume = 0.92;
-    audioRef.current = audio;
-
-    return () => {
-      audio.pause();
-      audio.src = '';
-      audioRef.current = null;
-    };
+    getBirthdayVoiceState();
   }, []);
 
   // Reset guard when cake-cutting is replayed
   useEffect(() => {
     if (!cakeCutDone) {
       hasPlayedRef.current = false;
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
+      const { audio } = getBirthdayVoiceState();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
       }
+      duckBackgroundMusic(false);
       const id = setTimeout(() => setErrorNote(null), 0);
       return () => clearTimeout(id);
     }
@@ -60,15 +53,14 @@ export default function BirthdayVoiceAnnouncement({
       onAnnouncementStart?.();
 
       if (!isAudioEnabled) {
-        // Respect mute setting: show celebratory sparkle, do not force-enable sound
         innerTimer = setTimeout(() => {
           onAnnouncementEnd?.();
         }, 1100);
         return;
       }
 
-      const audio = audioRef.current;
-      if (!audio) {
+      const { audio, error } = getBirthdayVoiceState();
+      if (!audio || error) {
         setErrorNote('Voice greeting unavailable — continuing to your gift.');
         onAnnouncementEnd?.();
         return;
@@ -81,6 +73,7 @@ export default function BirthdayVoiceAnnouncement({
         if (innerTimer) clearTimeout(innerTimer);
         audio.onended = null;
         audio.onerror = null;
+        duckBackgroundMusic(false);
         playStarChime(true);
         onAnnouncementEnd?.();
       };
@@ -91,7 +84,11 @@ export default function BirthdayVoiceAnnouncement({
         finish();
       };
 
+      duckBackgroundMusic(true);
+      audio.muted = false;
+      audio.volume = 1.0;
       audio.currentTime = 0;
+
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
@@ -100,16 +97,16 @@ export default function BirthdayVoiceAnnouncement({
         });
       }
 
-      // Safety fallback in case onended never fires on some mobile browsers
       innerTimer = setTimeout(finish, 4500);
     }, 1500);
 
     return () => {
       clearTimeout(startTimer);
       if (innerTimer) clearTimeout(innerTimer);
-      if (audioRef.current) {
-        audioRef.current.onended = null;
-        audioRef.current.onerror = null;
+      const { audio } = getBirthdayVoiceState();
+      if (audio) {
+        audio.onended = null;
+        audio.onerror = null;
       }
     };
   }, [cakeCutDone, isActiveStage, isAudioEnabled, onAnnouncementStart, onAnnouncementEnd]);

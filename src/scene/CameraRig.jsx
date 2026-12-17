@@ -41,6 +41,24 @@ export default function CameraRig() {
     const zPull = isSmallPhone ? 2.6 : isMobile ? 2.0 : isTablet ? 1.0 : isLandscape ? 1.2 : 0;
 
     if (currentPhase === PHASES.OPENING) {
+      if (openingStage === OPENING_STAGES.ROYAL_DOOR_INTRO) {
+        return {
+          position: isSmallPhone
+            ? [0, 0.95, 9.5]
+            : isMobile
+              ? [0, 1.0, 8.7]
+              : [0, 1.05, 7.6],
+          target: [0, 0.85, 3.35],
+          isFocused: false,
+        };
+      }
+      if (openingStage === OPENING_STAGES.DOOR_OPENING) {
+        return {
+          position: isMobile ? [0, 1.35, 3.9] : [0, 1.35, 3.5],
+          target: [0, 0.55, 0],
+          isFocused: false,
+        };
+      }
       if (
         openingStage === OPENING_STAGES.CAKE_CUT &&
         cakeCutDone &&

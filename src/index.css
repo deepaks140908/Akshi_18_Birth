@@ -3792,6 +3792,15 @@ body,
   opacity: 0;
 }
 
+.door-intro-eyebrow {
+  font-family: var(--font-sans);
+  font-size: clamp(0.68rem, 1.5vw, 0.82rem);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
 @keyframes subtitleFadeIn {
   from {
     opacity: 0;

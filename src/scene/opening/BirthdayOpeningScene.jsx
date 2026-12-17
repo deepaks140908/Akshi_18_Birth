@@ -2,11 +2,13 @@ import { useCallback, useState } from 'react';
 import { OPENING_STAGES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
 import { playCakeCut, playGiftPortal, playRibbonAndSeal } from '../../utils/soundEffects';
+import { unlockBirthdayVoice } from '../../utils/audioEngine';
 import BirthdayCake3D from './BirthdayCake3D';
 import GiftBox3D from './GiftBox3D';
 import GoldenPortalTransition from './GoldenPortalTransition';
 import CakeCutFireworks3D from './CakeCutFireworks3D';
 import CakeCutTitle3D from './CakeCutTitle3D';
+import RoyalGoldenDoorIntro from './RoyalGoldenDoorIntro';
 import GalaDecor from '../shared/GalaDecor';
 
 /**
@@ -21,6 +23,7 @@ export default function BirthdayOpeningScene() {
     cakeCutDone,
     cakeCelebrationStage,
     triggerCakeCut,
+    completeDoorOpening,
     startPortalTransition,
     completeOpeningToMainWorld,
     isAudioEnabled,
@@ -31,6 +34,7 @@ export default function BirthdayOpeningScene() {
 
   const handleCutTriggered = useCallback(() => {
     if (cakeCutDone) return;
+    unlockBirthdayVoice();
     playCakeCut(isAudioEnabled);
     triggerCakeCut();
   }, [cakeCutDone, isAudioEnabled, triggerCakeCut]);
@@ -49,6 +53,17 @@ export default function BirthdayOpeningScene() {
   return (
     <group>
       <GalaDecor position={[0, 0, 0]} />
+      {/* Royal Golden Double Door Intro (only before cake opening) */}
+      <RoyalGoldenDoorIntro
+        visible={
+          openingStage === OPENING_STAGES.ROYAL_DOOR_INTRO ||
+          openingStage === OPENING_STAGES.DOOR_OPENING
+        }
+        isOpening={openingStage === OPENING_STAGES.DOOR_OPENING}
+        onOpenComplete={completeDoorOpening}
+        particleCount={perfSettings.tier === 'quality' ? 64 : 32}
+      />
+
       {/* Prominent 3D Birthday Cake */}
       <BirthdayCake3D
         candlesLit={candlesLit}

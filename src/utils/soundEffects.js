@@ -233,3 +233,42 @@ export function playFireworkBurst(enabled, intensity = 1) {
   sparkleOsc.start(now + 0.04);
   sparkleOsc.stop(now + 0.4);
 }
+
+/**
+ * Subtle royal palace door-unlocking latch + warm golden chime.
+ */
+export function playDoorUnlock(enabled = true) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Soft golden latch click
+  const latchOsc = ctx.createOscillator();
+  const latchGain = ctx.createGain();
+  latchOsc.type = 'triangle';
+  latchOsc.frequency.setValueAtTime(240, now);
+  latchOsc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+  latchGain.gain.setValueAtTime(0.001, now);
+  latchGain.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
+  latchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+  latchOsc.connect(latchGain);
+  latchGain.connect(ctx.destination);
+  latchOsc.start(now);
+  latchOsc.stop(now + 0.2);
+
+  // Warm rising royal chord
+  [293.66, 440.0, 587.33].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + 0.12 + idx * 0.09);
+    gain.gain.setValueAtTime(0.0005, now + 0.12 + idx * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.18 + idx * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35 + idx * 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + 0.12 + idx * 0.09);
+    osc.stop(now + 1.45 + idx * 0.09);
+  });
+}

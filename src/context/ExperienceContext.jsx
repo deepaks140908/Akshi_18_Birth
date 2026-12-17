@@ -61,7 +61,7 @@ const ExperienceContext = createContext(null);
  */
 export function ExperienceProvider({ children }) {
   const [currentPhase, setCurrentPhase] = useState(PHASES.OPENING);
-  const [openingStage, setOpeningStage] = useState(OPENING_STAGES.INTRO);
+  const [openingStage, setOpeningStage] = useState(OPENING_STAGES.ROYAL_DOOR_INTRO);
   const [candlesLit, setCandlesLit] = useState([true, true, true, true, true]);
   const [cakeCutDone, setCakeCutDone] = useState(false);
   const [cakeCelebrationStage, setCakeCelebrationStage] = useState('idle'); // 'idle' | 'fireworks' | 'title' | 'fading' | 'done'
@@ -265,6 +265,18 @@ export function ExperienceProvider({ children }) {
   }, []);
 
   // Birthday Opening State Machine Controls (enforces strict order)
+  const openRoyalDoors = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.ROYAL_DOOR_INTRO ? OPENING_STAGES.DOOR_OPENING : prev
+    );
+  }, []);
+
+  const completeDoorOpening = useCallback(() => {
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.DOOR_OPENING ? OPENING_STAGES.CAKE : prev
+    );
+  }, []);
+
   const startCelebration = useCallback(() => {
     setOpeningStage((prev) =>
       prev === OPENING_STAGES.INTRO || prev === OPENING_STAGES.CAKE
@@ -504,6 +516,8 @@ export function ExperienceProvider({ children }) {
       cakeCutDone,
       cakeCelebrationStage,
       setCakeCelebrationStage,
+      openRoyalDoors,
+      completeDoorOpening,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,
@@ -611,6 +625,8 @@ export function ExperienceProvider({ children }) {
       candlesLit,
       cakeCutDone,
       cakeCelebrationStage,
+      openRoyalDoors,
+      completeDoorOpening,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,
