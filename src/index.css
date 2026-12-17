@@ -3708,6 +3708,67 @@ body,
   100% { transform: translateY(108vh) rotate(260deg); opacity: 0.1; }
 }
 
+/* Cake-Cut Voice Announcement Sparkle & Confetti Burst */
+.cake-voice-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cv-sparkle {
+  position: absolute;
+  color: var(--liquid-gold);
+  font-size: 1.2rem;
+  text-shadow: 0 0 12px rgba(244, 223, 169, 0.9);
+  animation: cvSparklePop 1.8s ease-out forwards;
+}
+
+.cv-sparkle.s1 { left: 32%; top: 38%; animation-delay: 0s; }
+.cv-sparkle.s2 { right: 30%; top: 34%; animation-delay: 0.2s; }
+.cv-sparkle.s3 { left: 42%; top: 26%; animation-delay: 0.35s; }
+.cv-sparkle.s4 { right: 40%; top: 44%; animation-delay: 0.45s; }
+
+@keyframes cvSparklePop {
+  0% { opacity: 0; transform: scale(0.4) translateY(8px); }
+  25% { opacity: 1; transform: scale(1.25) translateY(-6px); }
+  100% { opacity: 0; transform: scale(0.9) translateY(-24px); }
+}
+
+.cv-confetti {
+  position: absolute;
+  top: 28%;
+  width: 8px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #f4dfa9, #c49a52);
+  animation: cvConfettiDrift 2s ease-out forwards;
+}
+
+.cv-confetti.c1 { left: 26%; animation-delay: 0.05s; }
+.cv-confetti.c2 { left: 36%; animation-delay: 0.2s; background: #c58c86; }
+.cv-confetti.c3 { left: 48%; animation-delay: 0.1s; }
+.cv-confetti.c4 { right: 44%; animation-delay: 0.25s; background: #722d42; }
+.cv-confetti.c5 { right: 34%; animation-delay: 0.15s; }
+.cv-confetti.c6 { right: 25%; animation-delay: 0.3s; background: #fff3e2; }
+
+@keyframes cvConfettiDrift {
+  0% { opacity: 0; transform: translateY(-10px) rotate(0deg); }
+  20% { opacity: 0.95; }
+  100% { opacity: 0; transform: translateY(140px) rotate(240deg); }
+}
+
+.voice-fallback-note {
+  margin-bottom: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 204, 145, 0.3);
+  background: rgba(9, 8, 11, 0.72);
+  font-size: 0.75rem;
+  color: rgba(255, 243, 226, 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

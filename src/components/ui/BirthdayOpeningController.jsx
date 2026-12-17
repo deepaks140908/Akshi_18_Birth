@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Cake, Gift, Mic, SkipForward, Sparkles, Volume2, VolumeX, Wind } from 'lucide-react';
 import { OPENING_STAGES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useBlowDetection } from '../../hooks/useBlowDetection';
 import { playCakeCut, playCandleExtinguish } from '../../utils/soundEffects';
+import BirthdayVoiceAnnouncement from '../audio/BirthdayVoiceAnnouncement';
 
 /**
  * UI & State Controller for Phase 1 Ultimate Cinematic Birthday Opening.
@@ -27,8 +28,30 @@ export default function BirthdayOpeningController() {
 
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prevAllOutRef = useRef(false);
+  const [showVoiceSparkle, setShowVoiceSparkle] = useState(false);
+  const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
 
   const allCandlesOut = candlesLit.every((lit) => !lit);
+
+  useEffect(() => {
+    if (!cakeCutDone) {
+      const t = setTimeout(() => {
+        setShowVoiceSparkle(false);
+        setCakeAnnouncementDone(false);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [cakeCutDone]);
+
+  const handleAnnouncementStart = useCallback(() => {
+    setShowVoiceSparkle(true);
+  }, []);
+
+  const handleAnnouncementEnd = useCallback(() => {
+    setCakeAnnouncementDone(true);
+    setTimeout(() => setShowVoiceSparkle(false), 1200);
+  }, []);
 
   const { micStatus, breathLevel, startListening, stopListening } = useBlowDetection({
     onBlowDetected: () => {
@@ -74,6 +97,22 @@ export default function BirthdayOpeningController() {
       {/* Warm Golden Portal Screen Illumination */}
       {openingStage === OPENING_STAGES.PORTAL_TRANSITION && (
         <div className="golden-portal-screen" aria-hidden="true" />
+      )}
+
+      {/* Champagne-gold sparkle & small confetti burst during cake-cut voice greeting */}
+      {showVoiceSparkle && (
+        <div className="cake-voice-burst" aria-hidden="true">
+          <span className="cv-sparkle s1">✦</span>
+          <span className="cv-sparkle s2">✧</span>
+          <span className="cv-sparkle s3">✦</span>
+          <span className="cv-sparkle s4">✧</span>
+          <span className="cv-confetti c1" />
+          <span className="cv-confetti c2" />
+          <span className="cv-confetti c3" />
+          <span className="cv-confetti c4" />
+          <span className="cv-confetti c5" />
+          <span className="cv-confetti c6" />
+        </div>
       )}
 
       {/* Top Controls: Mute/Unmute & Skip */}
@@ -231,18 +270,29 @@ export default function BirthdayOpeningController() {
           )}
 
           {openingStage === OPENING_STAGES.CAKE_CUT && cakeCutDone && (
-            <div className="opening-copy-block">
-              <h2 className="opening-heading">Yay! Cake cutting completed! ❤️</h2>
-              <p className="opening-sub">There&apos;s still one more surprise waiting...</p>
-              <button
-                type="button"
-                className="enter-world-btn"
-                onClick={proceedToGiftBox}
-              >
-                <Gift size={15} />
-                <span>See Your Gift</span>
-              </button>
-            </div>
+            <>
+              <BirthdayVoiceAnnouncement
+                cakeCutDone={cakeCutDone}
+                isActiveStage={openingStage === OPENING_STAGES.CAKE_CUT}
+                isAudioEnabled={isAudioEnabled}
+                onAnnouncementStart={handleAnnouncementStart}
+                onAnnouncementEnd={handleAnnouncementEnd}
+              />
+              {cakeAnnouncementDone && (
+                <div className="opening-copy-block">
+                  <h2 className="opening-heading">Yay! Cake cutting completed! ❤️</h2>
+                  <p className="opening-sub">There&apos;s still one more surprise waiting...</p>
+                  <button
+                    type="button"
+                    className="enter-world-btn"
+                    onClick={proceedToGiftBox}
+                  >
+                    <Gift size={15} />
+                    <span>See Your Gift</span>
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
           {openingStage === OPENING_STAGES.GIFT_BOX && (
