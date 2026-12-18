@@ -37,10 +37,10 @@ const CakeCutTitle3D = memo(function CakeCutTitle3D({ visible, fading }) {
     () =>
       new THREE.MeshStandardMaterial({
         color: THEME.colors.champagneGold,
-        emissive: THEME.colors.antiqueGold,
-        emissiveIntensity: 0.35,
-        metalness: 0.9,
-        roughness: 0.16,
+        emissive: THEME.colors.richGold,
+        emissiveIntensity: 0.18,
+        metalness: 0.88,
+        roughness: 0.18,
       }),
     []
   );
@@ -48,11 +48,11 @@ const CakeCutTitle3D = memo(function CakeCutTitle3D({ visible, fading }) {
   const akshiMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: THEME.colors.liquidGold,
+        color: THEME.colors.richGold,
         emissive: THEME.colors.champagneGold,
-        emissiveIntensity: 0.48,
-        metalness: 0.94,
-        roughness: 0.12,
+        emissiveIntensity: 0.24,
+        metalness: 0.92,
+        roughness: 0.14,
       }),
     []
   );

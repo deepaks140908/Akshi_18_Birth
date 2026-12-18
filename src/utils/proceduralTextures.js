@@ -67,12 +67,16 @@ export function getLeatherTexture() {
 }
 
 export function getBlackMarbleTexture() {
-  const tex = createCanvasTexture('ivory-marble-royal', (ctx, w, h) => {
-    ctx.fillStyle = '#FFF9F0';
+  const tex = createCanvasTexture('peach-cream-marble', (ctx, w, h) => {
+    ctx.fillStyle = '#FFFCF7';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 24; i++) {
       ctx.strokeStyle =
-        i % 3 === 0 ? 'rgba(214, 179, 106, 0.34)' : 'rgba(205, 182, 148, 0.24)';
+        i % 3 === 0
+          ? 'rgba(246, 198, 168, 0.36)'
+          : i % 3 === 1
+            ? 'rgba(197, 140, 134, 0.24)'
+            : 'rgba(216, 183, 122, 0.26)';
       ctx.lineWidth = 0.8 + (i % 3) * 0.65;
       ctx.beginPath();
       const startY = (i * 41) % h;
@@ -93,18 +97,18 @@ export function getBlackMarbleTexture() {
 }
 
 export function getVelvetWallTexture() {
-  return createCanvasTexture('pearl-silk-royal', (ctx, w, h) => {
-    ctx.fillStyle = '#FFFDF8';
+  return createCanvasTexture('peach-blush-silk', (ctx, w, h) => {
+    ctx.fillStyle = '#FFF4E9';
     ctx.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 16) {
       const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
-      grad.addColorStop(0, 'rgba(232, 214, 189, 0.28)');
-      grad.addColorStop(0.5, 'rgba(255, 253, 248, 0.45)');
-      grad.addColorStop(1, 'rgba(232, 214, 189, 0.28)');
+      grad.addColorStop(0, 'rgba(244, 214, 208, 0.35)');
+      grad.addColorStop(0.5, 'rgba(255, 252, 247, 0.55)');
+      grad.addColorStop(1, 'rgba(244, 214, 208, 0.35)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, 0, 16, h);
     }
-    ctx.fillStyle = 'rgba(214, 179, 106, 0.08)';
+    ctx.fillStyle = 'rgba(197, 140, 134, 0.08)';
     for (let y = 0; y < h; y += 4) {
       ctx.fillRect(0, y, w, 1);
     }

@@ -179,18 +179,18 @@ const GalaDecor = memo(function GalaDecor({
           </mesh>
           <RealisticRose3D
             position={[0, 0.65, 0]}
-            scale={0.9}
-            petalColor={THEME.colors.rubyBurgundy}
+            scale={0.95}
+            petalColor={THEME.colors.peach}
           />
           <RealisticRose3D
             position={[0.16, 0.58, 0.1]}
-            scale={0.68}
-            petalColor={THEME.colors.roseGold}
+            scale={0.72}
+            petalColor={THEME.colors.softCoral}
           />
           <RealisticRose3D
             position={[-0.15, 0.56, 0.12]}
-            scale={0.58}
-            petalColor={THEME.colors.pearlIvory}
+            scale={0.62}
+            petalColor={THEME.colors.blushPink}
           />
         </group>
       ))}

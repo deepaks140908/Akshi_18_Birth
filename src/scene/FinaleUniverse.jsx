@@ -224,8 +224,8 @@ export default function FinaleUniverse() {
         <RealisticRose3D
           key={idx}
           position={pos}
-          scale={0.85}
-          petalColor={idx % 2 === 0 ? THEME.colors.aqua : '#FAD2DC'}
+          scale={0.9}
+          petalColor={idx % 2 === 0 ? THEME.colors.peach : THEME.colors.softCoral}
         />
       ))}
 

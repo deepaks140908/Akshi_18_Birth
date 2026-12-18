@@ -106,36 +106,36 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const materials = useMemo(
     () => ({
       velvetDoor: new THREE.MeshStandardMaterial({
-        color: THEME.colors.pearlWhite,
-        roughness: 0.36,
-        metalness: 0.12,
-      }),
-      plumPanel: new THREE.MeshStandardMaterial({
-        color: THEME.colors.champagneCream,
-        roughness: 0.4,
-        metalness: 0.14,
-      }),
-      obsidianArch: new THREE.MeshStandardMaterial({
-        color: THEME.colors.warmIvory,
-        roughness: 0.45,
+        color: THEME.colors.ivory,
+        roughness: 0.34,
         metalness: 0.1,
       }),
+      plumPanel: new THREE.MeshStandardMaterial({
+        color: THEME.colors.peach,
+        roughness: 0.38,
+        metalness: 0.12,
+      }),
+      obsidianArch: new THREE.MeshStandardMaterial({
+        color: THEME.colors.warmCream,
+        roughness: 0.44,
+        metalness: 0.08,
+      }),
       champagneGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.champagneGold,
-        metalness: 0.88,
-        roughness: 0.18,
+        color: THEME.colors.roseGold,
+        metalness: 0.86,
+        roughness: 0.2,
       }),
       liquidGold: new THREE.MeshStandardMaterial({
         color: THEME.colors.champagneGold,
-        emissive: THEME.colors.richGold,
-        emissiveIntensity: 0.22,
-        metalness: 0.92,
-        roughness: 0.14,
+        emissive: THEME.colors.roseGold,
+        emissiveIntensity: 0.2,
+        metalness: 0.9,
+        roughness: 0.15,
       }),
       antiqueGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.richGold,
-        metalness: 0.85,
-        roughness: 0.22,
+        color: THEME.colors.deepPeach,
+        metalness: 0.82,
+        roughness: 0.24,
       }),
     }),
     []
