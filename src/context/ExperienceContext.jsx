@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { PHASES, PHASE_CONFIG, OPENING_STAGES } from '../config/phases';
 import { PERFORMANCE_MODES, getPerformanceSettings } from '../config/performance';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -98,6 +98,13 @@ export function ExperienceProvider({ children }) {
   const [activeAdventureModal, setActiveAdventureModal] = useState(null);
   const [isKeepsakeBoxOpen, setIsKeepsakeBoxOpen] = useState(false);
   const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
+  const [transitionState, setTransitionState] = useState({
+    active: false,
+    targetPhase: null,
+    key: 0,
+  });
+  const transitionTimersRef = useRef([]);
+  const isTransitioningRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -126,22 +133,68 @@ export function ExperienceProvider({ children }) {
     [currentPhase]
   );
 
-  const goToPhase = useCallback((phaseId) => {
-    if (PHASE_CONFIG[phaseId]) {
-      setSelectedMemoryIndex(null);
-      setSelectedMilestoneIndex(null);
-      setSelectedQualityIndex(null);
-      setIsBookOpen(false);
-      setActiveWorldZone(null);
-      setWorldMessage(null);
-      setSelectedPromiseIndex(null);
-      setFinaleStage('closed');
-      setIsNavigatorOpen(false);
-      setActiveGiftPopup(null);
-      setActiveSurpriseModal(null);
-      setCurrentPhase(phaseId);
-    }
+  useEffect(() => {
+    return () => {
+      transitionTimersRef.current.forEach(clearTimeout);
+      transitionTimersRef.current = [];
+    };
   }, []);
+
+  const resetOverlays = useCallback(() => {
+    setSelectedMemoryIndex(null);
+    setSelectedMilestoneIndex(null);
+    setSelectedQualityIndex(null);
+    setIsBookOpen(false);
+    setActiveWorldZone(null);
+    setWorldMessage(null);
+    setSelectedPromiseIndex(null);
+    setFinaleStage('closed');
+    setIsNavigatorOpen(false);
+    setActiveGiftPopup(null);
+    setActiveSurpriseModal(null);
+  }, []);
+
+  const goToPhase = useCallback(
+    (phaseId) => {
+      if (!PHASE_CONFIG[phaseId]) return;
+
+      if (phaseId === currentPhase) {
+        resetOverlays();
+        return;
+      }
+
+      // Prevent rapid repeated clicks from stacking simultaneous transitions
+      if (isTransitioningRef.current) return;
+
+      if (prefersReducedMotion) {
+        resetOverlays();
+        setCurrentPhase(phaseId);
+        return;
+      }
+
+      isTransitioningRef.current = true;
+      transitionTimersRef.current.forEach(clearTimeout);
+      resetOverlays();
+
+      setTransitionState((prev) => ({
+        active: true,
+        targetPhase: phaseId,
+        key: prev.key + 1,
+      }));
+
+      const swapTimer = setTimeout(() => {
+        setCurrentPhase(phaseId);
+      }, 240);
+
+      const endTimer = setTimeout(() => {
+        isTransitioningRef.current = false;
+        setTransitionState((prev) => ({ ...prev, active: false }));
+      }, 780);
+
+      transitionTimersRef.current = [swapTimer, endTimer];
+    },
+    [currentPhase, prefersReducedMotion, resetOverlays]
+  );
 
   const enterWorld = useCallback(() => goToPhase(PHASES.MEMORIES), [goToPhase]);
   const backToWorld = useCallback(() => goToPhase(PHASES.WELCOME), [goToPhase]);
@@ -558,6 +611,7 @@ export function ExperienceProvider({ children }) {
       isGrandFinaleOpen,
       launchGrandFinale,
       closeGrandFinale,
+      transitionState,
     }),
     [
       currentPhase,
@@ -666,6 +720,7 @@ export function ExperienceProvider({ children }) {
       isGrandFinaleOpen,
       launchGrandFinale,
       closeGrandFinale,
+      transitionState,
     ]
   );
 

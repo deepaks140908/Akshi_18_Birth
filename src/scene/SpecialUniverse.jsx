@@ -117,7 +117,7 @@ export default function SpecialUniverse() {
 
   return (
     <group>
-      <GalaDecor position={[0, 0, -53.5]} scale={1.2} />
+      <GalaDecor position={[0, 0, -53.5]} scale={1.2} variant="garden" />
       {SPECIAL_QUALITIES.map((quality, index) => (
         <SpecialPlatform
           key={quality.id}

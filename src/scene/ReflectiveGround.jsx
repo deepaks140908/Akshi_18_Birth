@@ -16,6 +16,7 @@ export default function ReflectiveGround() {
       <circleGeometry args={[36, 64]} />
       {perfSettings.enableReflector ? (
         <MeshReflectorMaterial
+          map={marbleTex}
           blur={[240, 80]}
           resolution={perfSettings.reflectorResolution}
           mixBlur={0.85}

@@ -3,9 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { PHASES, OPENING_STAGES } from '../config/phases';
+import { MEMORIES } from '../data/memories';
 import { JOURNEY_MILESTONES } from '../data/journey';
 import { SPECIAL_QUALITIES } from '../data/specialQualities';
 import { WORLD_ZONES } from '../data/littleWorld';
+import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useViewport } from '../hooks/useViewport';
@@ -31,10 +33,12 @@ export default function CameraRig() {
     openingStage,
     cakeCutDone,
     cakeCelebrationStage,
+    perfSettings,
   } = useExperience();
   const prefersReducedMotion = useReducedMotion();
   const basePos = useRef(new THREE.Vector3(0, 2.2, 8.2));
   const targetLookAt = useRef(new THREE.Vector3(0, 0.55, 0));
+  const touchPanRef = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0 });
   const hasMounted = useRef(false);
 
   const desiredCamera = useMemo(() => {
@@ -102,6 +106,20 @@ export default function CameraRig() {
         isFocused: false,
       };
     }
+    if (currentPhase === PHASES.MEMORIES && selectedMemoryIndex !== null) {
+      const mem = MEMORIES[selectedMemoryIndex];
+      if (mem) {
+        return {
+          position: [
+            mem.position[0] * 0.72,
+            mem.position[1] + 0.35,
+            mem.position[2] + (isMobile ? 4.2 : 3.2),
+          ],
+          target: [mem.position[0], mem.position[1], mem.position[2]],
+          isFocused: true,
+        };
+      }
+    }
     if (currentPhase === PHASES.JOURNEY && selectedMilestoneIndex !== null) {
       const m = JOURNEY_MILESTONES[selectedMilestoneIndex];
       if (m) {
@@ -152,6 +170,37 @@ export default function CameraRig() {
       }
     }
 
+    if (currentPhase === PHASES.PROMISES && selectedPromiseIndex !== null) {
+      const pr = FRIENDSHIP_PROMISES[selectedPromiseIndex];
+      if (pr) {
+        return {
+          position: [
+            pr.position[0] * 0.72,
+            pr.position[1] + 0.32,
+            pr.position[2] + (isMobile ? 4.0 : 3.1),
+          ],
+          target: [pr.position[0], pr.position[1], pr.position[2]],
+          isFocused: true,
+        };
+      }
+    }
+    if (currentPhase === PHASES.FINALE) {
+      if (finaleStage === 'opening' || finaleStage === 'reading') {
+        return {
+          position: [0, 1.32, -112.4 + (isMobile ? 1.15 : 0)],
+          target: [0, 0.55, -116.5],
+          isFocused: true,
+        };
+      }
+      if (finaleStage === 'celebration') {
+        return {
+          position: [0, 1.68, -110.0 + (isMobile ? 1.4 : 0)],
+          target: [0, 0.7, -116.5],
+          isFocused: false,
+        };
+      }
+    }
+
     const [px, py, pz] = phaseConfig.cameraPosition;
     return {
       position: [px, py + (isMobile ? 0.2 : 0), pz + zPull],
@@ -161,10 +210,13 @@ export default function CameraRig() {
   }, [
     currentPhase,
     phaseConfig,
+    selectedMemoryIndex,
     selectedMilestoneIndex,
     selectedQualityIndex,
     isBookOpen,
     activeWorldZone,
+    selectedPromiseIndex,
+    finaleStage,
     openingStage,
     cakeCutDone,
     cakeCelebrationStage,
@@ -203,6 +255,9 @@ export default function CameraRig() {
       z: basePos.current.z,
     };
 
+    touchPanRef.current.x = 0;
+    touchPanRef.current.y = 0;
+
     const posTween = gsap.to(animPos, {
       x: tx,
       y: ty,
@@ -231,6 +286,48 @@ export default function CameraRig() {
     };
   }, [desiredCamera, setIsReady, prefersReducedMotion]);
 
+  // Subtle mobile touch pan on background (never blocks vertical scroll or UI controls)
+  useEffect(() => {
+    if (prefersReducedMotion) return undefined;
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          'button, a, input, textarea, select, .memory-viewer-card, .journey-panel, .quality-panel, .book-reader-shell, .promise-panel, .letter-paper-wrap, .surprise-modal-card, .universe-map-modal'
+        )
+      ) {
+        return;
+      }
+      touchPanRef.current.active = true;
+      touchPanRef.current.startX = e.touches[0].clientX;
+      touchPanRef.current.startY = e.touches[0].clientY;
+    };
+
+    const onTouchMove = (e) => {
+      if (!touchPanRef.current.active || e.touches.length !== 1) return;
+      const dx = (e.touches[0].clientX - touchPanRef.current.startX) / Math.max(window.innerWidth, 320);
+      const dy = (e.touches[0].clientY - touchPanRef.current.startY) / Math.max(window.innerHeight, 480);
+      touchPanRef.current.x = THREE.MathUtils.clamp(-dx * 0.85, -0.42, 0.42);
+      touchPanRef.current.y = THREE.MathUtils.clamp(dy * 0.35, -0.18, 0.18);
+    };
+
+    const onTouchEnd = () => {
+      touchPanRef.current.active = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [prefersReducedMotion]);
+
   useFrame(({ pointer }, delta) => {
     const isFocused =
       selectedMemoryIndex !== null ||
@@ -239,9 +336,17 @@ export default function CameraRig() {
       isBookOpen ||
       selectedPromiseIndex !== null ||
       finaleStage !== 'closed';
-    const parallaxScale = prefersReducedMotion || isFocused ? 0 : 1;
-    const parallaxX = pointer.x * 0.28 * parallaxScale;
-    const parallaxY = pointer.y * 0.14 * parallaxScale;
+    const perfFactor = perfSettings.tier === 'performance' ? 0.55 : 1;
+    const parallaxScale = prefersReducedMotion || isFocused ? 0 : perfFactor;
+
+    if (!touchPanRef.current.active) {
+      const spring = 1 - Math.exp(-4.0 * delta);
+      touchPanRef.current.x = THREE.MathUtils.lerp(touchPanRef.current.x, 0, spring);
+      touchPanRef.current.y = THREE.MathUtils.lerp(touchPanRef.current.y, 0, spring);
+    }
+
+    const parallaxX = pointer.x * 0.28 * parallaxScale + touchPanRef.current.x * parallaxScale;
+    const parallaxY = pointer.y * 0.14 * parallaxScale + touchPanRef.current.y * parallaxScale;
 
     const desiredX = basePos.current.x + parallaxX;
     const desiredY = basePos.current.y + parallaxY;

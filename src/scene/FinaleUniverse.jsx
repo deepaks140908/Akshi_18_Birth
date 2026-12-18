@@ -194,7 +194,7 @@ export default function FinaleUniverse() {
 
   return (
     <group>
-      <GalaDecor position={[0, 0, -116.5]} scale={1.15} />
+      <GalaDecor position={[0, 0, -116.5]} scale={1.15} variant="writing" />
       {/* Reflective Midnight Black Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -116.5]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[5.4, 48]} />

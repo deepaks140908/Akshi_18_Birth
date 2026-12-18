@@ -3812,6 +3812,124 @@ body,
   }
 }
 
+/* ============================================================
+   UNIFIED CINEMATIC 3D SECTION TRANSITIONS
+   ============================================================ */
+
+.section-transition-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 8, 11, 0.42);
+  animation: stvFadeCycle 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stvFadeCycle {
+  0% { opacity: 0; }
+  32% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.stv-aura {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(circle at 50% 50%, rgba(231, 204, 145, 0.22), transparent 62%);
+}
+
+.stv-sweep {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Section-specific subtle transition variations */
+.section-transition-veil.is-memories .stv-aura {
+  background: radial-gradient(circle at 50% 45%, rgba(244, 223, 169, 0.26), rgba(33, 21, 29, 0.35) 55%, transparent 78%);
+}
+
+.section-transition-veil.is-journey .stv-sweep {
+  opacity: 1;
+  background: linear-gradient(180deg, transparent 20%, rgba(231, 204, 145, 0.18) 50%, transparent 80%);
+  animation: stvPathwayTravel 0.78s ease-out forwards;
+}
+
+@keyframes stvPathwayTravel {
+  from { transform: scaleY(0.4) translateY(24%); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: scaleY(1.2) translateY(-18%); opacity: 0; }
+}
+
+.section-transition-veil.is-special .stv-aura {
+  background: radial-gradient(ellipse at 50% 42%, rgba(244, 223, 169, 0.32), rgba(114, 45, 66, 0.2) 48%, transparent 74%);
+}
+
+.section-transition-veil.is-book .stv-sweep {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent 0%, rgba(244, 223, 169, 0.24) 50%, transparent 100%);
+  animation: stvPageSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stvPageSweep {
+  from { transform: translateX(-85%); }
+  to { transform: translateX(85%); }
+}
+
+.section-transition-veil.is-little_world .stv-aura {
+  background: radial-gradient(circle at 38% 45%, rgba(197, 140, 134, 0.24), transparent 55%),
+    radial-gradient(circle at 64% 55%, rgba(231, 204, 145, 0.24), transparent 58%);
+}
+
+.section-transition-veil.is-promises .stv-aura {
+  background: radial-gradient(circle at 50% 55%, rgba(244, 223, 169, 0.3), rgba(196, 154, 82, 0.14) 44%, transparent 72%);
+}
+
+.section-transition-veil.is-finale .stv-aura {
+  background: radial-gradient(circle at 50% 48%, rgba(255, 243, 226, 0.26), rgba(114, 45, 66, 0.24) 46%, transparent 76%);
+}
+
+.stv-dust {
+  position: absolute;
+  inset: 0;
+}
+
+.stv-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #f4dfa9;
+  box-shadow: 0 0 10px rgba(244, 223, 169, 0.9);
+  animation: stvMoteFloat 0.78s ease-out forwards;
+}
+
+.stv-mote.m1 { left: 22%; top: 58%; }
+.stv-mote.m2 { left: 38%; top: 38%; animation-delay: 0.05s; }
+.stv-mote.m3 { left: 52%; top: 62%; animation-delay: 0.08s; }
+.stv-mote.m4 { right: 36%; top: 40%; animation-delay: 0.04s; }
+.stv-mote.m5 { right: 24%; top: 56%; animation-delay: 0.09s; }
+.stv-mote.m6 { left: 50%; top: 32%; animation-delay: 0.06s; }
+
+@keyframes stvMoteFloat {
+  from { opacity: 0; transform: translateY(10px) scale(0.5); }
+  35% { opacity: 0.9; }
+  to { opacity: 0; transform: translateY(-22px) scale(1.1); }
+}
+
+.stv-chapter {
+  position: relative;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(244, 223, 169, 0.88);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

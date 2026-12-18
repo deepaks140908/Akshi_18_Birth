@@ -16,7 +16,7 @@ export default function MemoryUniverse() {
 
   return (
     <group>
-      <GalaDecor position={[0, 0, -12.0]} scale={1.15} />
+      <GalaDecor position={[0, 0, -12.0]} scale={1.15} variant="gallery" />
       <MemoryGarden dimmed={hasSelection} />
 
       {MEMORIES.map((memory, index) => (

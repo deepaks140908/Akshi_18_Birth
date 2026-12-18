@@ -144,7 +144,7 @@ export default function PromisesUniverse() {
 
   return (
     <group>
-      <GalaDecor position={[0, 0, -101.2]} scale={1.25} />
+      <GalaDecor position={[0, 0, -101.2]} scale={1.25} variant="sanctuary" />
       {/* Reflective Black Marble Pond */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.72, -101.6]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[4.4, 48]} />

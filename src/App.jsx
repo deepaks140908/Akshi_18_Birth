@@ -25,6 +25,7 @@ import KeepsakeBoxModal from './components/ui/KeepsakeBoxModal';
 import GrandFinaleOverlay from './components/ui/GrandFinaleOverlay';
 import MiniMusicPlayer from './components/ui/MiniMusicPlayer';
 import TouchOfMagicLayer from './components/ui/TouchOfMagicLayer';
+import SectionTransitionOverlay from './components/ui/SectionTransitionOverlay';
 import WebGLFallback from './components/ui/WebGLFallback';
 
 function ExperienceStage() {
@@ -58,6 +59,7 @@ function ExperienceStage() {
       <GrandFinaleOverlay />
       <TouchOfMagicLayer />
       <MiniMusicPlayer />
+      <SectionTransitionOverlay />
       <SectionNavigator />
     </div>
   );
