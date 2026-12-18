@@ -133,28 +133,28 @@ export default function ExperienceCanvas() {
           <FrameRateController targetFps={perfSettings.targetFps} paused={isMainCanvasPaused} />
         )}
 
-        {/* Bright Warm Champagne Royal Ballroom Lighting */}
+        {/* Balanced Warm Royal Golden Gala Lighting */}
         <ambientLight
-          intensity={isDimmed ? 0.55 : THEME.lighting.ambientIntensity}
-          color={THEME.colors.pearlWhite}
+          intensity={isDimmed ? 0.36 : THEME.lighting.ambientIntensity}
+          color={THEME.colors.pearlIvory}
         />
         <directionalLight
           position={[4, 7, 5]}
-          intensity={isDimmed ? 0.65 : 1.15}
-          color={THEME.colors.warmIvory}
+          intensity={isDimmed ? 0.52 : 0.95}
+          color={THEME.colors.liquidGold}
         />
         <pointLight
           position={[2.8, 2.5, 3.0]}
-          intensity={isDimmed ? 0.7 : THEME.lighting.goldAccentIntensity}
+          intensity={isDimmed ? 0.95 : THEME.lighting.goldAccentIntensity}
           color={THEME.lighting.goldAccentColor}
-          distance={14}
+          distance={16}
           decay={2}
         />
         <pointLight
           position={[-2.8, 1.6, 2.4]}
-          intensity={isDimmed ? 0.5 : THEME.lighting.emeraldFillIntensity}
+          intensity={isDimmed ? 0.72 : THEME.lighting.emeraldFillIntensity}
           color={THEME.lighting.emeraldFillColor}
-          distance={12}
+          distance={14}
           decay={2}
         />
 

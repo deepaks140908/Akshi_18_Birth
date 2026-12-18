@@ -19,23 +19,23 @@ export default function ReflectiveGround() {
           map={marbleTex}
           blur={[240, 80]}
           resolution={perfSettings.reflectorResolution}
-          mixBlur={0.85}
-          mixStrength={0.95}
-          roughness={0.34}
-          depthScale={1.0}
+          mixBlur={0.82}
+          mixStrength={1.65}
+          roughness={0.24}
+          depthScale={1.05}
           minDepthThreshold={0.4}
           maxDepthThreshold={1.4}
-          color={THEME.colors.warmIvory}
-          metalness={0.22}
-          mirror={0.38}
+          color={THEME.colors.velvetBlack}
+          metalness={0.58}
+          mirror={0.62}
         />
       ) : (
         <meshStandardMaterial
           map={marbleTex}
-          color={THEME.colors.warmIvory}
-          metalness={0.18}
-          roughness={0.32}
-          envMapIntensity={1.05}
+          color="#1B1620"
+          metalness={0.64}
+          roughness={0.22}
+          envMapIntensity={1.55}
         />
       )}
     </mesh>
