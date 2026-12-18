@@ -3891,6 +3891,63 @@ body,
   text-shadow: 0 2px 18px rgba(255, 243, 226, 0.16);
 }
 
+/* Upgrade 5: Realistic 3D Book Page-Turn Shadow, Sheen & Layered Paper Edges */
+.page-turn-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.book-page {
+  box-shadow:
+    3px 3px 0 #F5ECDA,
+    6px 6px 0 #EADBC0,
+    9px 9px 0 rgba(196, 154, 82, 0.42),
+    0 16px 38px rgba(9, 8, 11, 0.42);
+}
+
+.book-reader-shell {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-reader-shell.is-turning-next {
+  transform: perspective(1600px) rotateY(-1.2deg);
+}
+
+.book-reader-shell.is-turning-prev {
+  transform: perspective(1600px) rotateY(1.2deg);
+}
+
+.page-turn-bend-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(20, 17, 23, 0.16) 45%,
+    rgba(9, 8, 11, 0.24) 55%,
+    transparent 100%
+  );
+}
+
+.page-turn-light-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 243, 226, 0.42) 50%,
+    transparent 80%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

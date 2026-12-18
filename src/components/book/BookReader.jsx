@@ -22,23 +22,43 @@ const BookReader = memo(function BookReader() {
   } = useExperience();
 
   const [turnDirection, setTurnDirection] = useState('next');
+  const [isBookTilting, setIsBookTilting] = useState(false);
   const touchStartX = useRef(null);
+  const isTurningRef = useRef(false);
+  const turnTimerRef = useRef(null);
 
   const isVisible = currentPhase === PHASES.BOOK && isBookOpen;
   const currentPage = AZ_BOOK_PAGES[currentPageIndex];
   const isFirst = currentPageIndex === 0;
   const isLast = currentPageIndex === AZ_BOOK_PAGES.length - 1;
 
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+    };
+  }, []);
+
+  const triggerPageTurn = (dir, action) => {
+    if (isTurningRef.current) return;
+    isTurningRef.current = true;
+    setTurnDirection(dir);
+    setIsBookTilting(true);
+    action();
+    if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+    turnTimerRef.current = setTimeout(() => {
+      isTurningRef.current = false;
+      setIsBookTilting(false);
+    }, 380);
+  };
+
   const handleNext = () => {
     if (isLast) return;
-    setTurnDirection('next');
-    nextBookPage();
+    triggerPageTurn('next', nextBookPage);
   };
 
   const handlePrev = () => {
     if (isFirst) return;
-    setTurnDirection('prev');
-    prevBookPage();
+    triggerPageTurn('prev', prevBookPage);
   };
 
   useEffect(() => {
@@ -47,12 +67,10 @@ const BookReader = memo(function BookReader() {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') closeBook();
       if (e.key === 'ArrowRight' && currentPageIndex < AZ_BOOK_PAGES.length - 1) {
-        setTurnDirection('next');
-        nextBookPage();
+        triggerPageTurn('next', nextBookPage);
       }
       if (e.key === 'ArrowLeft' && currentPageIndex > 0) {
-        setTurnDirection('prev');
-        prevBookPage();
+        triggerPageTurn('prev', prevBookPage);
       }
     };
 
@@ -84,7 +102,7 @@ const BookReader = memo(function BookReader() {
       aria-label="26 Little Things About You"
     >
       <div
-        className="book-reader-shell"
+        className={`book-reader-shell ${isBookTilting ? `is-turning-${turnDirection}` : ''}`}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >

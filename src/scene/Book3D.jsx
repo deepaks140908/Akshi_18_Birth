@@ -7,7 +7,7 @@ import { PHASES } from '../config/phases';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
-import { getLeatherTexture } from '../utils/proceduralTextures';
+import { getLeatherTexture, getPaperTexture } from '../utils/proceduralTextures';
 
 /**
  * Reusable 3D Magical Memory Book ("26 LITTLE THINGS ABOUT YOU").
@@ -41,16 +41,17 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
   }, []);
 
   const leatherTex = useMemo(() => getLeatherTexture(), []);
+  const paperTex = useMemo(() => getPaperTexture(), []);
 
   const coverMaterialProps = useMemo(
     () => ({
       map: leatherTex,
-      color: '#15141A',
-      roughness: 0.38,
-      metalness: 0.15,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.22,
-      envMapIntensity: 1.35,
+      color: '#1C1520',
+      roughness: 0.36,
+      metalness: 0.16,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.2,
+      envMapIntensity: 1.45,
     }),
     [leatherTex]
   );
@@ -67,6 +68,7 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
   );
 
   useFrame(({ clock, pointer }, delta) => {
+    if (!isActivePhase) return;
     const t = clock.getElapsedTime();
     const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-5.0 * delta);
 
@@ -169,18 +171,25 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
         <meshStandardMaterial color={THEME.colors.champagneGold} roughness={0.4} metalness={0.45} />
       </mesh>
 
-      {/* Realistic White Page Block with Gold-Gilded Edges */}
+      {/* Realistic Cream Paper Stack with Gold-Gilded & Layered Edges */}
       <group position={[0.01, 0, -0.005]}>
         <RoundedBox args={[1.54, 2.04, 0.22]} radius={0.01} smoothness={3} castShadow receiveShadow>
-          <meshStandardMaterial color="#FAF8F3" roughness={0.62} metalness={0.02} />
+          <meshStandardMaterial map={paperTex} color="#FAF5E8" roughness={0.68} metalness={0.02} />
         </RoundedBox>
+        {/* Stepped Paper Stack Ridges */}
+        {[-0.06, 0, 0.06].map((zOff, idx) => (
+          <mesh key={idx} position={[0.768, 0, zOff]}>
+            <boxGeometry args={[0.012, 2.01, 0.04]} />
+            <meshStandardMaterial color="#EFE5D0" roughness={0.72} />
+          </mesh>
+        ))}
         {/* Subtle Gold Page Edge Accents */}
-        <mesh position={[0.771, 0, 0]}>
+        <mesh position={[0.775, 0, 0]}>
           <boxGeometry args={[0.004, 2.02, 0.21]} />
           <meshStandardMaterial
             color={THEME.colors.champagneGold}
-            metalness={0.75}
-            roughness={0.3}
+            metalness={0.78}
+            roughness={0.28}
           />
         </mesh>
       </group>
@@ -205,6 +214,19 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
           ].map(([x, y, w, h], idx) => (
             <mesh key={idx} position={[x, y, 0.029]}>
               <boxGeometry args={[w, h, 0.006]} />
+              <meshStandardMaterial {...goldMaterialProps} />
+            </mesh>
+          ))}
+
+          {/* Embossed Gold Corner Plates */}
+          {[
+            [-0.72, 0.97],
+            [0.72, 0.97],
+            [-0.72, -0.97],
+            [0.72, -0.97],
+          ].map(([cx, cy], idx) => (
+            <mesh key={`corner-${idx}`} position={[cx, cy, 0.031]}>
+              <boxGeometry args={[0.14, 0.14, 0.008]} />
               <meshStandardMaterial {...goldMaterialProps} />
             </mesh>
           ))}
