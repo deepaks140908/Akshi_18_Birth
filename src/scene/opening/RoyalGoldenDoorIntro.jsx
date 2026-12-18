@@ -106,36 +106,36 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const materials = useMemo(
     () => ({
       velvetDoor: new THREE.MeshStandardMaterial({
-        color: THEME.colors.velvetBlack,
-        roughness: 0.58,
-        metalness: 0.18,
+        color: THEME.colors.pearlWhite,
+        roughness: 0.36,
+        metalness: 0.12,
       }),
       plumPanel: new THREE.MeshStandardMaterial({
-        color: THEME.colors.blackPlum,
-        roughness: 0.52,
-        metalness: 0.22,
+        color: THEME.colors.champagneCream,
+        roughness: 0.4,
+        metalness: 0.14,
       }),
       obsidianArch: new THREE.MeshStandardMaterial({
-        color: THEME.colors.bgPrimary,
-        roughness: 0.72,
-        metalness: 0.15,
+        color: THEME.colors.warmIvory,
+        roughness: 0.45,
+        metalness: 0.1,
       }),
       champagneGold: new THREE.MeshStandardMaterial({
         color: THEME.colors.champagneGold,
         metalness: 0.88,
-        roughness: 0.2,
+        roughness: 0.18,
       }),
       liquidGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.liquidGold,
-        emissive: THEME.colors.antiqueGold,
-        emissiveIntensity: 0.25,
+        color: THEME.colors.champagneGold,
+        emissive: THEME.colors.richGold,
+        emissiveIntensity: 0.22,
         metalness: 0.92,
         roughness: 0.14,
       }),
       antiqueGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.antiqueGold,
+        color: THEME.colors.richGold,
         metalness: 0.85,
-        roughness: 0.26,
+        roughness: 0.22,
       }),
     }),
     []

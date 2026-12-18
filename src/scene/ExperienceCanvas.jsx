@@ -105,7 +105,7 @@ export default function ExperienceCanvas() {
           antialias: perfSettings.tier === 'quality',
           powerPreference: perfSettings.tier === 'quality' ? 'high-performance' : 'low-power',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isDimmed ? 0.72 : 1.05,
+          toneMappingExposure: isDimmed ? 0.85 : 1.06,
         }}
         onCreated={({ gl }) => {
           const dom = gl.domElement;
@@ -133,23 +133,28 @@ export default function ExperienceCanvas() {
           <FrameRateController targetFps={perfSettings.targetFps} paused={isMainCanvasPaused} />
         )}
 
-        {/* Cinematic Warm Golden & Rose-Gold Gala Lighting */}
+        {/* Bright Warm Champagne Royal Ballroom Lighting */}
         <ambientLight
-          intensity={isDimmed ? 0.16 : THEME.lighting.ambientIntensity}
-          color={THEME.colors.warmCream}
+          intensity={isDimmed ? 0.55 : THEME.lighting.ambientIntensity}
+          color={THEME.colors.pearlWhite}
+        />
+        <directionalLight
+          position={[4, 7, 5]}
+          intensity={isDimmed ? 0.65 : 1.15}
+          color={THEME.colors.warmIvory}
         />
         <pointLight
           position={[2.8, 2.5, 3.0]}
-          intensity={isDimmed ? 0.6 : THEME.lighting.goldAccentIntensity}
+          intensity={isDimmed ? 0.7 : THEME.lighting.goldAccentIntensity}
           color={THEME.lighting.goldAccentColor}
-          distance={12}
+          distance={14}
           decay={2}
         />
         <pointLight
           position={[-2.8, 1.6, 2.4]}
-          intensity={isDimmed ? 0.4 : THEME.lighting.emeraldFillIntensity}
+          intensity={isDimmed ? 0.5 : THEME.lighting.emeraldFillIntensity}
           color={THEME.lighting.emeraldFillColor}
-          distance={10}
+          distance={12}
           decay={2}
         />
 

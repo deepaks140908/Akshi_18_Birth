@@ -1,44 +1,53 @@
 /**
  * Centralized visual identity & palette tokens for Akshi's World.
- * Theme: ROYAL GOLDEN GALA (Obsidian Black, Velvet Black, Black Plum,
- * Champagne/Antique/Liquid/Deep Gold, Ruby Burgundy, Rose Gold & Pearl Ivory).
+ * Theme: CHAMPAGNE ROYAL ELEGANCE
+ * (Warm Ivory, Pearl White, Champagne Cream, Soft Beige, Champagne Gold,
+ *  Rich Gold, Rose Gold, Dusty Rose, Ruby Accent, Warm Brown Text).
  */
 export const THEME = {
   colors: {
-    obsidianBlack: '#09080B',
-    velvetBlack: '#141117',
-    blackPlum: '#21151D',
-    champagneGold: '#E7CC91',
-    antiqueGold: '#C49A52',
-    liquidGold: '#F4DFA9',
-    deepGold: '#80602F',
-    rubyBurgundy: '#722D42',
+    warmIvory: '#FFF9F0',
+    pearlWhite: '#FFFDF8',
+    champagneCream: '#F5E8D2',
+    softBeige: '#E8D6BD',
+    champagneGold: '#D6B36A',
+    richGold: '#B88A3B',
     roseGold: '#C58C86',
-    pearlIvory: '#FFF3E2',
-    warmCream: '#E8D9C2',
+    dustyRose: '#D9A6A0',
+    rubyAccent: '#8C4051',
+    warmBrown: '#514235',
 
-    // Semantic aliases
-    bgPrimary: '#09080B',
-    bgSecondary: '#141117',
-    deepEmerald: '#21151D',
-    emeraldHighlight: '#E7CC91',
+    // Compatibility aliases mapped cleanly to Champagne Royal Elegance
+    obsidianBlack: '#F5E8D2',
+    velvetBlack: '#FFFDF8',
+    blackPlum: '#E8D6BD',
+    antiqueGold: '#B88A3B',
+    liquidGold: '#D6B36A',
+    deepGold: '#9E732B',
+    rubyBurgundy: '#8C4051',
+    pearlIvory: '#FFFDF8',
+    warmCream: '#FFF9F0',
+
+    bgPrimary: '#FFF9F0',
+    bgSecondary: '#F5E8D2',
+    deepEmerald: '#E8D6BD',
+    emeraldHighlight: '#D6B36A',
     aqua: '#C58C86',
-    burgundy: '#722D42',
-    richGold: '#C49A52',
-    warmIvory: '#FFF3E2',
-    textMain: '#FFF3E2',
+    burgundy: '#8C4051',
+    warmIvoryText: '#514235',
+    textMain: '#514235',
   },
   lighting: {
-    ambientIntensity: 0.36,
-    moonLightColor: '#F4DFA9',
-    moonLightIntensity: 2.25,
-    goldAccentColor: '#E7CC91',
-    goldAccentIntensity: 1.9,
-    emeraldFillColor: '#C58C86',
-    emeraldFillIntensity: 1.25,
+    ambientIntensity: 0.92,
+    moonLightColor: '#FFFDF8',
+    moonLightIntensity: 2.0,
+    goldAccentColor: '#D6B36A',
+    goldAccentIntensity: 1.85,
+    emeraldFillColor: '#D9A6A0',
+    emeraldFillIntensity: 1.15,
   },
   fog: {
-    color: '#09080B',
-    density: 0.026,
+    color: '#F5E8D2',
+    density: 0.011,
   },
 };

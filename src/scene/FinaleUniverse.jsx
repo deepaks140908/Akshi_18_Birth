@@ -195,7 +195,7 @@ export default function FinaleUniverse() {
   return (
     <group>
       <GalaDecor position={[0, 0, -116.5]} scale={1.15} variant="writing" />
-      {/* Reflective Midnight Black Floor */}
+      {/* Reflective Ivory Marble Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -116.5]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[5.4, 48]} />
         {perfSettings.enableReflector ? (
@@ -203,14 +203,14 @@ export default function FinaleUniverse() {
             blur={[240, 80]}
             resolution={perfSettings.reflectorResolution}
             mixBlur={0.8}
-            mixStrength={1.9}
-            roughness={0.2}
-            color="#09090D"
-            metalness={0.68}
-            mirror={0.74}
+            mixStrength={0.95}
+            roughness={0.3}
+            color={THEME.colors.warmIvory}
+            metalness={0.22}
+            mirror={0.38}
           />
         ) : (
-          <meshStandardMaterial color="#09090D" metalness={0.78} roughness={0.2} envMapIntensity={1.35} />
+          <meshStandardMaterial color={THEME.colors.warmIvory} metalness={0.2} roughness={0.32} envMapIntensity={1.1} />
         )}
       </mesh>
 
