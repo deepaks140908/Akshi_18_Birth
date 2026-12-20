@@ -8,11 +8,10 @@ import { PHASES } from '../config/phases';
 import { useExperience } from '../context/ExperienceContext';
 import CameraRig from './CameraRig';
 import MidnightSky from './MidnightSky';
-import CrescentMoon from './CrescentMoon';
-import StarField from './StarField';
 import Fireflies from './Fireflies';
 import ReflectiveGround from './ReflectiveGround';
 import EmeraldGiftBox from './EmeraldGiftBox';
+import FriendshipMeadow from './shared/FriendshipMeadow';
 
 // Lazy-load major 3D phase environments so only the active phase is retained in memory
 const BirthdayOpeningScene = lazy(() => import('./opening/BirthdayOpeningScene'));
@@ -133,27 +132,27 @@ export default function ExperienceCanvas() {
           <FrameRateController targetFps={perfSettings.targetFps} paused={isMainCanvasPaused} />
         )}
 
-        {/* Playful Cinematic Wonderland Lighting (Navy, Teal, Warm Gold & Lavender Blue) */}
+        {/* Warm Natural Meadow Sunlight */}
         <ambientLight
-          intensity={isDimmed ? 0.38 : THEME.lighting.ambientIntensity}
-          color={THEME.colors.softIvory}
+          intensity={isDimmed ? 0.58 : THEME.lighting.ambientIntensity}
+          color={THEME.colors.cloudWhite}
         />
         <directionalLight
-          position={[4, 7, 5]}
-          intensity={isDimmed ? 0.55 : 0.98}
-          color={THEME.colors.warmGold}
+          position={[6, 10, 6]}
+          intensity={isDimmed ? 0.72 : 1.4}
+          color={THEME.colors.warmSunlight}
         />
         <pointLight
           position={[2.8, 2.5, 3.0]}
-          intensity={isDimmed ? 0.9 : THEME.lighting.goldAccentIntensity}
+          intensity={isDimmed ? 0.7 : THEME.lighting.goldAccentIntensity}
           color={THEME.lighting.goldAccentColor}
           distance={16}
           decay={2}
         />
         <pointLight
           position={[-2.8, 1.6, 2.4]}
-          intensity={isDimmed ? 0.78 : THEME.lighting.emeraldFillIntensity}
-          color={THEME.lighting.emeraldFillColor}
+          intensity={isDimmed ? 0.55 : THEME.lighting.emeraldFillIntensity}
+          color={THEME.colors.skyBlue}
           distance={14}
           decay={2}
         />
@@ -197,10 +196,9 @@ export default function ExperienceCanvas() {
         <Suspense fallback={null}>
           <CameraRig />
           <MidnightSky />
-          <StarField />
-          <CrescentMoon />
           <Fireflies />
           <ReflectiveGround />
+          <FriendshipMeadow />
 
           {/* Active-Only Lazy-Loaded 3D Environment */}
           {currentPhase === PHASES.OPENING && <BirthdayOpeningScene />}

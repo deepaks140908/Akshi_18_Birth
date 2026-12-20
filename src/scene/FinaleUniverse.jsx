@@ -1,6 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { MeshReflectorMaterial } from '@react-three/drei';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { THEME } from '../config/theme';
@@ -196,23 +195,10 @@ export default function FinaleUniverse() {
   return (
     <group>
       <GalaDecor position={[0, 0, -116.5]} scale={1.15} variant="writing" />
-      {/* Reflective Navy Marble Floor */}
+      {/* Fresh Meadow Clearing Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -116.5]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[5.4, 48]} />
-        {perfSettings.enableReflector ? (
-          <MeshReflectorMaterial
-            blur={[240, 80]}
-            resolution={perfSettings.reflectorResolution}
-            mixBlur={0.8}
-            mixStrength={1.65}
-            roughness={0.24}
-            color={THEME.colors.midnightNavy}
-            metalness={0.56}
-            mirror={0.58}
-          />
-        ) : (
-          <meshStandardMaterial color={THEME.colors.deepOcean} metalness={0.58} roughness={0.24} envMapIntensity={1.45} />
-        )}
+        <meshStandardMaterial color={THEME.colors.meadowGreen} roughness={0.86} metalness={0.02} />
       </mesh>
 
       {/* Glowing Garden Flowers */}
@@ -226,7 +212,7 @@ export default function FinaleUniverse() {
           key={idx}
           position={pos}
           scale={0.9}
-          petalColor={idx % 2 === 0 ? THEME.colors.tangerine : THEME.colors.lavenderBlue}
+          petalColor={idx % 2 === 0 ? THEME.colors.flowerYellow : THEME.colors.softOrange}
         />
       ))}
 

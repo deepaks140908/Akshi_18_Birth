@@ -21,11 +21,12 @@ function createCanvasTexture(key, drawFn) {
 }
 
 export function getWoodTexture() {
-  return createCanvasTexture('wood', (ctx, w, h) => {
-    ctx.fillStyle = '#3b281c';
+  return createCanvasTexture('meadow-oak-wood', (ctx, w, h) => {
+    ctx.fillStyle = '#916544';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 48; i++) {
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(28, 17, 11, 0.35)' : 'rgba(84, 58, 40, 0.25)';
+      ctx.strokeStyle =
+        i % 2 === 0 ? 'rgba(72, 46, 28, 0.34)' : 'rgba(184, 134, 92, 0.28)';
       ctx.lineWidth = 2 + (i % 4);
       ctx.beginPath();
       const y = (i / 48) * h;
@@ -68,50 +69,40 @@ export function getLeatherTexture() {
 }
 
 export function getBlackMarbleTexture() {
-  const tex = createCanvasTexture('wonderland-navy-marble', (ctx, w, h) => {
-    ctx.fillStyle = '#142238';
+  const tex = createCanvasTexture('meadow-grass-ground', (ctx, w, h) => {
+    ctx.fillStyle = '#83B96B';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 24; i++) {
-      ctx.strokeStyle =
+    for (let i = 0; i < 160; i++) {
+      const x = (i * 53) % w;
+      const y = (i * 97) % h;
+      const r = 10 + (i % 5) * 6;
+      ctx.fillStyle =
         i % 3 === 0
-          ? 'rgba(233, 189, 98, 0.34)'
+          ? 'rgba(165, 207, 133, 0.48)'
           : i % 3 === 1
-            ? 'rgba(39, 124, 123, 0.3)'
-            : 'rgba(137, 153, 199, 0.22)';
-      ctx.lineWidth = 0.85 + (i % 3) * 0.65;
+            ? 'rgba(54, 91, 67, 0.14)'
+            : 'rgba(247, 216, 138, 0.18)';
       ctx.beginPath();
-      const startY = (i * 41) % h;
-      ctx.moveTo(0, startY);
-      ctx.bezierCurveTo(
-        w * 0.3,
-        (startY + 45) % h,
-        w * 0.7,
-        (startY + 130) % h,
-        w,
-        (startY + 80) % h
-      );
-      ctx.stroke();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
     }
   });
-  if (tex) tex.repeat.set(6, 6);
+  if (tex) tex.repeat.set(8, 8);
   return tex;
 }
 
 export function getVelvetWallTexture() {
-  return createCanvasTexture('wonderland-ocean-drape', (ctx, w, h) => {
-    ctx.fillStyle = '#1B344B';
+  return createCanvasTexture('meadow-leaf-canopy', (ctx, w, h) => {
+    ctx.fillStyle = '#83B96B';
     ctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 16) {
-      const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
-      grad.addColorStop(0, 'rgba(20, 34, 56, 0.48)');
-      grad.addColorStop(0.5, 'rgba(39, 124, 123, 0.28)');
-      grad.addColorStop(1, 'rgba(20, 34, 56, 0.48)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, 16, h);
-    }
-    ctx.fillStyle = 'rgba(233, 189, 98, 0.06)';
-    for (let y = 0; y < h; y += 4) {
-      ctx.fillRect(0, y, w, 1);
+    for (let i = 0; i < 80; i++) {
+      const x = (i * 61) % w;
+      const y = (i * 89) % h;
+      ctx.fillStyle =
+        i % 2 === 0 ? 'rgba(165, 207, 133, 0.42)' : 'rgba(54, 91, 67, 0.22)';
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fill();
     }
   });
 }
