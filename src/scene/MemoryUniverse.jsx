@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
 import { PHASES } from '../config/phases';
 import { MEMORIES } from '../data/memories';
 import { useExperience } from '../context/ExperienceContext';
@@ -7,51 +6,35 @@ import MemoryFrame from './MemoryFrame';
 import MemoryRabbit3D from './MemoryRabbit3D';
 import GalaDecor from './shared/GalaDecor';
 
+const HELD_STATES = new Set([
+  'PICKING_UP_PHOTO',
+  'WALKING_TO_VIEWER',
+  'PRESENTING_PHOTO',
+  'FULLSCREEN_VIEW',
+  'RETURNING_PHOTO',
+]);
+
 /**
  * Phase 2 3D Scene: "OUR LITTLE MEMORIES"
  * Combines the meadow memory garden, glass MemoryFrames, and the cute
- * 3D Memory Rabbit that walks to the clicked photo, picks it up with both
- * paws, and presents it before opening the existing MemoryViewer.
+ * 3D Memory Rabbit driven by the explicit 9-state presentation machine.
  */
 export default function MemoryUniverse() {
-  const { currentPhase, selectedMemoryIndex, selectMemory } = useExperience();
+  const {
+    currentPhase,
+    selectedMemoryIndex,
+    rabbitState,
+    setRabbitState,
+    rabbitTargetIndex,
+    requestMemory,
+    openViewerFromRabbit,
+    finishRabbitReturnToIdle,
+  } = useExperience();
+
   const isActive = currentPhase === PHASES.MEMORIES;
-  const [pendingMemoryIndex, setPendingMemoryIndex] = useState(null);
-
   const hasSelection = isActive && selectedMemoryIndex !== null;
-  const rabbitTargetIndex =
-    selectedMemoryIndex !== null ? selectedMemoryIndex : pendingMemoryIndex;
-
-  // Reset pending fetch state when leaving Memories or closing viewer
-  useEffect(() => {
-    if (!isActive || selectedMemoryIndex === null) {
-      const id = setTimeout(() => {
-        if (!isActive) setPendingMemoryIndex(null);
-      }, 0);
-      return () => clearTimeout(id);
-    }
-    return undefined;
-  }, [isActive, selectedMemoryIndex]);
-
-  const handleFrameClick = useCallback(
-    (index) => {
-      if (!isActive) return;
-      // Prevent overlapping rabbit fetch animations on repeated clicks
-      if (pendingMemoryIndex !== null || selectedMemoryIndex !== null) return;
-      setPendingMemoryIndex(index);
-    },
-    [isActive, pendingMemoryIndex, selectedMemoryIndex]
-  );
-
-  const handleRabbitPresentComplete = useCallback(
-    (index) => {
-      setPendingMemoryIndex(null);
-      if (index !== null && index !== undefined) {
-        selectMemory(index);
-      }
-    },
-    [selectMemory]
-  );
+  const isRabbitFetching =
+    isActive && rabbitState !== 'IDLE' && rabbitState !== 'FULLSCREEN_VIEW';
 
   return (
     <group>
@@ -60,28 +43,36 @@ export default function MemoryUniverse() {
 
       <MemoryRabbit3D
         isActive={isActive}
+        rabbitState={rabbitState}
         targetMemoryIndex={rabbitTargetIndex}
-        isViewerOpen={hasSelection}
-        onPresentComplete={handleRabbitPresentComplete}
+        onStateChange={setRabbitState}
+        onPresentComplete={openViewerFromRabbit}
+        onReturnComplete={finishRabbitReturnToIdle}
       />
 
-      {MEMORIES.map((memory, index) => (
-        <MemoryFrame
-          key={memory.id}
-          memory={memory}
-          index={index}
-          isSelected={
-            isActive &&
-            (selectedMemoryIndex === index || pendingMemoryIndex === index)
-          }
-          isDimmed={
-            (hasSelection && selectedMemoryIndex !== index) ||
-            (pendingMemoryIndex !== null && pendingMemoryIndex !== index)
-          }
-          shouldLoad={isActive}
-          onSelect={handleFrameClick}
-        />
-      ))}
+      {MEMORIES.map((memory, index) => {
+        const isHeldByRabbit =
+          isActive && rabbitTargetIndex === index && HELD_STATES.has(rabbitState);
+
+        return (
+          <MemoryFrame
+            key={memory.id}
+            memory={memory}
+            index={index}
+            isSelected={
+              isActive &&
+              (selectedMemoryIndex === index || rabbitTargetIndex === index)
+            }
+            isDimmed={
+              (hasSelection && selectedMemoryIndex !== index) ||
+              (isRabbitFetching && rabbitTargetIndex !== index)
+            }
+            isHeldByRabbit={isHeldByRabbit}
+            shouldLoad={isActive}
+            onSelect={requestMemory}
+          />
+        );
+      })}
     </group>
   );
 }

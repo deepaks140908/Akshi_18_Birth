@@ -12,7 +12,14 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * quick-access memory pills, and transition to Phase 3.
  */
 export default function MemoriesOverlay() {
-  const { backToWorld, enterJourney, selectedMemoryIndex, selectMemory } = useExperience();
+  const {
+    backToWorld,
+    enterJourney,
+    selectedMemoryIndex,
+    rabbitState,
+    rabbitTargetIndex,
+    requestMemory,
+  } = useExperience();
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
 
@@ -86,13 +93,25 @@ export default function MemoriesOverlay() {
 
       {/* Bottom Memory Selector Pills + Next Chapter CTA */}
       <footer ref={footerRef} className="memories-footer">
+        {rabbitState !== 'IDLE' && rabbitState !== 'FULLSCREEN_VIEW' && (
+          <p className="voice-fallback-note" role="status">
+            {rabbitState === 'RETURNING_PHOTO' ||
+            rabbitState === 'PLACING_PHOTO' ||
+            rabbitState === 'RETURNING_TO_IDLE'
+              ? '🐰 Returning your memory to the meadow...'
+              : '🐰 A little rabbit is bringing your memory to you...'}
+          </p>
+        )}
         <div className="memory-pills" role="navigation" aria-label="Memory frames">
           {MEMORIES.map((memory, index) => (
             <button
               key={memory.id}
               type="button"
-              className={`memory-pill ${selectedMemoryIndex === index ? 'is-active' : ''}`}
-              onClick={() => selectMemory(index)}
+              className={`memory-pill ${
+                selectedMemoryIndex === index || rabbitTargetIndex === index ? 'is-active' : ''
+              }`}
+              disabled={rabbitState !== 'IDLE'}
+              onClick={() => requestMemory(index)}
             >
               {memory.title}
             </button>

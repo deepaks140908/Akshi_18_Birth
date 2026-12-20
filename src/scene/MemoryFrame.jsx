@@ -43,6 +43,7 @@ const MemoryFrame = memo(function MemoryFrame({
   index,
   isSelected,
   isDimmed,
+  isHeldByRabbit = false,
   shouldLoad,
   onSelect,
 }) {
@@ -169,6 +170,7 @@ const MemoryFrame = memo(function MemoryFrame({
   return (
     <group
       ref={groupRef}
+      visible={!isHeldByRabbit}
       position={memory.position}
       rotation={memory.rotation}
       onPointerOver={handlePointerOver}

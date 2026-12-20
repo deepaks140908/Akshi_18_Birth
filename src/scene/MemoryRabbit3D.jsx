@@ -18,9 +18,11 @@ const PRESENT_POS_MOBILE = new THREE.Vector3(0, -0.55, -8.9);
  */
 const MemoryRabbit3D = memo(function MemoryRabbit3D({
   isActive,
-  targetMemoryIndex,
-  isViewerOpen,
+  rabbitState = 'IDLE',
+  targetMemoryIndex = null,
+  onStateChange,
   onPresentComplete,
+  onReturnComplete,
 }) {
   const rootRef = useRef(null);
   const bodyRef = useRef(null);
@@ -37,13 +39,11 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
   const rightBrowRef = useRef(null);
   const carriedFrameRef = useRef(null);
 
-  const stageRef = useRef('idle'); // 'idle' | 'notice' | 'walk_to' | 'pick_up' | 'present_walk' | 'presenting' | 'return_home'
   const stageTimeRef = useRef(0);
   const currentPosRef = useRef(HOME_POS.clone());
   const startPosRef = useRef(HOME_POS.clone());
   const goalPosRef = useRef(HOME_POS.clone());
-  const activeIdxRef = useRef(null);
-  const presentedNotifiedRef = useRef(false);
+  const transitionedKeyRef = useRef('');
 
   const prefersReducedMotion = useReducedMotion();
   const { isMobile, isSmallPhone } = useViewport();
@@ -150,47 +150,66 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     };
   }, [carriedTexture]);
 
-  // Drive rabbit state transitions when targetMemoryIndex or isViewerOpen changes
+  // Drive rabbit movement goals & reduced-motion shortcuts from explicit 9-state machine
   useEffect(() => {
-    if (!isActive) {
-      stageRef.current = 'idle';
+    stageTimeRef.current = 0;
+    transitionedKeyRef.current = '';
+
+    if (!isActive || rabbitState === 'IDLE') {
       currentPosRef.current.copy(HOME_POS);
-      activeIdxRef.current = null;
-      presentedNotifiedRef.current = false;
+      startPosRef.current.copy(HOME_POS);
+      goalPosRef.current.copy(HOME_POS);
       return;
     }
 
-    if (targetMemoryIndex !== null && targetMemoryIndex !== activeIdxRef.current) {
-      activeIdxRef.current = targetMemoryIndex;
-      presentedNotifiedRef.current = false;
-      stageTimeRef.current = 0;
+    const mem = targetMemoryIndex !== null ? MEMORIES[targetMemoryIndex] : null;
+    const presentPos = isMobile ? PRESENT_POS_MOBILE : PRESENT_POS_DESKTOP;
 
-      const mem = MEMORIES[targetMemoryIndex];
-      if (!mem) return;
-
+    if (rabbitState === 'WALKING_TO_PHOTO') {
+      if (!mem) {
+        onReturnComplete?.();
+        return;
+      }
       if (prefersReducedMotion) {
-        stageRef.current = 'presenting';
-        currentPosRef.current.copy(isMobile ? PRESENT_POS_MOBILE : PRESENT_POS_DESKTOP);
-        presentedNotifiedRef.current = true;
+        currentPosRef.current.copy(presentPos);
         onPresentComplete?.(targetMemoryIndex);
         return;
       }
-
       startPosRef.current.copy(currentPosRef.current);
       goalPosRef.current.set(mem.position[0], -0.52, mem.position[2] + 0.55);
-      stageRef.current = 'notice';
       return;
     }
 
-    if (targetMemoryIndex === null && !isViewerOpen && stageRef.current !== 'idle') {
-      activeIdxRef.current = null;
-      presentedNotifiedRef.current = false;
-      stageTimeRef.current = 0;
+    if (rabbitState === 'WALKING_TO_VIEWER') {
+      startPosRef.current.copy(currentPosRef.current);
+      goalPosRef.current.copy(presentPos);
+      return;
+    }
+
+    if (rabbitState === 'RETURNING_PHOTO') {
+      if (prefersReducedMotion || !mem) {
+        currentPosRef.current.copy(HOME_POS);
+        onReturnComplete?.();
+        return;
+      }
+      startPosRef.current.copy(currentPosRef.current);
+      goalPosRef.current.set(mem.position[0], -0.52, mem.position[2] + 0.55);
+      return;
+    }
+
+    if (rabbitState === 'RETURNING_TO_IDLE') {
       startPosRef.current.copy(currentPosRef.current);
       goalPosRef.current.copy(HOME_POS);
-      stageRef.current = prefersReducedMotion ? 'idle' : 'return_home';
     }
-  }, [isActive, targetMemoryIndex, isViewerOpen, prefersReducedMotion, isMobile, onPresentComplete]);
+  }, [
+    isActive,
+    rabbitState,
+    targetMemoryIndex,
+    prefersReducedMotion,
+    isMobile,
+    onPresentComplete,
+    onReturnComplete,
+  ]);
 
   useFrame(({ clock }, delta) => {
     if (!isActive || !rootRef.current) return;
@@ -200,7 +219,12 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     stageTimeRef.current += dt;
     const st = stageTimeRef.current;
 
-    const presentPos = isMobile ? PRESENT_POS_MOBILE : PRESENT_POS_DESKTOP;
+    const stateKey = `${rabbitState}-${targetMemoryIndex}`;
+    const triggerOnce = (fn) => {
+      if (transitionedKeyRef.current === stateKey) return;
+      transitionedKeyRef.current = stateKey;
+      fn?.();
+    };
 
     let bodyPitch = 0;
     let bodyRotY = 0;
@@ -214,23 +238,11 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     let browLift = 0;
     let showCarried = false;
     let carriedScale = 0.72;
+    let carriedY = 0.6;
 
-    if (stageRef.current === 'notice') {
-      const mem = MEMORIES[activeIdxRef.current];
-      if (mem) {
-        bodyRotY = Math.atan2(
-          mem.position[0] - currentPosRef.current.x,
-          mem.position[2] - currentPosRef.current.z
-        );
-      }
-      browLift = 0.028;
-      bobY = Math.abs(Math.sin(st * 8)) * 0.06;
-      if (st >= 0.45) {
-        stageRef.current = 'walk_to';
-        stageTimeRef.current = 0;
-        startPosRef.current.copy(currentPosRef.current);
-      }
-    } else if (stageRef.current === 'walk_to') {
+    const mem = targetMemoryIndex !== null ? MEMORIES[targetMemoryIndex] : null;
+
+    if (rabbitState === 'WALKING_TO_PHOTO') {
       const dur = 1.25;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
@@ -243,54 +255,106 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       rLegX = -Math.sin(st * 11) * 0.36;
       lArmX = -Math.sin(st * 11) * 0.28;
       rArmX = Math.sin(st * 11) * 0.28;
+      browLift = 0.02;
 
       if (p >= 1) {
-        stageRef.current = 'pick_up';
-        stageTimeRef.current = 0;
+        triggerOnce(() => onStateChange?.('PICKING_UP_PHOTO'));
       }
-    } else if (stageRef.current === 'pick_up') {
-      const p = Math.min(st / 0.75, 1);
+    } else if (rabbitState === 'PICKING_UP_PHOTO') {
+      const dur = 0.72;
+      const p = Math.min(st / dur, 1);
+      if (mem) {
+        bodyRotY = Math.atan2(
+          mem.position[0] - currentPosRef.current.x,
+          mem.position[2] - currentPosRef.current.z
+        );
+      }
       bodyPitch = Math.sin(p * Math.PI) * 0.28;
-      lArmX = -1.05;
-      rArmX = -1.05;
-      showCarried = p > 0.32;
-      carriedScale = 0.52 + p * 0.22;
+      lArmX = -1.08;
+      rArmX = -1.08;
+      showCarried = p > 0.25;
+      carriedScale = 0.56 + p * 0.2;
+
       if (p >= 1) {
-        stageRef.current = 'present_walk';
-        stageTimeRef.current = 0;
-        startPosRef.current.copy(currentPosRef.current);
-        goalPosRef.current.copy(presentPos);
+        triggerOnce(() => onStateChange?.('WALKING_TO_VIEWER'));
       }
-    } else if (stageRef.current === 'present_walk') {
-      const dur = 1.1;
+    } else if (rabbitState === 'WALKING_TO_VIEWER') {
+      const dur = 1.15;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
-      bodyRotY = THREE.MathUtils.lerp(0.25, 0, p);
+      bodyRotY = THREE.MathUtils.lerp(0.22, 0, p);
       bobY = Math.abs(Math.sin(st * 9.5)) * 0.06;
       lLegX = Math.sin(st * 9.5) * 0.26;
       rLegX = -Math.sin(st * 9.5) * 0.26;
+      lArmX = -1.12;
+      rArmX = -1.12;
+      showCarried = true;
+      carriedScale = 0.76 + p * 0.28;
+
+      if (p >= 1) {
+        triggerOnce(() => onStateChange?.('PRESENTING_PHOTO'));
+      }
+    } else if (rabbitState === 'PRESENTING_PHOTO') {
+      const pauseDur = 0.9;
+      const p = Math.min(st / pauseDur, 1);
+      const lift = Math.sin(Math.min(p * 2, 1) * (Math.PI / 2));
+      lArmX = -1.22 - lift * 0.12;
+      rArmX = -1.22 - lift * 0.12;
+      headRotY = Math.sin(t * 2.2) * 0.08 + 0.08;
+      headRotX = -0.05;
+      browLift = 0.022;
+      showCarried = true;
+      carriedScale = 1.04 + lift * 0.1;
+      carriedY = 0.6 + lift * 0.12;
+
+      if (st >= pauseDur) {
+        triggerOnce(() => onPresentComplete?.(targetMemoryIndex));
+      }
+    } else if (rabbitState === 'FULLSCREEN_VIEW') {
+      lArmX = -1.05;
+      rArmX = -1.05;
+      headRotY = Math.sin(t * 1.1) * 0.12 + 0.1;
+      headRotX = -0.04;
+      browLift = 0.012;
+      showCarried = false;
+    } else if (rabbitState === 'RETURNING_PHOTO') {
+      const dur = 1.05;
+      const p = Math.min(st / dur, 1);
+      currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
+      bodyRotY = Math.atan2(
+        goalPosRef.current.x - startPosRef.current.x,
+        goalPosRef.current.z - startPosRef.current.z
+      );
+      bobY = Math.abs(Math.sin(st * 9.5)) * 0.06;
+      lLegX = Math.sin(st * 9.5) * 0.28;
+      rLegX = -Math.sin(st * 9.5) * 0.28;
       lArmX = -1.1;
       rArmX = -1.1;
       showCarried = true;
-      carriedScale = 0.74 + p * 0.34;
+      carriedScale = 1.0 - p * 0.24;
+
       if (p >= 1) {
-        stageRef.current = 'presenting';
-        stageTimeRef.current = 0;
-        if (!presentedNotifiedRef.current) {
-          presentedNotifiedRef.current = true;
-          onPresentComplete?.(activeIdxRef.current);
-        }
+        triggerOnce(() => onStateChange?.('PLACING_PHOTO'));
       }
-    } else if (stageRef.current === 'presenting') {
-      lArmX = -1.08;
-      rArmX = -1.08;
-      headRotY = Math.sin(t * 1.1) * 0.12 + 0.12;
-      headRotX = -0.04;
-      browLift = 0.012;
-      showCarried = !isViewerOpen;
-      carriedScale = 1.08;
-    } else if (stageRef.current === 'return_home') {
-      const dur = 1.2;
+    } else if (rabbitState === 'PLACING_PHOTO') {
+      const dur = 0.65;
+      const p = Math.min(st / dur, 1);
+      if (mem) {
+        bodyRotY = Math.atan2(
+          mem.position[0] - currentPosRef.current.x,
+          mem.position[2] - currentPosRef.current.z
+        );
+      }
+      bodyPitch = Math.sin(p * Math.PI) * 0.26;
+      lArmX = THREE.MathUtils.lerp(-1.05, 0, p);
+      rArmX = THREE.MathUtils.lerp(-1.05, 0, p);
+      showCarried = false;
+
+      if (p >= 1) {
+        triggerOnce(() => onStateChange?.('RETURNING_TO_IDLE'));
+      }
+    } else if (rabbitState === 'RETURNING_TO_IDLE') {
+      const dur = 1.1;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, HOME_POS, p);
       bodyRotY = Math.atan2(
@@ -300,12 +364,12 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       bobY = Math.abs(Math.sin(st * 10)) * 0.07;
       lLegX = Math.sin(st * 10) * 0.32;
       rLegX = -Math.sin(st * 10) * 0.32;
+
       if (p >= 1) {
-        stageRef.current = 'idle';
-        stageTimeRef.current = 0;
+        triggerOnce(() => onReturnComplete?.());
       }
     } else {
-      // Idle gentle breathing & look around
+      // IDLE gentle breathing & look around
       headRotY = Math.sin(t * 0.8) * 0.16;
     }
 
@@ -328,10 +392,12 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, headRotX, 0.18);
     }
     if (leftEarRef.current && rightEarRef.current) {
-      const earBounce =
-        stageRef.current === 'walk_to' || stageRef.current === 'present_walk'
-          ? Math.sin(t * 11) * 0.16
-          : Math.sin(t * 3.0) * 0.06;
+      const isWalking =
+        rabbitState === 'WALKING_TO_PHOTO' ||
+        rabbitState === 'WALKING_TO_VIEWER' ||
+        rabbitState === 'RETURNING_PHOTO' ||
+        rabbitState === 'RETURNING_TO_IDLE';
+      const earBounce = isWalking ? Math.sin(t * 11) * 0.16 : Math.sin(t * 3.0) * 0.06;
       leftEarRef.current.rotation.z = 0.14 + earBounce;
       rightEarRef.current.rotation.z = -0.14 - earBounce;
     }
@@ -367,6 +433,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     if (carriedFrameRef.current) {
       carriedFrameRef.current.visible = showCarried;
       carriedFrameRef.current.scale.setScalar(carriedScale);
+      carriedFrameRef.current.position.y = carriedY;
     }
   });
 

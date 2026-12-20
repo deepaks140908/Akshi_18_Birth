@@ -69,6 +69,9 @@ export function ExperienceProvider({ children }) {
   const [isReady, setIsReady] = useState(false);
   const [isAudioEnabled, setIsAudioEnabled] = useState(false);
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState(null);
+  const [rabbitState, setRabbitState] = useState('IDLE');
+  const [rabbitTargetIndex, setRabbitTargetIndex] = useState(null);
+  const [queuedMemoryIndex, setQueuedMemoryIndex] = useState(null);
   const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
   const [isBookOpen, setIsBookOpen] = useState(false);
@@ -144,6 +147,9 @@ export function ExperienceProvider({ children }) {
 
   const resetOverlays = useCallback(() => {
     setSelectedMemoryIndex(null);
+    setRabbitState('IDLE');
+    setRabbitTargetIndex(null);
+    setQueuedMemoryIndex(null);
     setSelectedMilestoneIndex(null);
     setSelectedQualityIndex(null);
     setIsBookOpen(false);
@@ -217,15 +223,60 @@ export function ExperienceProvider({ children }) {
   const selectMemory = useCallback((index) => {
     if (index >= 0 && index < MEMORIES.length) setSelectedMemoryIndex(index);
   }, []);
-  const closeMemory = useCallback(() => setSelectedMemoryIndex(null), []);
+
+  const requestMemory = useCallback(
+    (index) => {
+      if (index < 0 || index >= MEMORIES.length) return;
+      // Do not allow interrupting an unfinished rabbit presentation
+      if (rabbitState !== 'IDLE') return;
+      setRabbitTargetIndex(index);
+      setRabbitState('WALKING_TO_PHOTO');
+    },
+    [rabbitState]
+  );
+
+  const openViewerFromRabbit = useCallback((index) => {
+    if (index >= 0 && index < MEMORIES.length) {
+      setSelectedMemoryIndex(index);
+      setRabbitState('FULLSCREEN_VIEW');
+    }
+  }, []);
+
+  const closeMemory = useCallback(() => {
+    setSelectedMemoryIndex(null);
+    if (rabbitTargetIndex !== null) {
+      setRabbitState('RETURNING_PHOTO');
+    } else {
+      setRabbitState('IDLE');
+    }
+  }, [rabbitTargetIndex]);
+
+  const finishRabbitReturnToIdle = useCallback(() => {
+    setRabbitState('IDLE');
+    setRabbitTargetIndex(null);
+    if (queuedMemoryIndex !== null) {
+      const nextIdx = queuedMemoryIndex;
+      setQueuedMemoryIndex(null);
+      setRabbitTargetIndex(nextIdx);
+      setRabbitState('WALKING_TO_PHOTO');
+    }
+  }, [queuedMemoryIndex]);
+
   const nextMemory = useCallback(() => {
-    setSelectedMemoryIndex((prev) => (prev === null ? 0 : (prev + 1) % MEMORIES.length));
-  }, []);
+    const base = selectedMemoryIndex ?? rabbitTargetIndex ?? 0;
+    const target = (base + 1) % MEMORIES.length;
+    setSelectedMemoryIndex(null);
+    setQueuedMemoryIndex(target);
+    setRabbitState('RETURNING_PHOTO');
+  }, [selectedMemoryIndex, rabbitTargetIndex]);
+
   const prevMemory = useCallback(() => {
-    setSelectedMemoryIndex((prev) =>
-      prev === null ? 0 : (prev - 1 + MEMORIES.length) % MEMORIES.length
-    );
-  }, []);
+    const base = selectedMemoryIndex ?? rabbitTargetIndex ?? 0;
+    const target = (base - 1 + MEMORIES.length) % MEMORIES.length;
+    setSelectedMemoryIndex(null);
+    setQueuedMemoryIndex(target);
+    setRabbitState('RETURNING_PHOTO');
+  }, [selectedMemoryIndex, rabbitTargetIndex]);
 
   const selectMilestone = useCallback((index) => {
     if (index >= 0 && index < JOURNEY_MILESTONES.length) setSelectedMilestoneIndex(index);
@@ -537,6 +588,12 @@ export function ExperienceProvider({ children }) {
       closeMemory,
       nextMemory,
       prevMemory,
+      rabbitState,
+      setRabbitState,
+      rabbitTargetIndex,
+      requestMemory,
+      openViewerFromRabbit,
+      finishRabbitReturnToIdle,
       selectedMilestoneIndex,
       selectMilestone,
       clearMilestone,
@@ -654,6 +711,11 @@ export function ExperienceProvider({ children }) {
       closeMemory,
       nextMemory,
       prevMemory,
+      rabbitState,
+      rabbitTargetIndex,
+      requestMemory,
+      openViewerFromRabbit,
+      finishRabbitReturnToIdle,
       selectedMilestoneIndex,
       selectMilestone,
       clearMilestone,
