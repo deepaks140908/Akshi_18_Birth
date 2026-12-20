@@ -71,7 +71,6 @@ export function ExperienceProvider({ children }) {
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState(null);
   const [rabbitState, setRabbitStateRaw] = useState('IDLE');
   const [rabbitTargetIndex, setRabbitTargetIndex] = useState(null);
-  const [queuedMemoryIndex, setQueuedMemoryIndex] = useState(null);
   const rabbitStateRef = useRef('IDLE');
   const queuedMemoryIndexRef = useRef(null);
   const rabbitTargetIndexRef = useRef(null);
@@ -88,7 +87,6 @@ export function ExperienceProvider({ children }) {
 
   const setQueuedMemory = useCallback((nextIdx) => {
     queuedMemoryIndexRef.current = nextIdx;
-    setQueuedMemoryIndex(nextIdx);
   }, []);
   const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
