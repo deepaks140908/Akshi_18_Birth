@@ -11,6 +11,7 @@ import { createSeededRandom } from '../utils/random';
 import Envelope3D from './Envelope3D';
 import Letter3DProps from './Letter3DProps';
 import GalaDecor from './shared/GalaDecor';
+import RoyalMascot3D from './shared/RoyalMascot3D';
 import {
   RealisticRose3D,
   RealisticTree3D,
@@ -240,6 +241,12 @@ export default function FinaleUniverse() {
       )}
 
       {isCelebration && <CelebrationStage />}
+      <RoyalMascot3D
+        visible={isCelebration}
+        mode="farewell"
+        position={[1.55, -0.62, -115.2]}
+        scale={0.62}
+      />
 
       <pointLight
         position={[0, 2.8, -114.5]}

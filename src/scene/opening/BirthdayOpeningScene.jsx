@@ -10,6 +10,7 @@ import CakeCutFireworks3D from './CakeCutFireworks3D';
 import CakeCutTitle3D from './CakeCutTitle3D';
 import RoyalGoldenDoorIntro from './RoyalGoldenDoorIntro';
 import GalaDecor from '../shared/GalaDecor';
+import RoyalMascot3D from '../shared/RoyalMascot3D';
 
 /**
  * Root 3D scene for Phase 1 Ultimate Cinematic Birthday Opening.
@@ -50,9 +51,22 @@ export default function BirthdayOpeningScene() {
     startPortalTransition();
   }, [isAudioEnabled, startPortalTransition]);
 
+  const isWelcomeDance = openingStage === OPENING_STAGES.MASCOT_WELCOME_DANCE;
+  const isBirthdayDance =
+    openingStage === OPENING_STAGES.CAKE_CUT && cakeCelebrationStage === 'mascot_dance';
+
   return (
     <group>
       <GalaDecor position={[0, 0, 0]} />
+
+      {/* Reusable 3D Mascot for 15s Welcome Dance & 30s Birthday Dance */}
+      <RoyalMascot3D
+        visible={isWelcomeDance || isBirthdayDance}
+        mode={isBirthdayDance ? 'birthday_dance' : 'welcome_dance'}
+        position={isBirthdayDance ? [1.22, -0.42, 0.72] : [0, -0.35, 1.45]}
+        scale={isBirthdayDance ? 0.72 : 0.92}
+      />
+
       {/* Royal Golden Double Door Intro (only before cake opening) */}
       <RoyalGoldenDoorIntro
         visible={
@@ -90,9 +104,12 @@ export default function BirthdayOpeningScene() {
           openingStage === OPENING_STAGES.CAKE_CUT &&
           (cakeCelebrationStage === 'fireworks' ||
             cakeCelebrationStage === 'title' ||
+            cakeCelebrationStage === 'mascot_dance' ||
             cakeCelebrationStage === 'fading')
         }
-        fading={cakeCelebrationStage === 'fading'}
+        fading={
+          cakeCelebrationStage === 'fading' || cakeCelebrationStage === 'mascot_dance'
+        }
         isAudioEnabled={isAudioEnabled}
         perfSettings={perfSettings}
       />
@@ -100,7 +117,9 @@ export default function BirthdayOpeningScene() {
       <CakeCutTitle3D
         visible={
           openingStage === OPENING_STAGES.CAKE_CUT &&
-          (cakeCelebrationStage === 'title' || cakeCelebrationStage === 'fading')
+          (cakeCelebrationStage === 'title' ||
+            cakeCelebrationStage === 'mascot_dance' ||
+            cakeCelebrationStage === 'fading')
         }
         fading={cakeCelebrationStage === 'fading'}
       />

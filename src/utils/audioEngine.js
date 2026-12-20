@@ -223,3 +223,106 @@ export function getBirthdayVoiceState() {
     error: voiceError || (audio?.error ? 'Audio load error' : null),
   };
 }
+
+let danceInterval = null;
+let danceStopTimer = null;
+let danceGain = null;
+
+export function stopDanceInstrumental() {
+  if (danceInterval) {
+    clearInterval(danceInterval);
+    danceInterval = null;
+  }
+  if (danceStopTimer) {
+    clearTimeout(danceStopTimer);
+    danceStopTimer = null;
+  }
+  if (danceGain && sharedCtx) {
+    const now = sharedCtx.currentTime;
+    danceGain.gain.cancelScheduledValues(now);
+    danceGain.gain.setTargetAtTime(0.0001, now, 0.25);
+  }
+  duckBackgroundMusic(false);
+}
+
+/**
+ * Plays a cheerful local Web Audio instrumental synchronized with the mascot dance:
+ * - 'welcome': ~15 seconds cheerful entry & greeting melody
+ * - 'birthday': ~30 seconds playful birthday dance melody
+ * Respects mute state, prevents duplicate playback, and fades in/out smoothly.
+ */
+export function startDanceInstrumental(kind = 'welcome', enabled = true) {
+  stopDanceInstrumental();
+  if (!enabled) return () => {};
+
+  const ctx = ensureAudioContext();
+  if (!ctx) return () => {};
+
+  const isBirthday = kind === 'birthday';
+  const durationMs = isBirthday ? 30000 : 15000;
+  const stepMs = isBirthday ? 320 : 340;
+
+  // Cheerful D-major / pentatonic phrases
+  const welcomeNotes = [
+    587.33, 739.99, 880.0, 739.99, 987.77, 880.0, 739.99, 659.25,
+    587.33, 659.25, 739.99, 880.0, 1174.66, 987.77, 880.0, 739.99,
+  ];
+  const birthdayNotes = [
+    587.33, 587.33, 659.25, 587.33, 783.99, 739.99, 0,
+    587.33, 587.33, 659.25, 587.33, 880.0, 783.99, 0,
+    587.33, 587.33, 1174.66, 987.77, 783.99, 739.99, 659.25,
+    1046.5, 1046.5, 987.77, 783.99, 880.0, 783.99, 0,
+  ];
+  const notes = isBirthday ? birthdayNotes : welcomeNotes;
+
+  if (!danceGain) {
+    danceGain = ctx.createGain();
+    danceGain.gain.value = 0.0001;
+    danceGain.connect(ctx.destination);
+  }
+
+  duckBackgroundMusic(true);
+  const nowStart = ctx.currentTime;
+  danceGain.gain.cancelScheduledValues(nowStart);
+  danceGain.gain.setTargetAtTime(0.18, nowStart, 0.45);
+
+  let step = 0;
+  const playStep = () => {
+    if (!sharedCtx || sharedCtx.state !== 'running') return;
+    const freq = notes[step % notes.length];
+    step += 1;
+    if (!freq) return;
+
+    const now = sharedCtx.currentTime;
+    const osc = sharedCtx.createOscillator();
+    const harm = sharedCtx.createOscillator();
+    const noteGain = sharedCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    harm.type = 'sine';
+    harm.frequency.setValueAtTime(freq * 0.5, now);
+
+    noteGain.gain.setValueAtTime(0.001, now);
+    noteGain.gain.exponentialRampToValueAtTime(0.32, now + 0.03);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+    osc.connect(noteGain);
+    harm.connect(noteGain);
+    noteGain.connect(danceGain);
+
+    osc.start(now);
+    harm.start(now);
+    osc.stop(now + 0.38);
+    harm.stop(now + 0.38);
+  };
+
+  playStep();
+  danceInterval = setInterval(playStep, stepMs);
+  danceStopTimer = setTimeout(() => {
+    stopDanceInstrumental();
+  }, durationMs);
+
+  return stopDanceInstrumental;
+}

@@ -5,7 +5,11 @@ import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useBlowDetection } from '../../hooks/useBlowDetection';
 import { playCakeCut, playCandleExtinguish, playDoorUnlock } from '../../utils/soundEffects';
-import { unlockBirthdayVoice } from '../../utils/audioEngine';
+import {
+  startDanceInstrumental,
+  stopDanceInstrumental,
+  unlockBirthdayVoice,
+} from '../../utils/audioEngine';
 import BirthdayVoiceAnnouncement from '../audio/BirthdayVoiceAnnouncement';
 
 /**
@@ -21,6 +25,7 @@ export default function BirthdayOpeningController() {
     cakeCelebrationStage,
     setCakeCelebrationStage,
     openRoyalDoors,
+    completeMascotWelcomeDance,
     startCelebration,
     extinguishAllCandles,
     proceedToCakeCut,
@@ -33,10 +38,33 @@ export default function BirthdayOpeningController() {
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prevAllOutRef = useRef(false);
   const [showVoiceSparkle, setShowVoiceSparkle] = useState(false);
+  const [showWelcomeMascotText, setShowWelcomeMascotText] = useState(false);
   const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
   const celebrationTimersRef = useRef([]);
 
   const allCandlesOut = candlesLit.every((lit) => !lit);
+
+  // 15-second Welcome Dance controller after Royal Doors open
+  useEffect(() => {
+    if (openingStage !== OPENING_STAGES.MASCOT_WELCOME_DANCE) {
+      const resetT = setTimeout(() => setShowWelcomeMascotText(false), 0);
+      return () => clearTimeout(resetT);
+    }
+
+    startDanceInstrumental('welcome', isAudioEnabled);
+    const tShow = setTimeout(() => setShowWelcomeMascotText(true), 2800);
+    const tHide = setTimeout(() => setShowWelcomeMascotText(false), 9500);
+    const tDone = setTimeout(() => {
+      completeMascotWelcomeDance();
+    }, 15000);
+
+    return () => {
+      clearTimeout(tShow);
+      clearTimeout(tHide);
+      clearTimeout(tDone);
+      stopDanceInstrumental();
+    };
+  }, [openingStage, isAudioEnabled, completeMascotWelcomeDance]);
 
   useEffect(() => {
     if (!cakeCutDone) {
@@ -67,15 +95,21 @@ export default function BirthdayOpeningController() {
     celebrationTimersRef.current = [
       // Reveal grand 3D "HAPPY BIRTHDAY / AKSHI! ❤️" title during central firework
       setTimeout(() => setCakeCelebrationStage('title'), 1450),
-      // Fade fireworks and title gracefully before gift box transition
-      setTimeout(() => setCakeCelebrationStage('fading'), 4400),
+      // Start 30-second Mascot Birthday Dance while cake & title remain visible
       setTimeout(() => {
+        setCakeCelebrationStage('mascot_dance');
+        startDanceInstrumental('birthday', isAudioEnabled);
+      }, 4400),
+      // Fade fireworks and title gracefully after 30s dance before gift box transition
+      setTimeout(() => setCakeCelebrationStage('fading'), 33400),
+      setTimeout(() => {
+        stopDanceInstrumental();
         setCakeCelebrationStage('done');
         setCakeAnnouncementDone(true);
         setShowVoiceSparkle(false);
-      }, 5300),
+      }, 34400),
     ];
-  }, [setCakeCelebrationStage]);
+  }, [isAudioEnabled, setCakeCelebrationStage]);
 
   const handleAnnouncementEnd = useCallback(() => {
     // Keep title & fireworks visible for their full cinematic arc
@@ -137,13 +171,15 @@ export default function BirthdayOpeningController() {
         <div className="golden-portal-screen" aria-hidden="true" />
       )}
 
-      {/* Champagne-gold sparkle & small confetti burst during cake-cut voice greeting */}
-      {showVoiceSparkle && (
+      {/* Champagne-gold sparkle & small confetti burst during cake-cut voice greeting & 30s birthday dance */}
+      {(showVoiceSparkle ||
+        (openingStage === OPENING_STAGES.CAKE_CUT &&
+          cakeCelebrationStage === 'mascot_dance')) && (
         <div className="cake-voice-burst" aria-hidden="true">
           <span className="cv-sparkle s1">✦</span>
           <span className="cv-sparkle s2">✧</span>
-          <span className="cv-sparkle s3">✦</span>
-          <span className="cv-sparkle s4">✧</span>
+          <span className="cv-sparkle s3">❤️</span>
+          <span className="cv-sparkle s4">✦</span>
           <span className="cv-confetti c1" />
           <span className="cv-confetti c2" />
           <span className="cv-confetti c3" />
@@ -153,9 +189,47 @@ export default function BirthdayOpeningController() {
         </div>
       )}
 
+      {/* 15s Welcome Dance Banner */}
+      {openingStage === OPENING_STAGES.MASCOT_WELCOME_DANCE && showWelcomeMascotText && (
+        <div className="opening-top-banner">
+          <h2 className="opening-banner-title">WELCOME, AKSHI! ❤️</h2>
+          <p className="opening-banner-sub">
+            Lumi is here to celebrate your special day! ✨
+          </p>
+        </div>
+      )}
+
       {/* Top Controls: Mute/Unmute & Skip */}
       <header className="welcome-topbar">
         <div className="opening-skip-group">
+          {openingStage === OPENING_STAGES.MASCOT_WELCOME_DANCE && (
+            <button
+              type="button"
+              className="back-world-btn"
+              onClick={completeMascotWelcomeDance}
+            >
+              <SkipForward size={14} strokeWidth={1.6} />
+              <span>Skip Welcome Dance</span>
+            </button>
+          )}
+          {openingStage === OPENING_STAGES.CAKE_CUT &&
+            cakeCelebrationStage === 'mascot_dance' && (
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={() => {
+                  celebrationTimersRef.current.forEach(clearTimeout);
+                  celebrationTimersRef.current = [];
+                  stopDanceInstrumental();
+                  setCakeCelebrationStage('done');
+                  setCakeAnnouncementDone(true);
+                  setShowVoiceSparkle(false);
+                }}
+              >
+                <SkipForward size={14} strokeWidth={1.6} />
+                <span>Continue to Gift</span>
+              </button>
+            )}
           {openingStage !== OPENING_STAGES.GIFT_BOX &&
             openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
               <button
@@ -271,6 +345,7 @@ export default function BirthdayOpeningController() {
       {/* Stage Card for Door Intro, Cake Intro, Completion Prompts & Gift Box */}
       {!isCakeInteractionActive &&
         openingStage !== OPENING_STAGES.DOOR_OPENING &&
+        openingStage !== OPENING_STAGES.MASCOT_WELCOME_DANCE &&
         openingStage !== OPENING_STAGES.PORTAL_TRANSITION && (
         <main className="opening-stage-card">
           {openingStage === OPENING_STAGES.ROYAL_DOOR_INTRO && (
@@ -338,7 +413,9 @@ export default function BirthdayOpeningController() {
                 onAnnouncementStart={handleAnnouncementStart}
                 onAnnouncementEnd={handleAnnouncementEnd}
               />
-              {(cakeCelebrationStage === 'title' || cakeCelebrationStage === 'fading') && (
+              {(cakeCelebrationStage === 'title' ||
+                cakeCelebrationStage === 'mascot_dance' ||
+                cakeCelebrationStage === 'fading') && (
                 <p
                   className={`cake-celebration-subtitle ${
                     cakeCelebrationStage === 'fading' ? 'is-fading' : ''

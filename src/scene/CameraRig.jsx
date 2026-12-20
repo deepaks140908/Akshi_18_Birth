@@ -58,9 +58,20 @@ export default function CameraRig() {
       }
       if (openingStage === OPENING_STAGES.DOOR_OPENING) {
         return {
-          position: isMobile ? [0, 1.35, 3.9] : [0, 1.35, 3.5],
-          target: [0, 0.55, 0],
+          position: isMobile ? [0, 1.35, 4.9] : [0, 1.35, 4.4],
+          target: [0, 0.45, 1.2],
           isFocused: false,
+        };
+      }
+      if (openingStage === OPENING_STAGES.MASCOT_WELCOME_DANCE) {
+        return {
+          position: isSmallPhone
+            ? [0, 1.35, 5.9]
+            : isMobile
+              ? [0, 1.3, 5.3]
+              : [0, 1.25, 4.65],
+          target: [0, 0.35, 1.45],
+          isFocused: true,
         };
       }
       if (

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { THEME } from '../config/theme';
+import RoyalMascot3D from './shared/RoyalMascot3D';
 
 /**
  * Hero centerpiece: Emerald glass gift box with champagne-gold ribbon & bow,
@@ -243,6 +244,9 @@ export default function EmeraldGiftBox({ position = [0, 0.28, 0] }) {
           </group>
         </group>
       </group>
+
+      {/* Selective Main World Greeting Mascot */}
+      <RoyalMascot3D visible mode="idle_greet" position={[1.45, -0.58, 0.35]} scale={0.62} />
     </group>
   );
 }

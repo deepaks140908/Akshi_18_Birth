@@ -10,6 +10,7 @@ import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { HIDDEN_STARS, SURPRISE_EXPERIENCE_IDS } from '../data/surprises';
 import { playRibbonAndSeal, playStarChime } from '../utils/soundEffects';
+import { stopDanceInstrumental } from '../utils/audioEngine';
 
 const SURPRISE_STORAGE_KEY = 'akshi_birthday_surprises_v1';
 
@@ -326,7 +327,14 @@ export function ExperienceProvider({ children }) {
 
   const completeDoorOpening = useCallback(() => {
     setOpeningStage((prev) =>
-      prev === OPENING_STAGES.DOOR_OPENING ? OPENING_STAGES.CAKE : prev
+      prev === OPENING_STAGES.DOOR_OPENING ? OPENING_STAGES.MASCOT_WELCOME_DANCE : prev
+    );
+  }, []);
+
+  const completeMascotWelcomeDance = useCallback(() => {
+    stopDanceInstrumental();
+    setOpeningStage((prev) =>
+      prev === OPENING_STAGES.MASCOT_WELCOME_DANCE ? OPENING_STAGES.CAKE : prev
     );
   }, []);
 
@@ -380,6 +388,7 @@ export function ExperienceProvider({ children }) {
   }, [goToPhase]);
 
   const skipToGiftBox = useCallback(() => {
+    stopDanceInstrumental();
     setCandlesLit([false, false, false, false, false]);
     setCakeCutDone(true);
     setCakeCelebrationStage('done');
@@ -387,11 +396,13 @@ export function ExperienceProvider({ children }) {
   }, []);
 
   const skipOpeningToMainWorld = useCallback(() => {
+    stopDanceInstrumental();
     setOpeningStage(OPENING_STAGES.MAIN_WORLD);
     goToPhase(PHASES.WELCOME);
   }, [goToPhase]);
 
   const replayBirthdayOpening = useCallback(() => {
+    stopDanceInstrumental();
     setCandlesLit([true, true, true, true, true]);
     setCakeCutDone(false);
     setCakeCelebrationStage('idle');
@@ -571,6 +582,7 @@ export function ExperienceProvider({ children }) {
       setCakeCelebrationStage,
       openRoyalDoors,
       completeDoorOpening,
+      completeMascotWelcomeDance,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,
@@ -681,6 +693,7 @@ export function ExperienceProvider({ children }) {
       cakeCelebrationStage,
       openRoyalDoors,
       completeDoorOpening,
+      completeMascotWelcomeDance,
       startCelebration,
       extinguishCandle,
       extinguishAllCandles,

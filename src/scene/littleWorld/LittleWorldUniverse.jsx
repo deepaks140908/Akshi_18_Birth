@@ -6,6 +6,7 @@ import { PHASES } from '../../config/phases';
 import { WORLD_ZONES } from '../../data/littleWorld';
 import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import RoyalMascot3D from '../shared/RoyalMascot3D';
 
 const SleepyKingdom = lazy(() => import('./SleepyKingdom'));
 const PhoneWorld = lazy(() => import('./PhoneWorld'));
@@ -94,6 +95,14 @@ export default function LittleWorldUniverse() {
               </group>
             ))}
           </group>
+
+          {/* Occasional Cute Mascot Appearance on Central Island */}
+          <RoyalMascot3D
+            visible={isPhaseActive && activeWorldZone === null}
+            mode="little_world"
+            position={[0, -0.25, -83.1]}
+            scale={0.58}
+          />
         </group>
       )}
 
