@@ -101,44 +101,88 @@ export default function BirthdayOpeningController() {
     setCakeCelebrationStage('fireworks');
 
     const greetingLines = [
-      "Heyyy Akshi! ❤️ Hiiii! Finally, you're here! Hehe!",
-      "Do you know what today is? It's YOUR SPECIAL DAY!",
-      "Yayyyy! Happy Birthday, Akshi! 🥳 Today is all about you!",
-      "I hope your day is filled with lots of happiness, laughter and all the little things that make you smile.",
+      'Heyyy Akshi! ❤️',
+      "Hiiii! Finally, you're here! Hehe!",
+      'Do you know what today is?',
+      "It's YOUR SPECIAL DAY!",
+      'Yayyyy! Happy Birthday, Akshi! 🥳',
+      'Today is all about you!',
+      'I hope your day is filled with lots of happiness, laughter and all the little things that make you smile.',
       "And hey! Don't forget to keep that cute smile on your face, okay?",
-      "You deserve all the happiness in the world!",
-      "But wait... wait... wait! Do you think I'm going to stand here and talk all day?",
-      "Hehe! No way! Come on, Akshi! It's your birthday, so let's have some fun!",
-      "Are you ready? Let's danceeeee! YAYYYY! 💃🎉",
+      'You deserve all the happiness in the world!',
+      'But wait... wait... wait!',
+      "Do you think I'm going to stand here and talk all day?",
+      'Hehe! No way!',
+      'Come on, Akshi!',
+      "It's your birthday, so let's have some fun!",
+      'Are you ready?',
+      "Let's danceeeee! YAYYYY! 💃🎉",
     ];
+
+    const lineWordCounts = greetingLines.map((l) => l.split(/\s+/).filter(Boolean).length);
+    const totalGreetingWords = lineWordCounts.reduce((a, b) => a + b, 0);
+
+    const getProgressiveLine = (progress, lines, counts, total) => {
+      const clamped = Math.max(0, Math.min(1, progress));
+      const targetWordGlobal = Math.max(1, Math.ceil(clamped * total));
+      let acc = 0;
+      for (let i = 0; i < lines.length; i += 1) {
+        const count = counts[i];
+        if (targetWordGlobal <= acc + count || i === lines.length - 1) {
+          const wordsInLine = lines[i].split(/\s+/).filter(Boolean);
+          const showCount = Math.min(wordsInLine.length, Math.max(1, targetWordGlobal - acc));
+          return wordsInLine.slice(0, showCount).join(' ');
+        }
+        acc += count;
+      }
+      return lines[lines.length - 1];
+    };
 
     const startDanceAndOutro = () => {
       stopMascotSpeech();
       setIsMascotTalking(false);
+      // Short happy reaction before dancing
       setMascotCaption("Let's danceeeee! YAYYYY! 💃🎉");
-      startDanceInstrumental('birthday', isAudioEnabled);
 
-      const finalTimer = setTimeout(() => {
+      const danceStartTimer = setTimeout(() => {
+        startDanceInstrumental('birthday', isAudioEnabled);
+      }, 900);
+
+      // Minimum 15-second cheerful birthday dance
+      const finalWishTimer = setTimeout(() => {
         stopDanceInstrumental();
-        setMascotCaption('Happy Birthday, Akshi! Keep smiling always! ❤️');
+        const finalText = 'Once again, Happy Birthday, Akshi! ❤️';
+        const finalWords = finalText.split(/\s+/).filter(Boolean);
+        setMascotCaption('');
+
         playMascotSpeech('final', isAudioEnabled, {
           onStart: () => setIsMascotTalking(true),
-          onEnd: () => setIsMascotTalking(false),
+          onProgress: (cur, dur) => {
+            if (dur > 0) {
+              const show = Math.max(1, Math.ceil((cur / dur) * finalWords.length));
+              setMascotCaption(finalWords.slice(0, show).join(' '));
+            }
+          },
+          onEnd: () => {
+            setIsMascotTalking(false);
+            setMascotCaption('ONCE AGAIN, HAPPY BIRTHDAY AKSHI! ❤️');
+            // Hold final happy wave pose for 3.5 seconds
+            const fadeTimer = setTimeout(() => setCakeCelebrationStage('fading'), 3500);
+            const doneTimer = setTimeout(() => {
+              stopMascotSpeech();
+              stopDanceInstrumental();
+              setIsMascotTalking(false);
+              setMascotCaption(null);
+              setCakeCelebrationStage('done');
+              setCakeAnnouncementDone(true);
+              setShowVoiceSparkle(false);
+            }, 4400);
+            celebrationTimersRef.current.push(fadeTimer, doneTimer);
+          },
         });
-      }, 18000);
+      }, 15900);
 
-      const fadeTimer = setTimeout(() => setCakeCelebrationStage('fading'), 22000);
-      const doneTimer = setTimeout(() => {
-        stopMascotSpeech();
-        stopDanceInstrumental();
-        setIsMascotTalking(false);
-        setMascotCaption(null);
-        setCakeCelebrationStage('done');
-        setCakeAnnouncementDone(true);
-        setShowVoiceSparkle(false);
-      }, 23000);
-
-      celebrationTimersRef.current.push(finalTimer, fadeTimer, doneTimer);
+      celebrationTimersRef.current.push(danceStartTimer, finalWishTimer);
     };
 
     celebrationTimersRef.current.forEach(clearTimeout);
@@ -148,20 +192,22 @@ export default function BirthdayOpeningController() {
       // Stage 1: Mascot enters & waves
       setTimeout(() => {
         setCakeCelebrationStage('mascot_dance');
-        setMascotCaption("Heyyy Akshi! ❤️");
+        setMascotCaption('');
       }, 4400),
-      // Stage 2: Mascot speaks the full exact script with synced mouth & subtitles
+      // Stage 2: Mascot speaks the full exact script synced to actual audio timeline
       setTimeout(() => {
-        greetingLines.forEach((line, idx) => {
-          celebrationTimersRef.current.push(
-            setTimeout(() => setMascotCaption(line), idx * 2700)
-          );
-        });
         playMascotSpeech('greeting', isAudioEnabled, {
           onStart: () => setIsMascotTalking(true),
+          onProgress: (cur, dur) => {
+            if (dur > 0) {
+              setMascotCaption(
+                getProgressiveLine(cur / dur, greetingLines, lineWordCounts, totalGreetingWords)
+              );
+            }
+          },
           onEnd: () => startDanceAndOutro(),
         });
-      }, 6500),
+      }, 6400),
     ];
   }, [isAudioEnabled, setCakeCelebrationStage, setIsMascotTalking]);
 

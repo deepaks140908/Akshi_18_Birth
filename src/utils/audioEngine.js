@@ -338,6 +338,7 @@ export function stopMascotSpeech() {
   if (mascotAudioEl) {
     mascotAudioEl.onended = null;
     mascotAudioEl.onerror = null;
+    mascotAudioEl.ontimeupdate = null;
     mascotAudioEl.pause();
     mascotAudioEl.currentTime = 0;
   }
@@ -346,9 +347,14 @@ export function stopMascotSpeech() {
 
 /**
  * Plays pre-generated cheerful mascot speech audio locally.
- * Drives onStart/onEnd callbacks for synchronized mouth animation & subtitles.
+ * Drives onStart/onProgress(currentTime, duration)/onEnd from the actual
+ * HTMLAudioElement timeline for synchronized mouth animation & progressive words.
  */
-export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, onEnd } = {}) {
+export function playMascotSpeech(
+  kind = 'greeting',
+  enabled = true,
+  { onStart, onProgress, onEnd } = {}
+) {
   stopMascotSpeech();
   const src = MASCOT_AUDIO_SRCS[kind];
   if (!src) {
@@ -357,10 +363,19 @@ export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, o
   }
 
   if (!enabled) {
-    // Respect mute state: show talking gesture & caption briefly without forcing audio
+    // Respect mute state: step smoothly through muted progress without forcing audio
     onStart?.();
-    const t = setTimeout(() => onEnd?.(), kind === 'greeting' ? 4200 : 2800);
-    return () => clearTimeout(t);
+    const totalMs = kind === 'greeting' ? 28000 : 3200;
+    const startTs = Date.now();
+    const tick = setInterval(() => {
+      const elapsed = Date.now() - startTs;
+      onProgress?.(Math.min(elapsed / 1000, totalMs / 1000), totalMs / 1000);
+      if (elapsed >= totalMs) {
+        clearInterval(tick);
+        onEnd?.();
+      }
+    }, 120);
+    return () => clearInterval(tick);
   }
 
   if (!mascotAudioEl) {
@@ -369,11 +384,14 @@ export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, o
   }
 
   let finished = false;
+  let safetyTimer = null;
   const finish = () => {
     if (finished) return;
     finished = true;
+    if (safetyTimer) clearTimeout(safetyTimer);
     mascotAudioEl.onended = null;
     mascotAudioEl.onerror = null;
+    mascotAudioEl.ontimeupdate = null;
     duckBackgroundMusic(false);
     onEnd?.();
   };
@@ -382,6 +400,11 @@ export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, o
   mascotAudioEl.volume = 0.96;
   mascotAudioEl.onended = finish;
   mascotAudioEl.onerror = finish;
+  mascotAudioEl.ontimeupdate = () => {
+    if (mascotAudioEl && mascotAudioEl.duration > 0) {
+      onProgress?.(mascotAudioEl.currentTime, mascotAudioEl.duration);
+    }
+  };
 
   duckBackgroundMusic(true);
   onStart?.();
@@ -391,9 +414,10 @@ export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, o
     p.catch(() => finish());
   }
 
-  const safetyTimer = setTimeout(finish, kind === 'greeting' ? 38000 : 12000);
+  // Generous safety fallback so complete ~53s dialogue is NEVER cut off early
+  safetyTimer = setTimeout(finish, kind === 'greeting' ? 90000 : 14000);
   return () => {
-    clearTimeout(safetyTimer);
+    if (safetyTimer) clearTimeout(safetyTimer);
     stopMascotSpeech();
   };
 }
