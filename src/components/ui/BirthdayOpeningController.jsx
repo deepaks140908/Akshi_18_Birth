@@ -100,42 +100,35 @@ export default function BirthdayOpeningController() {
     setShowVoiceSparkle(true);
     setCakeCelebrationStage('fireworks');
 
-    celebrationTimersRef.current.forEach(clearTimeout);
-    celebrationTimersRef.current = [
-      // Reveal grand 3D "HAPPY BIRTHDAY / AKSHI! ❤️" title during central firework
-      setTimeout(() => setCakeCelebrationStage('title'), 1450),
-      // Stage 1: Mascot enters & waves (0–2.5s of mascot_dance)
-      setTimeout(() => {
-        setCakeCelebrationStage('mascot_dance');
-        setMascotCaption('Hey! Look who is here to celebrate! ✨');
-      }, 4400),
-      // Stage 2: Mascot talks with synced mouth + cheerful local audio (2.5–9.5s)
-      setTimeout(() => {
-        setMascotCaption("Hey Akshi! Hehe! ❤️ Today is your special day! Come on, let's celebrate!");
-        playMascotSpeech('greeting', isAudioEnabled, {
-          onStart: () => setIsMascotTalking(true),
-          onEnd: () => setIsMascotTalking(false),
-        });
-      }, 6900),
-      // Stage 3: Playful 3D dance routine + music (9.5–25.5s)
-      setTimeout(() => {
-        stopMascotSpeech();
-        setIsMascotTalking(false);
-        setMascotCaption('Let’s dance for your birthday! 🎉');
-        startDanceInstrumental('birthday', isAudioEnabled);
-      }, 13900),
-      // Stage 4: Final greeting pose + goodbye wave + voice (25.5–30s)
-      setTimeout(() => {
+    const greetingLines = [
+      "Heyyy Akshi! ❤️ Hiiii! Finally, you're here! Hehe!",
+      "Do you know what today is? It's YOUR SPECIAL DAY!",
+      "Yayyyy! Happy Birthday, Akshi! 🥳 Today is all about you!",
+      "I hope your day is filled with lots of happiness, laughter and all the little things that make you smile.",
+      "And hey! Don't forget to keep that cute smile on your face, okay?",
+      "You deserve all the happiness in the world!",
+      "But wait... wait... wait! Do you think I'm going to stand here and talk all day?",
+      "Hehe! No way! Come on, Akshi! It's your birthday, so let's have some fun!",
+      "Are you ready? Let's danceeeee! YAYYYY! 💃🎉",
+    ];
+
+    const startDanceAndOutro = () => {
+      stopMascotSpeech();
+      setIsMascotTalking(false);
+      setMascotCaption("Let's danceeeee! YAYYYY! 💃🎉");
+      startDanceInstrumental('birthday', isAudioEnabled);
+
+      const finalTimer = setTimeout(() => {
         stopDanceInstrumental();
         setMascotCaption('Happy Birthday, Akshi! Keep smiling always! ❤️');
         playMascotSpeech('final', isAudioEnabled, {
           onStart: () => setIsMascotTalking(true),
           onEnd: () => setIsMascotTalking(false),
         });
-      }, 29900),
-      // Fade gracefully into Gift Box prompt
-      setTimeout(() => setCakeCelebrationStage('fading'), 33600),
-      setTimeout(() => {
+      }, 18000);
+
+      const fadeTimer = setTimeout(() => setCakeCelebrationStage('fading'), 22000);
+      const doneTimer = setTimeout(() => {
         stopMascotSpeech();
         stopDanceInstrumental();
         setIsMascotTalking(false);
@@ -143,7 +136,32 @@ export default function BirthdayOpeningController() {
         setCakeCelebrationStage('done');
         setCakeAnnouncementDone(true);
         setShowVoiceSparkle(false);
-      }, 34600),
+      }, 23000);
+
+      celebrationTimersRef.current.push(finalTimer, fadeTimer, doneTimer);
+    };
+
+    celebrationTimersRef.current.forEach(clearTimeout);
+    celebrationTimersRef.current = [
+      // Reveal grand 3D "HAPPY BIRTHDAY / AKSHI! ❤️" title during central firework
+      setTimeout(() => setCakeCelebrationStage('title'), 1450),
+      // Stage 1: Mascot enters & waves
+      setTimeout(() => {
+        setCakeCelebrationStage('mascot_dance');
+        setMascotCaption("Heyyy Akshi! ❤️");
+      }, 4400),
+      // Stage 2: Mascot speaks the full exact script with synced mouth & subtitles
+      setTimeout(() => {
+        greetingLines.forEach((line, idx) => {
+          celebrationTimersRef.current.push(
+            setTimeout(() => setMascotCaption(line), idx * 2700)
+          );
+        });
+        playMascotSpeech('greeting', isAudioEnabled, {
+          onStart: () => setIsMascotTalking(true),
+          onEnd: () => startDanceAndOutro(),
+        });
+      }, 6500),
     ];
   }, [isAudioEnabled, setCakeCelebrationStage, setIsMascotTalking]);
 

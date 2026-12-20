@@ -391,7 +391,7 @@ export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, o
     p.catch(() => finish());
   }
 
-  const safetyTimer = setTimeout(finish, 8500);
+  const safetyTimer = setTimeout(finish, kind === 'greeting' ? 38000 : 12000);
   return () => {
     clearTimeout(safetyTimer);
     stopMascotSpeech();

@@ -201,7 +201,7 @@ const RoyalMascot3D = memo(function RoyalMascot3D({
       }
     } else if (mode === 'birthday_dance') {
       // 30-second Talking + Dance 4-stage celebration sequence
-      if (t < 2.5) {
+      if (t < 2.2) {
         // Stage 1: Entry & cute surprised wave
         const p = Math.min(t / 1.8, 1);
         const ease = 1 - Math.pow(1 - p, 3);
@@ -211,8 +211,8 @@ const RoyalMascot3D = memo(function RoyalMascot3D({
         lArmZ = 0.4;
         browLift = 0.028;
         headRotZ = 0.08;
-      } else if (t < 9.5) {
-        // Stage 2: Talking to Akshi (expressive hand gestures, head tilts, nodding)
+      } else if (isTalking) {
+        // Talking to Akshi (expressive hand gestures, head tilts, nodding, mouth sync)
         posY = position[1] + Math.sin(t * 3.2) * 0.03;
         headRotY = Math.sin(t * 1.8) * 0.14;
         headRotZ = Math.sin(t * 2.2) * 0.08;
@@ -223,9 +223,9 @@ const RoyalMascot3D = memo(function RoyalMascot3D({
         rArmX = -0.5;
         browLift = 0.015 + Math.abs(Math.sin(t * 3.5)) * 0.015;
         browTilt = 0.12;
-      } else if (t < 25.5) {
-        // Stage 3: Proper 3D dance routine (4 distinct blended 4s phrases)
-        const dtDance = t - 9.5;
+      } else {
+        // Proper 3D dance routine (4 distinct blended 4s phrases)
+        const dtDance = t;
         const phrase = Math.floor(dtDance / 4) % 4;
         if (phrase === 0) {
           // Side-to-side groove + alternating arm sway
@@ -266,15 +266,6 @@ const RoyalMascot3D = memo(function RoyalMascot3D({
           rLegX = -Math.sin(dtDance * 6.5) * 0.2;
           browLift = 0.02;
         }
-      } else {
-        // Stage 4: Final greeting pose + goodbye wave
-        posY = position[1] + Math.sin(t * 2.8) * 0.035;
-        rArmZ = -2.25 + Math.sin(t * 9.5) * 0.3;
-        lArmZ = 0.45;
-        lArmX = -0.35;
-        headRotZ = -0.08;
-        browLift = 0.022;
-        showSparkles = true;
       }
     } else {
       const hop = tapBoostRef.current > 0 ? Math.sin(tapBoostRef.current * Math.PI) * 0.24 : 0;
