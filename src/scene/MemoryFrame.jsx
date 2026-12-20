@@ -42,6 +42,7 @@ const MemoryFrame = memo(function MemoryFrame({
   memory,
   index,
   isSelected,
+  isTargeted = false,
   isDimmed,
   isHeldByRabbit = false,
   shouldLoad,
@@ -165,7 +166,7 @@ const MemoryFrame = memo(function MemoryFrame({
     onSelect(index);
   };
 
-  const glowOpacity = isSelected ? 0.85 : hovered ? 0.72 : isDimmed ? 0.14 : 0.36;
+  const glowOpacity = isSelected || isTargeted ? 0.85 : hovered ? 0.72 : isDimmed ? 0.14 : 0.36;
 
   return (
     <group
@@ -205,7 +206,7 @@ const MemoryFrame = memo(function MemoryFrame({
       {/* Soft emerald glowing edges */}
       <lineSegments geometry={borderEdges}>
         <lineBasicMaterial
-          color={hovered || isSelected ? THEME.colors.champagneGold : THEME.colors.aqua}
+          color={hovered || isSelected || isTargeted ? THEME.colors.champagneGold : THEME.colors.aqua}
           transparent
           opacity={glowOpacity}
           toneMapped={false}

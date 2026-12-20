@@ -93,10 +93,10 @@ export default function MemoriesOverlay() {
 
       {/* Bottom Memory Selector Pills + Next Chapter CTA */}
       <footer ref={footerRef} className="memories-footer">
-        {rabbitState !== 'IDLE' && rabbitState !== 'FULLSCREEN_VIEW' && (
+        {rabbitState !== 'IDLE' && rabbitState !== 'VIEWER_OPEN' && (
           <p className="voice-fallback-note" role="status">
-            {rabbitState === 'RETURNING_PHOTO' ||
-            rabbitState === 'PLACING_PHOTO' ||
+            {rabbitState === 'RETURNING_CURRENT_PHOTO' ||
+            rabbitState === 'PLACING_CURRENT_PHOTO' ||
             rabbitState === 'RETURNING_TO_IDLE'
               ? '🐰 Returning your memory to the meadow...'
               : '🐰 A little rabbit is bringing your memory to you...'}

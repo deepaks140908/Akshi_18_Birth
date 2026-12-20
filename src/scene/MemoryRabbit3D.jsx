@@ -22,6 +22,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
   targetMemoryIndex = null,
   onStateChange,
   onPresentComplete,
+  onPlaceComplete,
   onReturnComplete,
 }) {
   const rootRef = useRef(null);
@@ -150,7 +151,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     };
   }, [carriedTexture]);
 
-  // Drive rabbit movement goals & reduced-motion shortcuts from explicit 9-state machine
+  // Drive rabbit movement goals & reduced-motion shortcuts from strict state machine
   useEffect(() => {
     stageTimeRef.current = 0;
     transitionedKeyRef.current = '';
@@ -165,7 +166,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     const mem = targetMemoryIndex !== null ? MEMORIES[targetMemoryIndex] : null;
     const presentPos = isMobile ? PRESENT_POS_MOBILE : PRESENT_POS_DESKTOP;
 
-    if (rabbitState === 'WALKING_TO_PHOTO') {
+    if (rabbitState === 'WALKING_TO_PHOTO' || rabbitState === 'WALKING_TO_NEXT_PHOTO') {
       if (!mem) {
         onReturnComplete?.();
         return;
@@ -180,16 +181,16 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       return;
     }
 
-    if (rabbitState === 'WALKING_TO_VIEWER') {
+    if (rabbitState === 'CARRYING_PHOTO') {
       startPosRef.current.copy(currentPosRef.current);
       goalPosRef.current.copy(presentPos);
       return;
     }
 
-    if (rabbitState === 'RETURNING_PHOTO') {
+    if (rabbitState === 'RETURNING_CURRENT_PHOTO') {
       if (prefersReducedMotion || !mem) {
         currentPosRef.current.copy(HOME_POS);
-        onReturnComplete?.();
+        onPlaceComplete?.();
         return;
       }
       startPosRef.current.copy(currentPosRef.current);
@@ -208,6 +209,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     prefersReducedMotion,
     isMobile,
     onPresentComplete,
+    onPlaceComplete,
     onReturnComplete,
   ]);
 
@@ -242,7 +244,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
 
     const mem = targetMemoryIndex !== null ? MEMORIES[targetMemoryIndex] : null;
 
-    if (rabbitState === 'WALKING_TO_PHOTO') {
+    if (rabbitState === 'WALKING_TO_PHOTO' || rabbitState === 'WALKING_TO_NEXT_PHOTO') {
       const dur = 1.25;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
@@ -276,9 +278,9 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       carriedScale = 0.56 + p * 0.2;
 
       if (p >= 1) {
-        triggerOnce(() => onStateChange?.('WALKING_TO_VIEWER'));
+        triggerOnce(() => onStateChange?.('CARRYING_PHOTO'));
       }
-    } else if (rabbitState === 'WALKING_TO_VIEWER') {
+    } else if (rabbitState === 'CARRYING_PHOTO') {
       const dur = 1.15;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
@@ -310,14 +312,14 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       if (st >= pauseDur) {
         triggerOnce(() => onPresentComplete?.(targetMemoryIndex));
       }
-    } else if (rabbitState === 'FULLSCREEN_VIEW') {
+    } else if (rabbitState === 'VIEWER_OPEN') {
       lArmX = -1.05;
       rArmX = -1.05;
       headRotY = Math.sin(t * 1.1) * 0.12 + 0.1;
       headRotX = -0.04;
       browLift = 0.012;
       showCarried = false;
-    } else if (rabbitState === 'RETURNING_PHOTO') {
+    } else if (rabbitState === 'RETURNING_CURRENT_PHOTO') {
       const dur = 1.05;
       const p = Math.min(st / dur, 1);
       currentPosRef.current.lerpVectors(startPosRef.current, goalPosRef.current, p);
@@ -334,9 +336,9 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       carriedScale = 1.0 - p * 0.24;
 
       if (p >= 1) {
-        triggerOnce(() => onStateChange?.('PLACING_PHOTO'));
+        triggerOnce(() => onStateChange?.('PLACING_CURRENT_PHOTO'));
       }
-    } else if (rabbitState === 'PLACING_PHOTO') {
+    } else if (rabbitState === 'PLACING_CURRENT_PHOTO') {
       const dur = 0.65;
       const p = Math.min(st / dur, 1);
       if (mem) {
@@ -351,7 +353,7 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
       showCarried = false;
 
       if (p >= 1) {
-        triggerOnce(() => onStateChange?.('RETURNING_TO_IDLE'));
+        triggerOnce(() => onPlaceComplete?.());
       }
     } else if (rabbitState === 'RETURNING_TO_IDLE') {
       const dur = 1.1;
@@ -394,8 +396,9 @@ const MemoryRabbit3D = memo(function MemoryRabbit3D({
     if (leftEarRef.current && rightEarRef.current) {
       const isWalking =
         rabbitState === 'WALKING_TO_PHOTO' ||
-        rabbitState === 'WALKING_TO_VIEWER' ||
-        rabbitState === 'RETURNING_PHOTO' ||
+        rabbitState === 'WALKING_TO_NEXT_PHOTO' ||
+        rabbitState === 'CARRYING_PHOTO' ||
+        rabbitState === 'RETURNING_CURRENT_PHOTO' ||
         rabbitState === 'RETURNING_TO_IDLE';
       const earBounce = isWalking ? Math.sin(t * 11) * 0.16 : Math.sin(t * 3.0) * 0.06;
       leftEarRef.current.rotation.z = 0.14 + earBounce;

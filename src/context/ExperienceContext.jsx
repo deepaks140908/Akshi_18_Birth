@@ -69,9 +69,27 @@ export function ExperienceProvider({ children }) {
   const [isReady, setIsReady] = useState(false);
   const [isAudioEnabled, setIsAudioEnabled] = useState(false);
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState(null);
-  const [rabbitState, setRabbitState] = useState('IDLE');
+  const [rabbitState, setRabbitStateRaw] = useState('IDLE');
   const [rabbitTargetIndex, setRabbitTargetIndex] = useState(null);
   const [queuedMemoryIndex, setQueuedMemoryIndex] = useState(null);
+  const rabbitStateRef = useRef('IDLE');
+  const queuedMemoryIndexRef = useRef(null);
+  const rabbitTargetIndexRef = useRef(null);
+
+  const setRabbitState = useCallback((nextState) => {
+    rabbitStateRef.current = nextState;
+    setRabbitStateRaw(nextState);
+  }, []);
+
+  const setRabbitTarget = useCallback((nextIdx) => {
+    rabbitTargetIndexRef.current = nextIdx;
+    setRabbitTargetIndex(nextIdx);
+  }, []);
+
+  const setQueuedMemory = useCallback((nextIdx) => {
+    queuedMemoryIndexRef.current = nextIdx;
+    setQueuedMemoryIndex(nextIdx);
+  }, []);
   const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
   const [isBookOpen, setIsBookOpen] = useState(false);
@@ -148,8 +166,8 @@ export function ExperienceProvider({ children }) {
   const resetOverlays = useCallback(() => {
     setSelectedMemoryIndex(null);
     setRabbitState('IDLE');
-    setRabbitTargetIndex(null);
-    setQueuedMemoryIndex(null);
+    setRabbitTarget(null);
+    setQueuedMemory(null);
     setSelectedMilestoneIndex(null);
     setSelectedQualityIndex(null);
     setIsBookOpen(false);
@@ -160,7 +178,7 @@ export function ExperienceProvider({ children }) {
     setIsNavigatorOpen(false);
     setActiveGiftPopup(null);
     setActiveSurpriseModal(null);
-  }, []);
+  }, [setRabbitState, setRabbitTarget, setQueuedMemory]);
 
   const goToPhase = useCallback(
     (phaseId) => {
@@ -227,56 +245,73 @@ export function ExperienceProvider({ children }) {
   const requestMemory = useCallback(
     (index) => {
       if (index < 0 || index >= MEMORIES.length) return;
-      // Do not allow interrupting an unfinished rabbit presentation
-      if (rabbitState !== 'IDLE') return;
-      setRabbitTargetIndex(index);
+      // Strict single-flight guard using ref to prevent rapid double-clicks
+      if (rabbitStateRef.current !== 'IDLE') return;
+      setSelectedMemoryIndex(null);
+      setQueuedMemory(null);
+      setRabbitTarget(index);
       setRabbitState('WALKING_TO_PHOTO');
     },
-    [rabbitState]
+    [setRabbitState, setRabbitTarget, setQueuedMemory]
   );
 
-  const openViewerFromRabbit = useCallback((index) => {
-    if (index >= 0 && index < MEMORIES.length) {
+  const openViewerFromRabbit = useCallback(
+    (index) => {
+      if (index < 0 || index >= MEMORIES.length) return;
+      if (rabbitTargetIndexRef.current !== index) return;
       setSelectedMemoryIndex(index);
-      setRabbitState('FULLSCREEN_VIEW');
-    }
-  }, []);
+      setRabbitState('VIEWER_OPEN');
+    },
+    [setRabbitState]
+  );
 
   const closeMemory = useCallback(() => {
+    if (rabbitStateRef.current !== 'VIEWER_OPEN' && selectedMemoryIndex === null) return;
     setSelectedMemoryIndex(null);
-    if (rabbitTargetIndex !== null) {
-      setRabbitState('RETURNING_PHOTO');
+    setQueuedMemory(null);
+    if (rabbitTargetIndexRef.current !== null) {
+      setRabbitState('RETURNING_CURRENT_PHOTO');
     } else {
       setRabbitState('IDLE');
     }
-  }, [rabbitTargetIndex]);
+  }, [selectedMemoryIndex, setRabbitState, setQueuedMemory]);
+
+  const advanceRabbitAfterPlace = useCallback(() => {
+    if (queuedMemoryIndexRef.current !== null) {
+      const nextIdx = queuedMemoryIndexRef.current;
+      setQueuedMemory(null);
+      setRabbitTarget(nextIdx);
+      setRabbitState('WALKING_TO_NEXT_PHOTO');
+      return;
+    }
+    setRabbitState('RETURNING_TO_IDLE');
+  }, [setRabbitState, setRabbitTarget, setQueuedMemory]);
 
   const finishRabbitReturnToIdle = useCallback(() => {
+    setRabbitTarget(null);
+    setQueuedMemory(null);
     setRabbitState('IDLE');
-    setRabbitTargetIndex(null);
-    if (queuedMemoryIndex !== null) {
-      const nextIdx = queuedMemoryIndex;
-      setQueuedMemoryIndex(null);
-      setRabbitTargetIndex(nextIdx);
-      setRabbitState('WALKING_TO_PHOTO');
-    }
-  }, [queuedMemoryIndex]);
+  }, [setRabbitState, setRabbitTarget, setQueuedMemory]);
 
   const nextMemory = useCallback(() => {
-    const base = selectedMemoryIndex ?? rabbitTargetIndex ?? 0;
+    // Only allow Next when the viewer is fully open; prevent rapid overlapping transitions
+    if (rabbitStateRef.current !== 'VIEWER_OPEN') return;
+    const base = rabbitTargetIndexRef.current ?? selectedMemoryIndex ?? 0;
     const target = (base + 1) % MEMORIES.length;
     setSelectedMemoryIndex(null);
-    setQueuedMemoryIndex(target);
-    setRabbitState('RETURNING_PHOTO');
-  }, [selectedMemoryIndex, rabbitTargetIndex]);
+    setQueuedMemory(target);
+    setRabbitState('RETURNING_CURRENT_PHOTO');
+  }, [selectedMemoryIndex, setRabbitState, setQueuedMemory]);
 
   const prevMemory = useCallback(() => {
-    const base = selectedMemoryIndex ?? rabbitTargetIndex ?? 0;
+    // Only allow Prev when the viewer is fully open; prevent rapid overlapping transitions
+    if (rabbitStateRef.current !== 'VIEWER_OPEN') return;
+    const base = rabbitTargetIndexRef.current ?? selectedMemoryIndex ?? 0;
     const target = (base - 1 + MEMORIES.length) % MEMORIES.length;
     setSelectedMemoryIndex(null);
-    setQueuedMemoryIndex(target);
-    setRabbitState('RETURNING_PHOTO');
-  }, [selectedMemoryIndex, rabbitTargetIndex]);
+    setQueuedMemory(target);
+    setRabbitState('RETURNING_CURRENT_PHOTO');
+  }, [selectedMemoryIndex, setRabbitState, setQueuedMemory]);
 
   const selectMilestone = useCallback((index) => {
     if (index >= 0 && index < JOURNEY_MILESTONES.length) setSelectedMilestoneIndex(index);
@@ -593,6 +628,7 @@ export function ExperienceProvider({ children }) {
       rabbitTargetIndex,
       requestMemory,
       openViewerFromRabbit,
+      advanceRabbitAfterPlace,
       finishRabbitReturnToIdle,
       selectedMilestoneIndex,
       selectMilestone,
@@ -712,9 +748,11 @@ export function ExperienceProvider({ children }) {
       nextMemory,
       prevMemory,
       rabbitState,
+      setRabbitState,
       rabbitTargetIndex,
       requestMemory,
       openViewerFromRabbit,
+      advanceRabbitAfterPlace,
       finishRabbitReturnToIdle,
       selectedMilestoneIndex,
       selectMilestone,

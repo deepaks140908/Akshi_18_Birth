@@ -8,16 +8,16 @@ import GalaDecor from './shared/GalaDecor';
 
 const HELD_STATES = new Set([
   'PICKING_UP_PHOTO',
-  'WALKING_TO_VIEWER',
+  'CARRYING_PHOTO',
   'PRESENTING_PHOTO',
-  'FULLSCREEN_VIEW',
-  'RETURNING_PHOTO',
+  'VIEWER_OPEN',
+  'RETURNING_CURRENT_PHOTO',
 ]);
 
 /**
  * Phase 2 3D Scene: "OUR LITTLE MEMORIES"
  * Combines the meadow memory garden, glass MemoryFrames, and the cute
- * 3D Memory Rabbit driven by the explicit 9-state presentation machine.
+ * 3D Memory Rabbit driven by the strict single-source-of-truth state machine.
  */
 export default function MemoryUniverse() {
   const {
@@ -28,18 +28,18 @@ export default function MemoryUniverse() {
     rabbitTargetIndex,
     requestMemory,
     openViewerFromRabbit,
+    advanceRabbitAfterPlace,
     finishRabbitReturnToIdle,
   } = useExperience();
 
   const isActive = currentPhase === PHASES.MEMORIES;
-  const hasSelection = isActive && selectedMemoryIndex !== null;
-  const isRabbitFetching =
-    isActive && rabbitState !== 'IDLE' && rabbitState !== 'FULLSCREEN_VIEW';
+  const isViewerOpen = isActive && rabbitState === 'VIEWER_OPEN' && selectedMemoryIndex !== null;
+  const isRabbitBusy = isActive && rabbitState !== 'IDLE' && rabbitState !== 'VIEWER_OPEN';
 
   return (
     <group>
       <GalaDecor position={[0, 0, -12.0]} scale={1.15} variant="gallery" />
-      <MemoryGarden dimmed={hasSelection} />
+      <MemoryGarden dimmed={isViewerOpen} />
 
       <MemoryRabbit3D
         isActive={isActive}
@@ -47,25 +47,27 @@ export default function MemoryUniverse() {
         targetMemoryIndex={rabbitTargetIndex}
         onStateChange={setRabbitState}
         onPresentComplete={openViewerFromRabbit}
+        onPlaceComplete={advanceRabbitAfterPlace}
         onReturnComplete={finishRabbitReturnToIdle}
       />
 
       {MEMORIES.map((memory, index) => {
         const isHeldByRabbit =
           isActive && rabbitTargetIndex === index && HELD_STATES.has(rabbitState);
+        const isTargeted =
+          isActive && rabbitTargetIndex === index && rabbitState !== 'IDLE';
 
         return (
           <MemoryFrame
             key={memory.id}
             memory={memory}
             index={index}
-            isSelected={
-              isActive &&
-              (selectedMemoryIndex === index || rabbitTargetIndex === index)
-            }
+            // NEVER fly the frame forward to the camera before the rabbit fetches and presents it
+            isSelected={false}
+            isTargeted={isTargeted}
             isDimmed={
-              (hasSelection && selectedMemoryIndex !== index) ||
-              (isRabbitFetching && rabbitTargetIndex !== index)
+              (isViewerOpen && selectedMemoryIndex !== index) ||
+              (isRabbitBusy && rabbitTargetIndex !== index)
             }
             isHeldByRabbit={isHeldByRabbit}
             shouldLoad={isActive}

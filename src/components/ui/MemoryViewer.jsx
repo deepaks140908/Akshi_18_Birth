@@ -11,13 +11,23 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * keyboard navigation, and touch swipe gestures on mobile.
  */
 const MemoryViewer = memo(function MemoryViewer() {
-  const { selectedMemoryIndex, closeMemory, nextMemory, prevMemory } = useExperience();
+  const {
+    selectedMemoryIndex,
+    rabbitState,
+    webglContextLost,
+    closeMemory,
+    nextMemory,
+    prevMemory,
+  } = useExperience();
   const prefersReducedMotion = useReducedMotion();
   const cardRef = useRef(null);
   const touchStartX = useRef(null);
   const [failedSrc, setFailedSrc] = useState(null);
 
-  const isOpen = selectedMemoryIndex !== null;
+  // Strictly gate the viewer on the rabbit having finished presenting (unless WebGL fallback is active)
+  const isOpen =
+    selectedMemoryIndex !== null && (webglContextLost || rabbitState === 'VIEWER_OPEN');
+  const canNavigate = webglContextLost || rabbitState === 'VIEWER_OPEN';
   const memory = isOpen ? MEMORIES[selectedMemoryIndex] : null;
   const hasValidImage = Boolean(memory?.src) && failedSrc !== memory?.src;
 
@@ -135,6 +145,7 @@ const MemoryViewer = memo(function MemoryViewer() {
           <button
             type="button"
             className="viewer-nav-btn"
+            disabled={!canNavigate}
             onClick={prevMemory}
             aria-label="Previous memory"
           >
@@ -145,6 +156,7 @@ const MemoryViewer = memo(function MemoryViewer() {
           <button
             type="button"
             className="viewer-nav-btn"
+            disabled={!canNavigate}
             onClick={nextMemory}
             aria-label="Next memory"
           >
