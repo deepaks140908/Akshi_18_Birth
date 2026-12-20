@@ -6,8 +6,10 @@ import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useBlowDetection } from '../../hooks/useBlowDetection';
 import { playCakeCut, playCandleExtinguish, playDoorUnlock } from '../../utils/soundEffects';
 import {
+  playMascotSpeech,
   startDanceInstrumental,
   stopDanceInstrumental,
+  stopMascotSpeech,
   unlockBirthdayVoice,
 } from '../../utils/audioEngine';
 import BirthdayVoiceAnnouncement from '../audio/BirthdayVoiceAnnouncement';
@@ -27,6 +29,7 @@ export default function BirthdayOpeningController() {
     openRoyalDoors,
     completeMascotWelcomeDance,
     startCelebration,
+    setIsMascotTalking,
     extinguishAllCandles,
     proceedToCakeCut,
     triggerCakeCut,
@@ -39,6 +42,7 @@ export default function BirthdayOpeningController() {
   const prevAllOutRef = useRef(false);
   const [showVoiceSparkle, setShowVoiceSparkle] = useState(false);
   const [showWelcomeMascotText, setShowWelcomeMascotText] = useState(false);
+  const [mascotCaption, setMascotCaption] = useState(null);
   const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
   const celebrationTimersRef = useRef([]);
 
@@ -70,20 +74,25 @@ export default function BirthdayOpeningController() {
     if (!cakeCutDone) {
       celebrationTimersRef.current.forEach(clearTimeout);
       celebrationTimersRef.current = [];
+      stopMascotSpeech();
+      setIsMascotTalking(false);
       const t = setTimeout(() => {
         setShowVoiceSparkle(false);
         setCakeAnnouncementDone(false);
+        setMascotCaption(null);
         setCakeCelebrationStage('idle');
       }, 0);
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [cakeCutDone, setCakeCelebrationStage]);
+  }, [cakeCutDone, setCakeCelebrationStage, setIsMascotTalking]);
 
   useEffect(() => {
     return () => {
       celebrationTimersRef.current.forEach(clearTimeout);
       celebrationTimersRef.current = [];
+      stopMascotSpeech();
+      stopDanceInstrumental();
     };
   }, []);
 
@@ -95,21 +104,48 @@ export default function BirthdayOpeningController() {
     celebrationTimersRef.current = [
       // Reveal grand 3D "HAPPY BIRTHDAY / AKSHI! ❤️" title during central firework
       setTimeout(() => setCakeCelebrationStage('title'), 1450),
-      // Start 30-second Mascot Birthday Dance while cake & title remain visible
+      // Stage 1: Mascot enters & waves (0–2.5s of mascot_dance)
       setTimeout(() => {
         setCakeCelebrationStage('mascot_dance');
-        startDanceInstrumental('birthday', isAudioEnabled);
+        setMascotCaption('Hey! Look who is here to celebrate! ✨');
       }, 4400),
-      // Fade fireworks and title gracefully after 30s dance before gift box transition
-      setTimeout(() => setCakeCelebrationStage('fading'), 33400),
+      // Stage 2: Mascot talks with synced mouth + cheerful local audio (2.5–9.5s)
+      setTimeout(() => {
+        setMascotCaption("Hey Akshi! Hehe! ❤️ Today is your special day! Come on, let's celebrate!");
+        playMascotSpeech('greeting', isAudioEnabled, {
+          onStart: () => setIsMascotTalking(true),
+          onEnd: () => setIsMascotTalking(false),
+        });
+      }, 6900),
+      // Stage 3: Playful 3D dance routine + music (9.5–25.5s)
+      setTimeout(() => {
+        stopMascotSpeech();
+        setIsMascotTalking(false);
+        setMascotCaption('Let’s dance for your birthday! 🎉');
+        startDanceInstrumental('birthday', isAudioEnabled);
+      }, 13900),
+      // Stage 4: Final greeting pose + goodbye wave + voice (25.5–30s)
       setTimeout(() => {
         stopDanceInstrumental();
+        setMascotCaption('Happy Birthday, Akshi! Keep smiling always! ❤️');
+        playMascotSpeech('final', isAudioEnabled, {
+          onStart: () => setIsMascotTalking(true),
+          onEnd: () => setIsMascotTalking(false),
+        });
+      }, 29900),
+      // Fade gracefully into Gift Box prompt
+      setTimeout(() => setCakeCelebrationStage('fading'), 33600),
+      setTimeout(() => {
+        stopMascotSpeech();
+        stopDanceInstrumental();
+        setIsMascotTalking(false);
+        setMascotCaption(null);
         setCakeCelebrationStage('done');
         setCakeAnnouncementDone(true);
         setShowVoiceSparkle(false);
-      }, 34400),
+      }, 34600),
     ];
-  }, [isAudioEnabled, setCakeCelebrationStage]);
+  }, [isAudioEnabled, setCakeCelebrationStage, setIsMascotTalking]);
 
   const handleAnnouncementEnd = useCallback(() => {
     // Keep title & fireworks visible for their full cinematic arc
@@ -221,6 +257,9 @@ export default function BirthdayOpeningController() {
                   celebrationTimersRef.current.forEach(clearTimeout);
                   celebrationTimersRef.current = [];
                   stopDanceInstrumental();
+                  stopMascotSpeech();
+                  setIsMascotTalking(false);
+                  setMascotCaption(null);
                   setCakeCelebrationStage('done');
                   setCakeAnnouncementDone(true);
                   setShowVoiceSparkle(false);
@@ -413,8 +452,19 @@ export default function BirthdayOpeningController() {
                 onAnnouncementStart={handleAnnouncementStart}
                 onAnnouncementEnd={handleAnnouncementEnd}
               />
+              {mascotCaption &&
+                (cakeCelebrationStage === 'mascot_dance' ||
+                  cakeCelebrationStage === 'fading') && (
+                  <div
+                    className={`mascot-speech-bubble ${
+                      cakeCelebrationStage === 'fading' ? 'is-fading' : ''
+                    }`}
+                    role="status"
+                  >
+                    {mascotCaption}
+                  </div>
+                )}
               {(cakeCelebrationStage === 'title' ||
-                cakeCelebrationStage === 'mascot_dance' ||
                 cakeCelebrationStage === 'fading') && (
                 <p
                   className={`cake-celebration-subtitle ${

@@ -65,10 +65,10 @@ export default function MidnightSky() {
 
   const uniforms = useMemo(
     () => ({
-      uTopColor: { value: new THREE.Color('#120E16') },
-      uMidColor: { value: new THREE.Color('#1E1520') },
-      uHorizonColor: { value: new THREE.Color('#301B27') },
-      uGlowColor: { value: new THREE.Color(THEME.colors.champagneGold) },
+      uTopColor: { value: new THREE.Color(THEME.colors.midnightNavy) },
+      uMidColor: { value: new THREE.Color(THEME.colors.deepOcean) },
+      uHorizonColor: { value: new THREE.Color('#225A62') },
+      uGlowColor: { value: new THREE.Color(THEME.colors.warmGold) },
       uTime: { value: 0 },
     }),
     []

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { OPENING_STAGES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
+import { useViewport } from '../../hooks/useViewport';
 import { playCakeCut, playGiftPortal, playRibbonAndSeal } from '../../utils/soundEffects';
 import { unlockBirthdayVoice } from '../../utils/audioEngine';
 import BirthdayCake3D from './BirthdayCake3D';
@@ -29,7 +30,9 @@ export default function BirthdayOpeningScene() {
     completeOpeningToMainWorld,
     isAudioEnabled,
     perfSettings,
+    isMascotTalking,
   } = useExperience();
+  const { isMobile, isSmallPhone, isLandscape } = useViewport();
 
   const [giftOpening, setGiftOpening] = useState(false);
 
@@ -59,12 +62,31 @@ export default function BirthdayOpeningScene() {
     <group>
       <GalaDecor position={[0, 0, 0]} />
 
-      {/* Reusable 3D Mascot for 15s Welcome Dance & 30s Birthday Dance */}
+      {/* Reusable 3D Mascot for 15s Welcome Dance & 30s Talking Birthday Dance */}
       <RoyalMascot3D
         visible={isWelcomeDance || isBirthdayDance}
         mode={isBirthdayDance ? 'birthday_dance' : 'welcome_dance'}
-        position={isBirthdayDance ? [1.22, -0.42, 0.72] : [0, -0.35, 1.45]}
-        scale={isBirthdayDance ? 0.72 : 0.92}
+        position={
+          isBirthdayDance
+            ? isMobile
+              ? [0, -0.45, 1.85]
+              : [1.18, -0.45, 0.85]
+            : [0, -0.35, 1.45]
+        }
+        scale={
+          isBirthdayDance
+            ? isSmallPhone
+              ? 0.72
+              : isMobile
+                ? isLandscape
+                  ? 0.68
+                  : 0.78
+                : 0.76
+            : isSmallPhone
+              ? 0.76
+              : 0.92
+        }
+        isTalking={isBirthdayDance && isMascotTalking}
       />
 
       {/* Royal Golden Double Door Intro (only before cake opening) */}

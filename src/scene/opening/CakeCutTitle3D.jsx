@@ -160,7 +160,7 @@ const CakeCutTitle3D = memo(function CakeCutTitle3D({ visible, fading }) {
         </Center>
 
         <group position={[1.28, 0.02, 0.02]}>
-          <SculptedHeart3D scale={0.42} color={THEME.colors.rubyBurgundy} />
+          <SculptedHeart3D scale={0.42} color={THEME.colors.tangerine} />
         </group>
       </group>
 

@@ -77,6 +77,23 @@ export default function CameraRig() {
       if (
         openingStage === OPENING_STAGES.CAKE_CUT &&
         cakeCutDone &&
+        cakeCelebrationStage === 'mascot_dance'
+      ) {
+        return {
+          position: isSmallPhone
+            ? [0, 1.15, 6.25]
+            : isMobile
+              ? isLandscape
+                ? [0, 1.12, 5.2]
+                : [0, 1.12, 5.65]
+              : [0.35, 1.32, 5.3],
+          target: isMobile ? [0, 0.48, 1.85] : [0.42, 0.46, 0.45],
+          isFocused: true,
+        };
+      }
+      if (
+        openingStage === OPENING_STAGES.CAKE_CUT &&
+        cakeCutDone &&
         cakeCelebrationStage !== 'done'
       ) {
         return {

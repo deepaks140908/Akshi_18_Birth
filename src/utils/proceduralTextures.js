@@ -36,7 +36,7 @@ export function getWoodTexture() {
   });
 }
 
-export function getFabricTexture(baseHex = '#542B39') {
+export function getFabricTexture(baseHex = '#277C7B') {
   return createCanvasTexture(`fabric-${baseHex}`, (ctx, w, h) => {
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, w, h);
@@ -52,13 +52,14 @@ export function getFabricTexture(baseHex = '#542B39') {
 }
 
 export function getLeatherTexture() {
-  return createCanvasTexture('leather-royal', (ctx, w, h) => {
-    ctx.fillStyle = '#15141A';
+  return createCanvasTexture('leather-wonderland', (ctx, w, h) => {
+    ctx.fillStyle = '#142238';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) {
       const x = (i * 73) % w;
       const y = (i * 137) % h;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(214, 183, 121, 0.06)' : 'rgba(84, 43, 57, 0.14)';
+      ctx.fillStyle =
+        i % 2 === 0 ? 'rgba(233, 189, 98, 0.08)' : 'rgba(39, 124, 123, 0.16)';
       ctx.beginPath();
       ctx.arc(x, y, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -67,16 +68,16 @@ export function getLeatherTexture() {
 }
 
 export function getBlackMarbleTexture() {
-  const tex = createCanvasTexture('royal-black-marble-bright', (ctx, w, h) => {
-    ctx.fillStyle = '#141117';
+  const tex = createCanvasTexture('wonderland-navy-marble', (ctx, w, h) => {
+    ctx.fillStyle = '#142238';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 24; i++) {
       ctx.strokeStyle =
         i % 3 === 0
-          ? 'rgba(244, 223, 169, 0.36)'
+          ? 'rgba(233, 189, 98, 0.34)'
           : i % 3 === 1
-            ? 'rgba(231, 204, 145, 0.24)'
-            : 'rgba(196, 154, 82, 0.2)';
+            ? 'rgba(39, 124, 123, 0.3)'
+            : 'rgba(137, 153, 199, 0.22)';
       ctx.lineWidth = 0.85 + (i % 3) * 0.65;
       ctx.beginPath();
       const startY = (i * 41) % h;
@@ -97,18 +98,18 @@ export function getBlackMarbleTexture() {
 }
 
 export function getVelvetWallTexture() {
-  return createCanvasTexture('royal-velvet-plum', (ctx, w, h) => {
-    ctx.fillStyle = '#21151D';
+  return createCanvasTexture('wonderland-ocean-drape', (ctx, w, h) => {
+    ctx.fillStyle = '#1B344B';
     ctx.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 16) {
       const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
-      grad.addColorStop(0, 'rgba(20, 17, 23, 0.45)');
-      grad.addColorStop(0.5, 'rgba(114, 45, 66, 0.26)');
-      grad.addColorStop(1, 'rgba(20, 17, 23, 0.45)');
+      grad.addColorStop(0, 'rgba(20, 34, 56, 0.48)');
+      grad.addColorStop(0.5, 'rgba(39, 124, 123, 0.28)');
+      grad.addColorStop(1, 'rgba(20, 34, 56, 0.48)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, 0, 16, h);
     }
-    ctx.fillStyle = 'rgba(231, 204, 145, 0.06)';
+    ctx.fillStyle = 'rgba(233, 189, 98, 0.06)';
     for (let y = 0; y < h; y += 4) {
       ctx.fillRect(0, y, w, 1);
     }
@@ -116,13 +117,14 @@ export function getVelvetWallTexture() {
 }
 
 export function getPaperTexture() {
-  return createCanvasTexture('pearl-ivory-paper', (ctx, w, h) => {
-    ctx.fillStyle = '#FFF3E2';
+  return createCanvasTexture('soft-ivory-paper', (ctx, w, h) => {
+    ctx.fillStyle = '#FFF1D9';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 320; i++) {
       const x = (i * 59) % w;
       const y = (i * 97) % h;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(196, 154, 82, 0.06)' : 'rgba(114, 45, 66, 0.035)';
+      ctx.fillStyle =
+        i % 2 === 0 ? 'rgba(233, 189, 98, 0.08)' : 'rgba(39, 124, 123, 0.045)';
       ctx.fillRect(x, y, 3, 1);
     }
   });

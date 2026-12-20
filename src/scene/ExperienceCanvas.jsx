@@ -133,26 +133,26 @@ export default function ExperienceCanvas() {
           <FrameRateController targetFps={perfSettings.targetFps} paused={isMainCanvasPaused} />
         )}
 
-        {/* Balanced Warm Royal Golden Gala Lighting */}
+        {/* Playful Cinematic Wonderland Lighting (Navy, Teal, Warm Gold & Lavender Blue) */}
         <ambientLight
-          intensity={isDimmed ? 0.36 : THEME.lighting.ambientIntensity}
-          color={THEME.colors.pearlIvory}
+          intensity={isDimmed ? 0.38 : THEME.lighting.ambientIntensity}
+          color={THEME.colors.softIvory}
         />
         <directionalLight
           position={[4, 7, 5]}
-          intensity={isDimmed ? 0.52 : 0.95}
-          color={THEME.colors.liquidGold}
+          intensity={isDimmed ? 0.55 : 0.98}
+          color={THEME.colors.warmGold}
         />
         <pointLight
           position={[2.8, 2.5, 3.0]}
-          intensity={isDimmed ? 0.95 : THEME.lighting.goldAccentIntensity}
+          intensity={isDimmed ? 0.9 : THEME.lighting.goldAccentIntensity}
           color={THEME.lighting.goldAccentColor}
           distance={16}
           decay={2}
         />
         <pointLight
           position={[-2.8, 1.6, 2.4]}
-          intensity={isDimmed ? 0.72 : THEME.lighting.emeraldFillIntensity}
+          intensity={isDimmed ? 0.78 : THEME.lighting.emeraldFillIntensity}
           color={THEME.lighting.emeraldFillColor}
           distance={14}
           decay={2}
@@ -186,8 +186,8 @@ export default function ExperienceCanvas() {
             />
             <Lightformer
               form="rect"
-              intensity={1.1}
-              color={THEME.colors.rubyBurgundy}
+              intensity={1.25}
+              color={THEME.colors.magicalTeal}
               scale={[12, 4, 1]}
               position={[0, -3, 4]}
             />

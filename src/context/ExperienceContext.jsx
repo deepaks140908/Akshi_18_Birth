@@ -99,6 +99,7 @@ export function ExperienceProvider({ children }) {
   const [activeAdventureModal, setActiveAdventureModal] = useState(null);
   const [isKeepsakeBoxOpen, setIsKeepsakeBoxOpen] = useState(false);
   const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
+  const [isMascotTalking, setIsMascotTalking] = useState(false);
   const [transitionState, setTransitionState] = useState({
     active: false,
     targetPhase: null,
@@ -623,6 +624,8 @@ export function ExperienceProvider({ children }) {
       isGrandFinaleOpen,
       launchGrandFinale,
       closeGrandFinale,
+      isMascotTalking,
+      setIsMascotTalking,
       transitionState,
     }),
     [
@@ -733,6 +736,7 @@ export function ExperienceProvider({ children }) {
       isGrandFinaleOpen,
       launchGrandFinale,
       closeGrandFinale,
+      isMascotTalking,
       transitionState,
     ]
   );

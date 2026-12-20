@@ -196,7 +196,7 @@ export default function FinaleUniverse() {
   return (
     <group>
       <GalaDecor position={[0, 0, -116.5]} scale={1.15} variant="writing" />
-      {/* Reflective Black Marble Floor */}
+      {/* Reflective Navy Marble Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -116.5]} receiveShadow={perfSettings.shadows}>
         <circleGeometry args={[5.4, 48]} />
         {perfSettings.enableReflector ? (
@@ -205,13 +205,13 @@ export default function FinaleUniverse() {
             resolution={perfSettings.reflectorResolution}
             mixBlur={0.8}
             mixStrength={1.65}
-            roughness={0.22}
-            color={THEME.colors.velvetBlack}
-            metalness={0.6}
-            mirror={0.62}
+            roughness={0.24}
+            color={THEME.colors.midnightNavy}
+            metalness={0.56}
+            mirror={0.58}
           />
         ) : (
-          <meshStandardMaterial color="#1B1620" metalness={0.65} roughness={0.22} envMapIntensity={1.5} />
+          <meshStandardMaterial color={THEME.colors.deepOcean} metalness={0.58} roughness={0.24} envMapIntensity={1.45} />
         )}
       </mesh>
 
@@ -226,7 +226,7 @@ export default function FinaleUniverse() {
           key={idx}
           position={pos}
           scale={0.9}
-          petalColor={idx % 2 === 0 ? THEME.colors.rubyBurgundy : THEME.colors.roseGold}
+          petalColor={idx % 2 === 0 ? THEME.colors.tangerine : THEME.colors.lavenderBlue}
         />
       ))}
 

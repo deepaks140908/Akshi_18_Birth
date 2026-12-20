@@ -46,7 +46,7 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
   const coverMaterialProps = useMemo(
     () => ({
       map: leatherTex,
-      color: '#1C1520',
+      color: '#1B344B',
       roughness: 0.36,
       metalness: 0.16,
       clearcoat: 0.48,

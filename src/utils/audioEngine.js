@@ -326,3 +326,74 @@ export function startDanceInstrumental(kind = 'welcome', enabled = true) {
 
   return stopDanceInstrumental;
 }
+
+const MASCOT_AUDIO_SRCS = {
+  greeting: '/audio/mascot-greeting.mp3',
+  final: '/audio/mascot-final.mp3',
+};
+
+let mascotAudioEl = null;
+
+export function stopMascotSpeech() {
+  if (mascotAudioEl) {
+    mascotAudioEl.onended = null;
+    mascotAudioEl.onerror = null;
+    mascotAudioEl.pause();
+    mascotAudioEl.currentTime = 0;
+  }
+  duckBackgroundMusic(false);
+}
+
+/**
+ * Plays pre-generated cheerful mascot speech audio locally.
+ * Drives onStart/onEnd callbacks for synchronized mouth animation & subtitles.
+ */
+export function playMascotSpeech(kind = 'greeting', enabled = true, { onStart, onEnd } = {}) {
+  stopMascotSpeech();
+  const src = MASCOT_AUDIO_SRCS[kind];
+  if (!src) {
+    onEnd?.();
+    return () => {};
+  }
+
+  if (!enabled) {
+    // Respect mute state: show talking gesture & caption briefly without forcing audio
+    onStart?.();
+    const t = setTimeout(() => onEnd?.(), kind === 'greeting' ? 4200 : 2800);
+    return () => clearTimeout(t);
+  }
+
+  if (!mascotAudioEl) {
+    mascotAudioEl = new Audio();
+    mascotAudioEl.preload = 'auto';
+  }
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    mascotAudioEl.onended = null;
+    mascotAudioEl.onerror = null;
+    duckBackgroundMusic(false);
+    onEnd?.();
+  };
+
+  mascotAudioEl.src = src;
+  mascotAudioEl.volume = 0.96;
+  mascotAudioEl.onended = finish;
+  mascotAudioEl.onerror = finish;
+
+  duckBackgroundMusic(true);
+  onStart?.();
+
+  const p = mascotAudioEl.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => finish());
+  }
+
+  const safetyTimer = setTimeout(finish, 8500);
+  return () => {
+    clearTimeout(safetyTimer);
+    stopMascotSpeech();
+  };
+}
