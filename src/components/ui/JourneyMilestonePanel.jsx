@@ -107,7 +107,7 @@ const JourneyMilestonePanel = memo(function JourneyMilestonePanel() {
             type="button"
             className="viewer-nav-btn"
             onClick={prevMilestone}
-            disabled={isTrainTravelling || selectedMilestoneIndex <= 0}
+            disabled={isTrainTravelling || selectedMilestoneIndex < 0}
             aria-label="Previous station"
           >
             <ChevronLeft size={16} strokeWidth={1.6} />

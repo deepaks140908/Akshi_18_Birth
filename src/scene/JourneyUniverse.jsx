@@ -4,8 +4,8 @@ import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PHASES } from '../config/phases';
 import {
-  JOURNEY_MILESTONES,
   getJourneyRailwayCurve,
+  getStartingStationU,
   getStationCurveUs,
   journeyTrainState,
 } from '../data/journey';
@@ -123,11 +123,12 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
 
   const curve = useMemo(() => getJourneyRailwayCurve(), []);
   const curveLength = useMemo(() => curve.getLength(), [curve]);
+  const startStationU = useMemo(() => getStartingStationU(), []);
   const stationUs = useMemo(() => getStationCurveUs(), []);
 
-  const tRef = useRef(stationUs[0]);
-  const startTRef = useRef(stationUs[0]);
-  const goalTRef = useRef(stationUs[0]);
+  const tRef = useRef(startStationU);
+  const startTRef = useRef(startStationU);
+  const goalTRef = useRef(startStationU);
   const travelProgressRef = useRef(1);
   const wheelAngleRef = useRef(0);
   const wasTravellingRef = useRef(false);
@@ -140,11 +141,12 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
   const rotMat = useMemo(() => new THREE.Matrix4(), []);
   const coachPosVec = useMemo(() => new THREE.Vector3(), []);
 
-  // Sync train start/goal when a new station is requested
+  // Sync train start/goal when a new station (-1..6) is requested
   useEffect(() => {
     if (isTrainTravelling && !wasTravellingRef.current) {
       startTRef.current = tRef.current;
-      goalTRef.current = stationUs[journeyTargetIndex] ?? stationUs[0];
+      goalTRef.current =
+        journeyTargetIndex < 0 ? startStationU : (stationUs[journeyTargetIndex] ?? startStationU);
       travelProgressRef.current = 0;
       wasTravellingRef.current = true;
       journeyTrainState.isTravelling = true;
@@ -152,17 +154,17 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
       wasTravellingRef.current = false;
       journeyTrainState.isTravelling = false;
     }
-  }, [isTrainTravelling, journeyTargetIndex, stationUs]);
+  }, [isTrainTravelling, journeyTargetIndex, startStationU, stationUs]);
 
-  // Reset cleanly to Station 1 when entering Phase 3
+  // Reset cleanly to Starting Station (-1) when entering Phase 3
   useEffect(() => {
     if (!isActive) return;
-    if (!isTrainTravelling && journeyStationIndex === 0 && travelProgressRef.current >= 1) {
-      tRef.current = stationUs[0];
-      startTRef.current = stationUs[0];
-      goalTRef.current = stationUs[0];
+    if (!isTrainTravelling && journeyStationIndex === -1 && travelProgressRef.current >= 1) {
+      tRef.current = startStationU;
+      startTRef.current = startStationU;
+      goalTRef.current = startStationU;
     }
-  }, [isActive, isTrainTravelling, journeyStationIndex, stationUs]);
+  }, [isActive, isTrainTravelling, journeyStationIndex, startStationU]);
 
   useFrame(({ clock }, delta) => {
     if (!isActive || !locoRef.current) return;
@@ -652,6 +654,200 @@ export default function JourneyUniverse() {
         <sphereGeometry args={[0.055, 7, 7]} />
         <meshStandardMaterial roughness={0.65} />
       </instancedMesh>
+
+      {/* STARTING STATION: OUR FRIENDSHIP JOURNEY */}
+      <group
+        position={[-5.95, -0.6, -19.2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(-1);
+        }}
+      >
+        {/* Wooden Railway Platform */}
+        <RoundedBox args={[1.4, 0.12, 2.35]} radius={0.025} position={[0, 0.06, 0]}>
+          <meshStandardMaterial color="#A6744C" roughness={0.74} />
+        </RoundedBox>
+        {/* Platform Edge Safety Trim */}
+        <mesh position={[0.68, 0.122, 0]}>
+          <boxGeometry args={[0.04, 0.01, 2.3]} />
+          <meshStandardMaterial color="#E7CC91" roughness={0.5} />
+        </mesh>
+
+        {/* Station Shelter Structure & Pitched Roof */}
+        <group position={[-0.18, 0.12, -0.1]}>
+          {/* Back Timber Wall */}
+          <RoundedBox args={[0.08, 0.72, 1.35]} radius={0.015} position={[-0.36, 0.36, 0]}>
+            <meshStandardMaterial color="#7C5234" roughness={0.78} />
+          </RoundedBox>
+          {/* 4 Corner Posts */}
+          {[
+            [-0.34, 0.38, -0.62],
+            [-0.34, 0.38, 0.62],
+            [0.34, 0.38, -0.62],
+            [0.34, 0.38, 0.62],
+          ].map((pos, idx) => (
+            <mesh key={idx} position={pos}>
+              <cylinderGeometry args={[0.032, 0.035, 0.76, 8]} />
+              <meshStandardMaterial color="#5E3924" roughness={0.76} />
+            </mesh>
+          ))}
+          {/* Sloped Roof Slabs (peak at y = 1.04) */}
+          <RoundedBox
+            args={[0.56, 0.055, 1.56]}
+            radius={0.015}
+            position={[-0.22, 0.88, 0]}
+            rotation={[0, 0, 0.42]}
+          >
+            <meshStandardMaterial color="#8F4E32" roughness={0.7} />
+          </RoundedBox>
+          <RoundedBox
+            args={[0.56, 0.055, 1.56]}
+            radius={0.015}
+            position={[0.22, 0.88, 0]}
+            rotation={[0, 0, -0.42]}
+          >
+            <meshStandardMaterial color="#8F4E32" roughness={0.7} />
+          </RoundedBox>
+          {/* Roof Ridge Beam */}
+          <mesh position={[0, 1.0, 0]}>
+            <boxGeometry args={[0.09, 0.06, 1.58]} />
+            <meshStandardMaterial color="#5E3924" roughness={0.75} />
+          </mesh>
+
+          {/* Elevated Station Nameboard Mounted Securely ABOVE THE ROOF */}
+          <group position={[0.06, 1.44, 0.35]} rotation={[0, 0.34, 0]}>
+            {/* Two Iron Mounting Brackets Connecting Nameboard to Roof */}
+            {[-0.68, 0.68].map((bx) => (
+              <mesh key={bx} position={[bx, -0.27, -0.02]}>
+                <boxGeometry args={[0.045, 0.28, 0.045]} />
+                <meshStandardMaterial color="#2C2421" metalness={0.55} roughness={0.4} />
+              </mesh>
+            ))}
+            {/* Wooden Frame */}
+            <RoundedBox args={[2.16, 0.42, 0.07]} radius={0.02}>
+              <meshStandardMaterial color="#5E3924" roughness={0.62} />
+            </RoundedBox>
+            {/* Contrasting Ivory Sign Face */}
+            <mesh position={[0, 0, 0.032]}>
+              <boxGeometry args={[2.02, 0.32, 0.02]} />
+              <meshStandardMaterial color="#FFF9EC" roughness={0.52} />
+            </mesh>
+            {/* Bold Readable Station Title */}
+            <Text
+              position={[0, 0.005, 0.048]}
+              fontSize={0.125}
+              letterSpacing={0.035}
+              maxWidth={1.92}
+              textAlign="center"
+              color="#3B261E"
+              anchorX="center"
+              anchorY="middle"
+            >
+              OUR FRIENDSHIP JOURNEY
+            </Text>
+          </group>
+
+          {/* Classic Railway Clock Under Front Fascia */}
+          <group position={[0.16, 0.72, 0.68]} rotation={[0, 0.34, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.13, 0.13, 0.04, 18]} />
+              <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.28} />
+            </mesh>
+            <mesh position={[0, 0, 0.022]}>
+              <circleGeometry args={[0.11, 18]} />
+              <meshBasicMaterial color="#FFFDF8" />
+            </mesh>
+            <mesh position={[0, 0.03, 0.026]}>
+              <boxGeometry args={[0.012, 0.06, 0.005]} />
+              <meshBasicMaterial color="#2B2320" />
+            </mesh>
+            <mesh position={[0.028, 0, 0.026]} rotation={[0, 0, Math.PI / 2]}>
+              <boxGeometry args={[0.01, 0.055, 0.005]} />
+              <meshBasicMaterial color="#2B2320" />
+            </mesh>
+          </group>
+
+          {/* Platform Wooden Bench Inside Shelter */}
+          <group position={[-0.08, 0.18, -0.08]}>
+            <RoundedBox args={[0.26, 0.04, 0.72]} radius={0.01}>
+              <meshStandardMaterial color="#8F5C38" roughness={0.72} />
+            </RoundedBox>
+            {[-0.28, 0.28].map((bz) => (
+              <mesh key={bz} position={[0, -0.09, bz]}>
+                <boxGeometry args={[0.22, 0.18, 0.04]} />
+                <meshStandardMaterial color="#5E3C25" roughness={0.78} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+
+        {/* Separate Departure Board on Dedicated Post ("JOURNEY STARTS HERE") */}
+        <group position={[0.48, 0.12, 0.85]} rotation={[0, 0.34, 0]}>
+          <mesh position={[0, 0.24, 0]}>
+            <cylinderGeometry args={[0.024, 0.028, 0.48, 8]} />
+            <meshStandardMaterial color="#5E3924" roughness={0.76} />
+          </mesh>
+          <RoundedBox args={[0.88, 0.26, 0.04]} radius={0.015} position={[0, 0.46, 0]}>
+            <meshStandardMaterial color="#6C412A" roughness={0.68} />
+          </RoundedBox>
+          <mesh position={[0, 0.46, 0.018]}>
+            <boxGeometry args={[0.8, 0.19, 0.014]} />
+            <meshStandardMaterial color="#FFF4DF" roughness={0.55} />
+          </mesh>
+          <Text
+            position={[0, 0.46, 0.03]}
+            fontSize={0.056}
+            letterSpacing={0.02}
+            maxWidth={0.74}
+            textAlign="center"
+            color="#49352F"
+            anchorX="center"
+            anchorY="middle"
+          >
+            JOURNEY STARTS HERE
+          </Text>
+        </group>
+
+        {/* Two Warm Station Lamps */}
+        {[
+          [0.52, 0.12, -0.92],
+          [0.52, 0.12, 0.42],
+        ].map((pos, idx) => (
+          <group key={idx} position={pos}>
+            <mesh position={[0, 0.28, 0]}>
+              <cylinderGeometry args={[0.02, 0.028, 0.56, 8]} />
+              <meshStandardMaterial color="#2C2421" metalness={0.5} roughness={0.45} />
+            </mesh>
+            <mesh position={[0, 0.58, 0]}>
+              <sphereGeometry args={[0.055, 10, 10]} />
+              <meshStandardMaterial
+                color="#FFF5D6"
+                emissive="#F5C85C"
+                emissiveIntensity={1.5}
+                toneMapped={false}
+              />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Neatly Arranged Flower Pots */}
+        {[
+          [-0.45, 0.12, 0.85, '#E87A88'],
+          [-0.22, 0.12, 0.96, '#F5C85C'],
+          [0.45, 0.12, -0.58, '#F4A6B8'],
+        ].map(([fx, fy, fz, fc], idx) => (
+          <group key={idx} position={[fx, fy, fz]}>
+            <mesh position={[0, 0.05, 0]}>
+              <cylinderGeometry args={[0.06, 0.045, 0.1, 10]} />
+              <meshStandardMaterial color="#C87863" roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0.12, 0]}>
+              <sphereGeometry args={[0.055, 8, 8]} />
+              <meshStandardMaterial color={fc} roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
+      </group>
 
       {/* STATION 1: FIRST BENCH */}
       <group

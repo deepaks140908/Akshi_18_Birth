@@ -89,9 +89,9 @@ export function ExperienceProvider({ children }) {
   const setQueuedMemory = useCallback((nextIdx) => {
     queuedMemoryIndexRef.current = nextIdx;
   }, []);
-  const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(0);
-  const [journeyStationIndex, setJourneyStationIndex] = useState(0);
-  const [journeyTargetIndex, setJourneyTargetIndex] = useState(0);
+  const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
+  const [journeyStationIndex, setJourneyStationIndex] = useState(-1);
+  const [journeyTargetIndex, setJourneyTargetIndex] = useState(-1);
   const [isTrainTravelling, setIsTrainTravelling] = useState(false);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
   const [isBookOpen, setIsBookOpen] = useState(false);
@@ -180,9 +180,9 @@ export function ExperienceProvider({ children }) {
     setRabbitState('IDLE');
     setRabbitTarget(null);
     setQueuedMemory(null);
-    setSelectedMilestoneIndex(0);
-    setJourneyStationIndex(0);
-    setJourneyTargetIndex(0);
+    setSelectedMilestoneIndex(null);
+    setJourneyStationIndex(-1);
+    setJourneyTargetIndex(-1);
     setIsTrainTravelling(false);
     setSelectedQualityIndex(null);
     setIsBookOpen(false);
@@ -363,9 +363,9 @@ export function ExperienceProvider({ children }) {
   const selectMilestone = useCallback(
     (index) => {
       if (isTrainTravelling) return;
-      if (index < 0 || index >= JOURNEY_MILESTONES.length) return;
+      if (index < -1 || index >= JOURNEY_MILESTONES.length) return;
       if (index === journeyStationIndex) {
-        setSelectedMilestoneIndex(index);
+        setSelectedMilestoneIndex(index >= 0 ? index : null);
         return;
       }
       setSelectedMilestoneIndex(null);
@@ -391,7 +391,7 @@ export function ExperienceProvider({ children }) {
 
   const prevMilestone = useCallback(() => {
     if (isTrainTravelling) return;
-    const prevIdx = Math.max(0, journeyStationIndex - 1);
+    const prevIdx = Math.max(-1, journeyStationIndex - 1);
     if (prevIdx === journeyStationIndex) return;
     setSelectedMilestoneIndex(null);
     setJourneyTargetIndex(prevIdx);
@@ -402,7 +402,7 @@ export function ExperienceProvider({ children }) {
     setJourneyStationIndex(arrivedIndex);
     setJourneyTargetIndex(arrivedIndex);
     setIsTrainTravelling(false);
-    setSelectedMilestoneIndex(arrivedIndex);
+    setSelectedMilestoneIndex(arrivedIndex >= 0 ? arrivedIndex : null);
   }, []);
 
   const selectQuality = useCallback((index) => {

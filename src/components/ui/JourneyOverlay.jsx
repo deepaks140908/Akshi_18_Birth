@@ -84,44 +84,65 @@ export default function JourneyOverlay() {
           <span className="ornament-line" />
         </div>
 
-        <h1 className="memories-title">HOW OUR LITTLE STORY BEGAN</h1>
+        <h1 className="memories-title">
+          {journeyStationIndex === -1
+            ? 'OUR FRIENDSHIP JOURNEY ❤️'
+            : 'HOW OUR LITTLE STORY BEGAN'}
+        </h1>
 
         <p className="memories-subtitle">
-          Some beautiful bonds begin with the simplest moments.
+          {journeyStationIndex === -1
+            ? 'Every beautiful journey has a beginning...'
+            : 'Some beautiful bonds begin with the simplest moments.'}
         </p>
       </section>
 
-      {/* Bottom Timeline Selector + Next Chapter CTA */}
+      {/* Bottom Timeline Selector + Start / Next Chapter CTA */}
       <footer
         ref={footerRef}
         className={`journey-footer ${selectedMilestoneIndex !== null ? 'is-hidden' : ''}`}
       >
-        <div className="journey-pills" role="navigation" aria-label="Friendship milestones">
-          {JOURNEY_MILESTONES.map((milestone, index) => (
-            <button
-              key={milestone.id}
-              type="button"
-              disabled={isTrainTravelling}
-              className={`memory-pill ${
-                (selectedMilestoneIndex ?? journeyStationIndex) === index ? 'is-active' : ''
-              }`}
-              onClick={() => selectMilestone(index)}
-            >
-              <span className="pill-num">{milestone.number}</span>
-              <span>{milestone.title}</span>
-            </button>
-          ))}
-        </div>
+        {journeyStationIndex === -1 ? (
+          <button
+            type="button"
+            className="next-chapter-btn"
+            disabled={isTrainTravelling}
+            onClick={() => selectMilestone(0)}
+            aria-label="Start Our Journey"
+          >
+            <span>{isTrainTravelling ? 'DEPARTING...' : 'START OUR JOURNEY'}</span>
+            <ArrowRight size={15} strokeWidth={1.8} className="enter-arrow" />
+          </button>
+        ) : (
+          <>
+            <div className="journey-pills" role="navigation" aria-label="Friendship milestones">
+              {JOURNEY_MILESTONES.map((milestone, index) => (
+                <button
+                  key={milestone.id}
+                  type="button"
+                  disabled={isTrainTravelling}
+                  className={`memory-pill ${
+                    (selectedMilestoneIndex ?? journeyStationIndex) === index ? 'is-active' : ''
+                  }`}
+                  onClick={() => selectMilestone(index)}
+                >
+                  <span className="pill-num">{milestone.number}</span>
+                  <span>{milestone.title}</span>
+                </button>
+              ))}
+            </div>
 
-        <button
-          type="button"
-          className="next-chapter-btn"
-          onClick={enterSpecial}
-          aria-label="Continue to Why You're So Special"
-        >
-          <span>WHY YOU&apos;RE SPECIAL</span>
-          <ArrowRight size={14} strokeWidth={1.6} className="enter-arrow" />
-        </button>
+            <button
+              type="button"
+              className="next-chapter-btn"
+              onClick={enterSpecial}
+              aria-label="Continue to Why You're So Special"
+            >
+              <span>WHY YOU&apos;RE SPECIAL</span>
+              <ArrowRight size={14} strokeWidth={1.6} className="enter-arrow" />
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );

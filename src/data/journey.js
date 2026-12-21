@@ -80,14 +80,18 @@ export const JOURNEY_MILESTONES = [
 
 let cachedCurve = null;
 let cachedStationUs = null;
+let cachedStartStationU = null;
+
+export const STARTING_STATION_POS = [-4.8, -0.6, -19.2];
 
 /**
- * Shared CatmullRomCurve3 connecting all 7 stations cleanly without overlap.
+ * Shared CatmullRomCurve3 connecting the Starting Station (-1) and all 7 milestone stations (0..6).
  */
 export function getJourneyRailwayCurve() {
   if (!cachedCurve) {
     const pts = [
-      new THREE.Vector3(-4.6, -0.6, -20.2),
+      new THREE.Vector3(-5.1, -0.6, -18.0),
+      new THREE.Vector3(...STARTING_STATION_POS),
       ...JOURNEY_MILESTONES.map(
         (m) => new THREE.Vector3(m.position[0], m.position[1], m.position[2])
       ),
@@ -98,7 +102,28 @@ export function getJourneyRailwayCurve() {
 }
 
 /**
- * Exact arc-length u parameter [0..1] along getJourneyRailwayCurve() for each station.
+ * Exact arc-length u parameter [0..1] along getJourneyRailwayCurve() for the Starting Station.
+ */
+export function getStartingStationU() {
+  if (cachedStartStationU !== null) return cachedStartStationU;
+  const curve = getJourneyRailwayCurve();
+  const target = new THREE.Vector3(...STARTING_STATION_POS);
+  let bestU = 0.05;
+  let bestDist = Infinity;
+  for (let i = 0; i <= 400; i += 1) {
+    const u = (i / 400) * 0.2;
+    const d = curve.getPointAt(u).distanceToSquared(target);
+    if (d < bestDist) {
+      bestDist = d;
+      bestU = u;
+    }
+  }
+  cachedStartStationU = bestU;
+  return cachedStartStationU;
+}
+
+/**
+ * Exact arc-length u parameter [0..1] along getJourneyRailwayCurve() for each of the 7 stations.
  * Ensures the train stops precisely at every station's 3D coordinates.
  */
 export function getStationCurveUs() {
@@ -128,9 +153,9 @@ export function getStationCurveUs() {
  */
 export const journeyTrainState = {
   isTravelling: false,
-  stationIndex: 0,
-  targetIndex: 0,
-  t: 0.08,
-  worldPos: new THREE.Vector3(...JOURNEY_MILESTONES[0].position),
-  tangent: new THREE.Vector3(0.4, 0, -0.9).normalize(),
+  stationIndex: -1,
+  targetIndex: -1,
+  t: 0.04,
+  worldPos: new THREE.Vector3(...STARTING_STATION_POS),
+  tangent: new THREE.Vector3(0.3, 0, -0.95).normalize(),
 };

@@ -152,6 +152,13 @@ export default function CameraRig() {
     }
     if (currentPhase === PHASES.JOURNEY) {
       const idx = selectedMilestoneIndex !== null ? selectedMilestoneIndex : journeyStationIndex;
+      if (idx < 0) {
+        return {
+          position: isMobile ? [-2.85, 1.48, -12.9] : [-3.45, 1.15, -14.7],
+          target: [-5.35, isMobile ? 0.25 : 0.28, -19.2],
+          isFocused: true,
+        };
+      }
       const m = JOURNEY_MILESTONES[idx] || JOURNEY_MILESTONES[0];
       return {
         position: [
