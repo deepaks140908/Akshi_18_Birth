@@ -11,8 +11,8 @@ export const SPECIAL_QUALITIES = [
     description:
       'Your kindness, understanding and the way you care about others make you a genuinely beautiful person.',
     visual: 'emeraldFlower',
-    position: [-3.9, 0.15, -52.2],
-    cameraOffset: [0.3, 1.15, 2.75],
+    position: [-3.5, -0.34, -52.5],
+    cameraOffset: [0.35, 0.95, 2.55],
   },
   {
     id: 'my-second-mother',
@@ -21,8 +21,8 @@ export const SPECIAL_QUALITIES = [
     description:
       'You have cared for me in ways that feel like a second mother. Your support means more than words can explain.',
     visual: 'protectiveLight',
-    position: [-1.95, 0.35, -54.0],
-    cameraOffset: [0.15, 1.15, 2.75],
+    position: [-1.85, -0.24, -54.5],
+    cameraOffset: [0.2, 0.95, 2.55],
   },
   {
     id: 'a-good-sister',
@@ -31,8 +31,8 @@ export const SPECIAL_QUALITIES = [
     description:
       "You're not just a friend. You're someone I can look up to, trust and share everything with, just like a sister.",
     visual: 'connectedObjects',
-    position: [0, 0.48, -54.8],
-    cameraOffset: [0, 1.18, 2.8],
+    position: [0, -0.18, -55.3],
+    cameraOffset: [0, 0.98, 2.6],
   },
   {
     id: 'our-little-child',
@@ -41,8 +41,8 @@ export const SPECIAL_QUALITIES = [
     description:
       'Engalukku nee oru kolandhai maadhiri! Your cute reactions, childish behaviour and little habits make you so special. Never lose that side of yourself.',
     visual: 'plushTeddy',
-    position: [1.95, 0.35, -54.0],
-    cameraOffset: [-0.15, 1.15, 2.75],
+    position: [1.85, -0.24, -54.5],
+    cameraOffset: [-0.2, 0.95, 2.55],
   },
   {
     id: 'my-biggest-support',
@@ -51,7 +51,7 @@ export const SPECIAL_QUALITIES = [
     description:
       "During my difficult days, you stood beside me and gave me strength. I'll always be grateful for that.",
     visual: 'twinPillars',
-    position: [3.9, 0.15, -52.2],
-    cameraOffset: [-0.3, 1.15, 2.75],
+    position: [3.5, -0.34, -52.5],
+    cameraOffset: [-0.35, 0.95, 2.55],
   },
 ];

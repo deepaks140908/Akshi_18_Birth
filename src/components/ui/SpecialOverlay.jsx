@@ -77,10 +77,10 @@ export default function SpecialOverlay() {
           <span className="ornament-line" />
         </div>
 
-        <h1 className="memories-title">WHY YOU&apos;RE SO SPECIAL</h1>
+        <h1 className="memories-title">THE MAGICAL FRIENDSHIP MUSEUM</h1>
 
         <p className="memories-subtitle">
-          There are so many little things that make you, YOU.
+          Why You&apos;re So Special — There are so many little things that make you, YOU.
         </p>
       </section>
 
