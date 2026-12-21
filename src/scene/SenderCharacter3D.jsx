@@ -1,393 +1,357 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
-/**
- * Generates an elliptical alpha mask so ONLY the outer studio background
- * fades smoothly around the head/hair while 100% of the face pixels
- * from /letter/sender-face.jpg remain completely unmodified.
- */
-function createPortraitAlphaTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 160;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, 128, 160);
+const CAGE_POS = new THREE.Vector3(1.45, -0.74, -116.35);
+const PARROT_IN_CAGE = new THREE.Vector3(1.45, -0.14, -116.35);
+const PARROT_ON_DESK = new THREE.Vector3(0.32, 0.04, -116.35);
+const PARROT_AT_OWNER = new THREE.Vector3(-0.62, 0.22, -115.92);
+const PARROT_PERCH_DESK = new THREE.Vector3(0.75, -0.08, -116.32);
 
-    const grad = ctx.createRadialGradient(64, 76, 36, 64, 76, 62);
-    grad.addColorStop(0, '#FFFFFF');
-    grad.addColorStop(0.76, '#FFFFFF');
-    grad.addColorStop(1, '#000000');
+const OWNER_START = new THREE.Vector3(-0.95, -0.74, -116.2);
+const OWNER_FRONT = new THREE.Vector3(0.0, -0.74, -114.25);
 
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(64, 76, 52, 68, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
-  return tex;
+const DESK_LANDING_SPOTS = [
+  { pos: new THREE.Vector3(0.05, -0.12, -116.38), rotY: 0.22 },
+  { pos: new THREE.Vector3(0.22, -0.12, -116.26), rotY: -0.16 },
+  { pos: new THREE.Vector3(0.4, -0.12, -116.45), rotY: 0.34 },
+  { pos: new THREE.Vector3(0.56, -0.12, -116.3), rotY: -0.08 }, // #4 = Special Emerald & Gold Card
+];
+
+function easeOutCubic(p) {
+  const c = THREE.MathUtils.clamp(p, 0, 1);
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function easeInOutCubic(p) {
+  const c = THREE.MathUtils.clamp(p, 0, 1);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
 /**
- * Custom 3D Character for the Final Letter section.
- * Uses the exact uploaded photograph (/letter/sender-face.jpg) as the face texture
- * without any beautification, stylization, smoothing, or facial modification.
+ * Complete completion-driven Final Letter 3D storytelling sequence:
+ * 1. Parrot sits inside closed Bird Cage holding 4 letters.
+ * 2. Cage door opens slowly -> Parrot flies out to the wooden writing table.
+ * 3. Parrot drops all 4 letters one by one onto the table.
+ * 4. Parrot looks at them, selects ONLY the special emerald & gold card, and picks it up.
+ * 5. Parrot flies to the 3D human owner and hands over the special card.
+ * 6. Owner turns toward camera, walks forward smoothly, opens the card & unfolds the letter.
  */
-export const SenderCharacter3D = memo(function SenderCharacter3D({
-  position = [-0.68, -0.74, -116.2],
-  finaleStage = 'closed',
-  stageElapsedRef,
-  isPhaseActive = false,
-}) {
-  const prefersReducedMotion = useReducedMotion();
-
-  const bodyGroupRef = useRef(null);
-  const headGroupRef = useRef(null);
-  const leftArmRef = useRef(null);
-  const rightArmRef = useRef(null);
-
-  const { faceTexture, alphaTexture } = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-    const tex = loader.load('/letter/sender-face.jpg');
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    // Crop UV framing cleanly around the head/hair/face without altering pixels
-    tex.offset.set(0.16, 0.25);
-    tex.repeat.set(0.68, 0.68);
-    return {
-      faceTexture: tex,
-      alphaTexture: createPortraitAlphaTexture(),
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      faceTexture.dispose();
-      alphaTexture.dispose();
-    };
-  }, [faceTexture, alphaTexture]);
-
-  useFrame(({ clock }, delta) => {
-    if (!isPhaseActive || prefersReducedMotion) return;
-    const t = clock.getElapsedTime();
-    const dt = Math.min(delta, 0.05);
-    const smooth = 1 - Math.exp(-6 * dt);
-    const openT = stageElapsedRef?.current ?? 0;
-
-    if (bodyGroupRef.current) {
-      bodyGroupRef.current.position.y = Math.sin(t * 1.6) * 0.012;
-    }
-
-    // Keep head predominantly facing the camera so the face remains natural & undistorted
-    if (headGroupRef.current) {
-      const lookY = finaleStage === 'opening' && openT < 2.7 ? 0.06 : Math.sin(t * 0.7) * 0.035;
-      const lookX = finaleStage === 'opening' && openT > 1.8 && openT < 3.4 ? 0.04 : 0;
-      headGroupRef.current.rotation.y = THREE.MathUtils.lerp(headGroupRef.current.rotation.y, lookY, smooth);
-      headGroupRef.current.rotation.x = THREE.MathUtils.lerp(headGroupRef.current.rotation.x, lookX, smooth);
-    }
-
-    // Natural arm & hand gestures for receiving and presenting the letter
-    let targetArmLX = -0.15;
-    let targetArmRX = -0.15;
-    let targetArmLZ = 0.14;
-    let targetArmRZ = -0.14;
-
-    if (finaleStage === 'opening') {
-      if (openT >= 1.4 && openT < 3.0) {
-        // Reach forward naturally to receive the envelope from the parrot
-        targetArmLX = -0.75;
-        targetArmRX = -0.82;
-        targetArmLZ = 0.08;
-        targetArmRZ = -0.08;
-      } else if (openT >= 3.0) {
-        // Hold and present the unfolded letter toward the camera
-        targetArmLX = -0.95;
-        targetArmRX = -0.95;
-        targetArmLZ = 0.18;
-        targetArmRZ = -0.18;
-      }
-    } else if (finaleStage === 'reading') {
-      targetArmLX = -0.85;
-      targetArmRX = -0.85;
-    }
-
-    if (leftArmRef.current) {
-      leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, targetArmLX, smooth);
-      leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, targetArmLZ, smooth);
-    }
-    if (rightArmRef.current) {
-      rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, targetArmRX, smooth);
-      rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, targetArmRZ, smooth);
-    }
-  });
-
-  return (
-    <group position={position} rotation={[0, 0.16, 0]}>
-      <group ref={bodyGroupRef}>
-        {/* Legs / Dark Trousers */}
-        {[-0.1, 0.1].map((lx) => (
-          <mesh key={lx} position={[lx, 0.36, 0]}>
-            <capsuleGeometry args={[0.075, 0.56, 4, 10]} />
-            <meshStandardMaterial color="#202632" roughness={0.78} />
-          </mesh>
-        ))}
-
-        {/* Torso — Blue Collared Shirt Matching Photograph */}
-        <RoundedBox args={[0.38, 0.5, 0.2]} radius={0.07} position={[0, 0.94, 0]}>
-          <meshStandardMaterial color="#1F6A96" roughness={0.72} />
-        </RoundedBox>
-        {/* Shirt Placket & Dark Blue Button */}
-        <mesh position={[0, 0.92, 0.102]}>
-          <boxGeometry args={[0.045, 0.34, 0.008]} />
-          <meshStandardMaterial color="#1A5C83" roughness={0.74} />
-        </mesh>
-        {[0.84, 0.98].map((by, idx) => (
-          <mesh key={idx} position={[0, by, 0.108]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.011, 0.011, 0.008, 10]} />
-            <meshStandardMaterial color="#1A2C54" roughness={0.4} />
-          </mesh>
-        ))}
-        {/* Shirt Collar Flaps */}
-        {[-0.07, 0.07].map((cx, idx) => (
-          <mesh
-            key={idx}
-            position={[cx, 1.18, 0.06]}
-            rotation={[0.25, idx === 0 ? 0.3 : -0.3, idx === 0 ? 0.35 : -0.35]}
-          >
-            <boxGeometry args={[0.09, 0.07, 0.025]} />
-            <meshStandardMaterial color="#2272A1" roughness={0.7} />
-          </mesh>
-        ))}
-
-        {/* Neck */}
-        <mesh position={[0, 1.24, 0]}>
-          <cylinderGeometry args={[0.062, 0.072, 0.14, 12]} />
-          <meshStandardMaterial color="#C68D67" roughness={0.68} />
-        </mesh>
-
-        {/* Left Arm & Hand */}
-        <group ref={leftArmRef} position={[-0.24, 1.13, 0]}>
-          <mesh position={[0, -0.14, 0]}>
-            <capsuleGeometry args={[0.058, 0.24, 4, 10]} />
-            <meshStandardMaterial color="#1F6A96" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, -0.34, 0.04]} rotation={[-0.35, 0, 0]}>
-            <capsuleGeometry args={[0.046, 0.2, 4, 10]} />
-            <meshStandardMaterial color="#C68D67" roughness={0.66} />
-          </mesh>
-          <mesh position={[0, -0.45, 0.09]}>
-            <sphereGeometry args={[0.046, 10, 10]} />
-            <meshStandardMaterial color="#C68D67" roughness={0.66} />
-          </mesh>
-        </group>
-
-        {/* Right Arm & Hand */}
-        <group ref={rightArmRef} position={[0.24, 1.13, 0]}>
-          <mesh position={[0, -0.14, 0]}>
-            <capsuleGeometry args={[0.058, 0.24, 4, 10]} />
-            <meshStandardMaterial color="#1F6A96" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, -0.34, 0.04]} rotation={[-0.35, 0, 0]}>
-            <capsuleGeometry args={[0.046, 0.2, 4, 10]} />
-            <meshStandardMaterial color="#C68D67" roughness={0.66} />
-          </mesh>
-          <mesh position={[0, -0.45, 0.09]}>
-            <sphereGeometry args={[0.046, 10, 10]} />
-            <meshStandardMaterial color="#C68D67" roughness={0.66} />
-          </mesh>
-        </group>
-
-        {/* Head with Exact Unmodified Face Texture Facing Camera */}
-        <group ref={headGroupRef} position={[0, 1.46, 0.02]}>
-          {/* Natural 3D Head & Dark Hair Volume Behind Front Face */}
-          <mesh scale={[0.92, 1.12, 0.94]}>
-            <sphereGeometry args={[0.165, 16, 14]} />
-            <meshStandardMaterial color="#1C191B" roughness={0.85} />
-          </mesh>
-          {/* Exact Unmodified Uploaded Photograph Front Surface */}
-          <mesh position={[0, 0.01, 0.145]}>
-            <planeGeometry args={[0.32, 0.4]} />
-            <meshBasicMaterial
-              map={faceTexture}
-              alphaMap={alphaTexture}
-              transparent
-              toneMapped={false}
-            />
-          </mesh>
-        </group>
-      </group>
-    </group>
-  );
-});
-
-/**
- * Cozy Wooden Writing Desk beside the character where extra letters are dropped.
- */
-export const WritingDesk3D = memo(function WritingDesk3D({
-  position = [0.45, -0.74, -116.35],
-  droppedLettersVisible = false,
-}) {
-  return (
-    <group position={position}>
-      {/* Tabletop */}
-      <RoundedBox args={[1.05, 0.06, 0.62]} radius={0.02} position={[0, 0.58, 0]}>
-        <meshStandardMaterial color="#8F5C38" roughness={0.68} />
-      </RoundedBox>
-      {/* Four Desk Legs */}
-      {[
-        [-0.45, 0.29, -0.24],
-        [0.45, 0.29, -0.24],
-        [-0.45, 0.29, 0.24],
-        [0.45, 0.29, 0.24],
-      ].map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <cylinderGeometry args={[0.028, 0.024, 0.58, 8]} />
-          <meshStandardMaterial color="#6C412A" roughness={0.75} />
-        </mesh>
-      ))}
-      {/* Dropped Extra Letters on Desk */}
-      {droppedLettersVisible &&
-        [
-          [-0.18, 0.62, 0.05, 0.2],
-          [0.08, 0.628, -0.04, -0.18],
-          [0.24, 0.624, 0.08, 0.35],
-        ].map(([x, y, z, ry], idx) => (
-          <RoundedBox
-            key={idx}
-            args={[0.2, 0.016, 0.14]}
-            radius={0.004}
-            position={[x, y, z]}
-            rotation={[0, ry, 0]}
-          >
-            <meshStandardMaterial color={idx === 1 ? '#F6EBDD' : '#FFF4E0'} roughness={0.65} />
-          </RoundedBox>
-        ))}
-    </group>
-  );
-});
-
-/**
- * 3D Parrot carrying multiple letters, dropping extras on the desk,
- * and delivering the special envelope to our character.
- */
-export const ParrotDelivery3D = memo(function ParrotDelivery3D({
+export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
   isPhaseActive = false,
   finaleStage = 'closed',
   onDeliveryComplete,
-  stageElapsedRef,
 }) {
   const prefersReducedMotion = useReducedMotion();
+
+  const cageDoorRef = useRef(null);
   const parrotRef = useRef(null);
   const leftWingRef = useRef(null);
   const rightWingRef = useRef(null);
-  const bundleRef = useRef(null);
-  const specialEnvRef = useRef(null);
-  const unfoldedLetterRef = useRef(null);
 
-  const deliveredRef = useRef(false);
+  const letterRefs = useRef([]);
+  const specialFlapRef = useRef(null);
+  const unfoldedPaperRef = useRef(null);
+
+  const ownerRef = useRef(null);
+  const ownerHeadRef = useRef(null);
+  const ownerLidLRef = useRef(null);
+  const ownerLidRRef = useRef(null);
+  const ownerArmLRef = useRef(null);
+  const ownerArmRRef = useRef(null);
+  const ownerLegLRef = useRef(null);
+  const ownerLegRRef = useRef(null);
+
+  // Explicit state machine driven by animation completion
+  const seqStageRef = useRef('IDLE');
+  const stageTimeRef = useRef(0);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     if (finaleStage === 'closed') {
-      deliveredRef.current = false;
-      if (stageElapsedRef) stageElapsedRef.current = 0;
+      seqStageRef.current = 'IDLE';
+      stageTimeRef.current = 0;
+      completedRef.current = false;
+    } else if (finaleStage === 'opening') {
+      seqStageRef.current = 'DOOR_OPENING';
+      stageTimeRef.current = 0;
+      completedRef.current = false;
     }
-  }, [finaleStage, stageElapsedRef]);
+  }, [finaleStage]);
 
   useFrame(({ clock }, delta) => {
-    if (!isPhaseActive || !parrotRef.current) return;
+    if (!isPhaseActive || !parrotRef.current || !ownerRef.current) return;
     const t = clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
 
-    if (finaleStage === 'closed') {
-      parrotRef.current.position.set(1.55, 0.85 + (prefersReducedMotion ? 0 : Math.sin(t * 2.2) * 0.06), -116.1);
-      parrotRef.current.rotation.set(0, -0.45, 0);
-      if (bundleRef.current) bundleRef.current.visible = true;
-      if (specialEnvRef.current) specialEnvRef.current.visible = true;
-      if (unfoldedLetterRef.current) unfoldedLetterRef.current.visible = false;
-    } else if (finaleStage === 'opening') {
-      if (stageElapsedRef) {
-        stageElapsedRef.current += dt;
-      }
-      const openT = stageElapsedRef?.current ?? 0;
+    // Idle blinking for 3D owner character
+    const blinkCycle = t % 4.3;
+    const blinkScale = !prefersReducedMotion && blinkCycle > 4.15 ? 1.0 : 0.08;
+    if (ownerLidLRef.current) ownerLidLRef.current.scale.y = blinkScale;
+    if (ownerLidRRef.current) ownerLidRRef.current.scale.y = blinkScale;
 
+    if (finaleStage === 'celebration') return;
+
+    // Helper: set all 4 letters to parrot's beak
+    const attachLetterToBeak = (idx, offset = idx) => {
+      const m = letterRefs.current[idx];
+      if (!m || !parrotRef.current) return;
+      m.visible = true;
+      m.position.set(
+        parrotRef.current.position.x + Math.sin(parrotRef.current.rotation.y) * 0.17,
+        parrotRef.current.position.y + 0.08 - offset * 0.015,
+        parrotRef.current.position.z + Math.cos(parrotRef.current.rotation.y) * 0.17
+      );
+      m.rotation.set(0.18, parrotRef.current.rotation.y + (offset - 1.5) * 0.08, 0);
+      m.scale.setScalar(1);
+    };
+
+    if (finaleStage === 'closed') {
+      if (cageDoorRef.current) cageDoorRef.current.rotation.y = 0;
+      parrotRef.current.position.copy(PARROT_IN_CAGE);
+      parrotRef.current.position.y += prefersReducedMotion ? 0 : Math.sin(t * 2.2) * 0.015;
+      parrotRef.current.rotation.set(0, -0.35, 0);
+
+      for (let i = 0; i < 4; i += 1) attachLetterToBeak(i);
+      if (specialFlapRef.current) specialFlapRef.current.rotation.x = 0;
+      if (unfoldedPaperRef.current) unfoldedPaperRef.current.visible = false;
+
+      ownerRef.current.position.copy(OWNER_START);
+      ownerRef.current.rotation.set(0, 0.28, 0);
+      if (ownerLegLRef.current) ownerLegLRef.current.rotation.x = 0;
+      if (ownerLegRRef.current) ownerLegRRef.current.rotation.x = 0;
+      if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(-0.1, 0, 0.12);
+      if (ownerArmRRef.current) ownerArmRRef.current.rotation.set(-0.1, 0, -0.12);
+      if (leftWingRef.current) leftWingRef.current.rotation.z = 0.2;
+      if (rightWingRef.current) rightWingRef.current.rotation.z = -0.2;
+      return;
+    }
+
+    if (finaleStage === 'opening') {
       if (prefersReducedMotion) {
-        if (!deliveredRef.current) {
-          deliveredRef.current = true;
+        if (!completedRef.current) {
+          completedRef.current = true;
           onDeliveryComplete?.();
         }
         return;
       }
 
-      // Stage 1 (0..1.4s): Parrot flies to desk & drops extra letters
-      if (openT < 1.4) {
-        const p = openT / 1.4;
-        const ease = 1 - Math.pow(1 - p, 3);
-        parrotRef.current.position.set(
-          THREE.MathUtils.lerp(1.55, 0.48, ease),
-          THREE.MathUtils.lerp(0.85, 0.28, ease) + Math.sin(p * Math.PI) * 0.25,
-          THREE.MathUtils.lerp(-116.1, -116.25, ease)
-        );
-        parrotRef.current.rotation.y = THREE.MathUtils.lerp(-0.45, -1.2, ease);
-        if (bundleRef.current) bundleRef.current.visible = p < 0.85;
-        if (specialEnvRef.current) specialEnvRef.current.visible = true;
+      stageTimeRef.current += dt;
+      const st = stageTimeRef.current;
+      let isFlying = false;
+
+      // STAGE 1: Cage door opens slowly (0.9s) while parrot waits inside
+      if (seqStageRef.current === 'DOOR_OPENING') {
+        const p = Math.min(1, st / 0.9);
+        const e = easeInOutCubic(p);
+        if (cageDoorRef.current) cageDoorRef.current.rotation.y = -1.95 * e;
+        parrotRef.current.position.copy(PARROT_IN_CAGE);
+        parrotRef.current.rotation.set(0, THREE.MathUtils.lerp(-0.35, -0.95, e), 0);
+        for (let i = 0; i < 4; i += 1) attachLetterToBeak(i);
+        if (p >= 1) {
+          seqStageRef.current = 'FLY_TO_TABLE';
+          stageTimeRef.current = 0;
+        }
       }
-      // Stage 2 (1.4..2.7s): Parrot carries special envelope to character's hand
-      else if (openT < 2.7) {
-        const p = (openT - 1.4) / 1.3;
-        const ease = 1 - Math.pow(1 - p, 3);
-        parrotRef.current.position.set(
-          THREE.MathUtils.lerp(0.48, -0.35, ease),
-          THREE.MathUtils.lerp(0.28, 0.16, ease) + Math.sin(p * Math.PI) * 0.16,
-          THREE.MathUtils.lerp(-116.25, -115.9, ease)
-        );
-        parrotRef.current.rotation.y = THREE.MathUtils.lerp(-1.2, 0.45, ease);
-        if (bundleRef.current) bundleRef.current.visible = false;
-        if (specialEnvRef.current) specialEnvRef.current.visible = true;
+
+      // STAGE 2: Parrot flies out of open cage toward writing table (1.2s)
+      else if (seqStageRef.current === 'FLY_TO_TABLE') {
+        isFlying = true;
+        const p = Math.min(1, st / 1.2);
+        const e = easeInOutCubic(p);
+        if (cageDoorRef.current) cageDoorRef.current.rotation.y = -1.95;
+        parrotRef.current.position.lerpVectors(PARROT_IN_CAGE, PARROT_ON_DESK, e);
+        parrotRef.current.position.y += Math.sin(p * Math.PI) * 0.34;
+        parrotRef.current.rotation.set(0, THREE.MathUtils.lerp(-0.95, -1.35, e), 0);
+        for (let i = 0; i < 4; i += 1) attachLetterToBeak(i);
+        if (p >= 1) {
+          seqStageRef.current = 'DROP_LETTERS';
+          stageTimeRef.current = 0;
+        }
       }
-      // Stage 3 (2.7..4.3s): Character opens & unfolds letter toward camera, parrot perches on desk
-      else {
-        const p = Math.min(1, (openT - 2.7) / 1.6);
-        const ease = 1 - Math.pow(1 - p, 3);
-        parrotRef.current.position.set(
-          THREE.MathUtils.lerp(-0.35, 0.82, ease),
-          THREE.MathUtils.lerp(0.16, -0.02, ease),
-          THREE.MathUtils.lerp(-115.9, -116.25, ease)
-        );
-        parrotRef.current.rotation.y = THREE.MathUtils.lerp(0.45, -0.5, ease);
-        if (specialEnvRef.current) specialEnvRef.current.visible = false;
-        if (unfoldedLetterRef.current) {
-          unfoldedLetterRef.current.visible = true;
-          unfoldedLetterRef.current.position.set(
-            THREE.MathUtils.lerp(-0.48, 0, ease),
-            THREE.MathUtils.lerp(0.12, 0.42, ease),
-            THREE.MathUtils.lerp(-115.85, -114.7, ease)
+
+      // STAGE 3: Parrot drops all 4 letters one by one onto the table (2.0s = 0.5s each)
+      else if (seqStageRef.current === 'DROP_LETTERS') {
+        const perLetter = 0.5;
+        const totalDur = perLetter * 4;
+        parrotRef.current.position.copy(PARROT_ON_DESK);
+        parrotRef.current.rotation.set(0.15, -0.4 + Math.sin(st * 4) * 0.12, 0);
+
+        for (let i = 0; i < 4; i += 1) {
+          const dropStart = i * perLetter;
+          const m = letterRefs.current[i];
+          if (!m) continue;
+          if (st < dropStart) {
+            attachLetterToBeak(i);
+          } else {
+            const lp = Math.min(1, (st - dropStart) / 0.42);
+            const le = easeOutCubic(lp);
+            const spot = DESK_LANDING_SPOTS[i];
+            m.visible = true;
+            m.position.set(
+              THREE.MathUtils.lerp(PARROT_ON_DESK.x, spot.pos.x, le),
+              THREE.MathUtils.lerp(PARROT_ON_DESK.y + 0.06, spot.pos.y, le * le),
+              THREE.MathUtils.lerp(PARROT_ON_DESK.z + 0.1, spot.pos.z, le)
+            );
+            m.rotation.set(
+              THREE.MathUtils.lerp(0.35, 0, le),
+              THREE.MathUtils.lerp(-0.5, spot.rotY, le),
+              Math.sin(lp * Math.PI) * 0.28
+            );
+          }
+        }
+        if (st >= totalDur) {
+          seqStageRef.current = 'SELECT_CARD';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 4: Parrot looks at dropped letters & picks ONLY special card #4 (1.25s)
+      else if (seqStageRef.current === 'SELECT_CARD') {
+        const p = Math.min(1, st / 1.25);
+        // First 0.55s: parrot scans letters left->right; next 0.7s: leans & picks #4
+        if (p < 0.45) {
+          const scan = p / 0.45;
+          parrotRef.current.position.copy(PARROT_ON_DESK);
+          parrotRef.current.rotation.set(0.35, THREE.MathUtils.lerp(-0.6, 0.35, scan), 0);
+        } else {
+          const pick = easeInOutCubic((p - 0.45) / 0.55);
+          parrotRef.current.position.set(
+            THREE.MathUtils.lerp(PARROT_ON_DESK.x, DESK_LANDING_SPOTS[3].pos.x - 0.08, pick),
+            THREE.MathUtils.lerp(PARROT_ON_DESK.y, DESK_LANDING_SPOTS[3].pos.y + 0.1, pick),
+            THREE.MathUtils.lerp(PARROT_ON_DESK.z, DESK_LANDING_SPOTS[3].pos.z, pick)
           );
-          unfoldedLetterRef.current.scale.set(
-            THREE.MathUtils.lerp(0.3, 1.0, ease),
-            THREE.MathUtils.lerp(0.2, 1.0, ease),
+          parrotRef.current.rotation.set(0.38 * (1 - pick * 0.5), 0.2, 0);
+          if (pick > 0.45) {
+            attachLetterToBeak(3, 1.5);
+          }
+        }
+        if (p >= 1) {
+          seqStageRef.current = 'DELIVER_TO_OWNER';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 5: Parrot flies to owner & hands over special card #4 (1.5s)
+      else if (seqStageRef.current === 'DELIVER_TO_OWNER') {
+        isFlying = true;
+        const p = Math.min(1, st / 1.5);
+        const e = easeInOutCubic(p);
+        parrotRef.current.position.lerpVectors(PARROT_ON_DESK, PARROT_AT_OWNER, e);
+        parrotRef.current.position.y += Math.sin(p * Math.PI) * 0.28;
+        parrotRef.current.rotation.set(0, THREE.MathUtils.lerp(0.2, -1.35, e), 0);
+
+        // Owner reaches out hands to receive card
+        const reach = easeInOutCubic(Math.min(1, p * 1.3));
+        if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(-0.85 * reach, 0, 0.08);
+        if (ownerArmRRef.current) ownerArmRRef.current.rotation.set(-0.85 * reach, 0, -0.08);
+
+        if (p < 0.8) {
+          attachLetterToBeak(3, 1.5);
+        } else {
+          // Smoothly transfer from beak into owner's hands (no teleport)
+          const hp = (p - 0.8) / 0.2;
+          const m = letterRefs.current[3];
+          if (m) {
+            m.position.set(
+              THREE.MathUtils.lerp(parrotRef.current.position.x - 0.12, OWNER_START.x + 0.12, hp),
+              THREE.MathUtils.lerp(parrotRef.current.position.y + 0.06, OWNER_START.y + 0.92, hp),
+              THREE.MathUtils.lerp(parrotRef.current.position.z, OWNER_START.z + 0.32, hp)
+            );
+            m.rotation.set(0.3, OWNER_START.z * 0, 0);
+          }
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'OWNER_WALK';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 6: Owner turns & walks forward toward camera holding the card (1.8s)
+      else if (seqStageRef.current === 'OWNER_WALK') {
+        const p = Math.min(1, st / 1.8);
+        const e = easeInOutCubic(p);
+
+        // Parrot perches back gently on the table edge
+        parrotRef.current.position.lerpVectors(PARROT_AT_OWNER, PARROT_PERCH_DESK, Math.min(1, p * 1.4));
+        parrotRef.current.rotation.set(0, -0.45, 0);
+
+        // Owner walks smoothly forward toward viewer
+        ownerRef.current.position.lerpVectors(OWNER_START, OWNER_FRONT, e);
+        ownerRef.current.rotation.y = THREE.MathUtils.lerp(0.28, 0, e);
+
+        // Natural grounded walking leg & arm swing
+        const walkStride = Math.sin(st * 11) * 0.42 * (1 - Math.max(0, (p - 0.82) / 0.18));
+        if (ownerLegLRef.current) ownerLegLRef.current.rotation.x = walkStride;
+        if (ownerLegRRef.current) ownerLegRRef.current.rotation.x = -walkStride;
+        if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(-0.95, 0, 0.08);
+        if (ownerArmRRef.current) ownerArmRRef.current.rotation.set(-0.95, 0, -0.08);
+
+        // Special card stays held in owner's hands during walk
+        const m = letterRefs.current[3];
+        if (m) {
+          m.position.set(
+            ownerRef.current.position.x,
+            ownerRef.current.position.y + 0.94,
+            ownerRef.current.position.z + 0.34
+          );
+          m.rotation.set(0.35, 0, 0);
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'OPEN_AND_UNFOLD';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7: Owner opens the special card & unfolds the letter toward camera (1.4s)
+      else if (seqStageRef.current === 'OPEN_AND_UNFOLD') {
+        const p = Math.min(1, st / 1.4);
+        const e = easeOutCubic(p);
+
+        if (ownerLegLRef.current) ownerLegLRef.current.rotation.x = 0;
+        if (ownerLegRRef.current) ownerLegRRef.current.rotation.x = 0;
+        ownerRef.current.position.copy(OWNER_FRONT);
+
+        const m = letterRefs.current[3];
+        if (m) {
+          m.position.set(0, OWNER_FRONT.y + 0.98 + e * 0.12, OWNER_FRONT.z + 0.36 + e * 0.32);
+          m.rotation.set(THREE.MathUtils.lerp(0.35, 1.35, e), 0, 0);
+          m.visible = p < 0.72;
+        }
+        if (specialFlapRef.current) {
+          specialFlapRef.current.rotation.x = -2.2 * Math.min(1, p * 2.1);
+        }
+        if (unfoldedPaperRef.current) {
+          const up = Math.max(0, (p - 0.35) / 0.65);
+          const ue = easeOutCubic(up);
+          unfoldedPaperRef.current.visible = up > 0;
+          unfoldedPaperRef.current.position.set(
+            0,
+            THREE.MathUtils.lerp(OWNER_FRONT.y + 1.05, 0.45, ue),
+            THREE.MathUtils.lerp(OWNER_FRONT.z + 0.45, -113.45, ue)
+          );
+          unfoldedPaperRef.current.scale.set(
+            THREE.MathUtils.lerp(0.28, 1.0, ue),
+            THREE.MathUtils.lerp(0.18, 1.0, ue),
             1
           );
         }
 
-        if (p >= 1 && !deliveredRef.current) {
-          deliveredRef.current = true;
+        if (p >= 1 && !completedRef.current) {
+          completedRef.current = true;
           onDeliveryComplete?.();
         }
       }
-    }
 
-    // Wing flap animation
-    const flapSpeed = finaleStage === 'opening' ? 16 : 6.5;
-    const flapAmp = finaleStage === 'opening' ? 0.65 : 0.22;
-    if (!prefersReducedMotion) {
-      if (leftWingRef.current) leftWingRef.current.rotation.z = 0.25 + Math.sin(t * flapSpeed) * flapAmp;
-      if (rightWingRef.current) rightWingRef.current.rotation.z = -0.25 - Math.sin(t * flapSpeed) * flapAmp;
+      // Wing flap
+      const flapSpeed = isFlying ? 17 : 5.5;
+      const flapAmp = isFlying ? 0.68 : 0.15;
+      if (leftWingRef.current) leftWingRef.current.rotation.z = 0.22 + Math.sin(t * flapSpeed) * flapAmp;
+      if (rightWingRef.current) rightWingRef.current.rotation.z = -0.22 - Math.sin(t * flapSpeed) * flapAmp;
     }
   });
 
@@ -395,87 +359,259 @@ export const ParrotDelivery3D = memo(function ParrotDelivery3D({
 
   return (
     <group>
-      {/* 3D Parrot */}
-      <group ref={parrotRef} position={[1.55, 0.85, -116.1]}>
-        {/* Emerald-Green Body */}
+      {/* 1. BIRD CAGE ON WOODEN STAND (Parrot starts inside) */}
+      <group position={CAGE_POS}>
+        {/* Stand Base & Pole */}
+        <mesh position={[0, 0.03, 0]}>
+          <cylinderGeometry args={[0.24, 0.28, 0.06, 16]} />
+          <meshStandardMaterial color="#6C412A" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 0.26, 0]}>
+          <cylinderGeometry args={[0.032, 0.04, 0.46, 10]} />
+          <meshStandardMaterial color="#6C412A" roughness={0.75} />
+        </mesh>
+        {/* Cage Floor */}
+        <mesh position={[0, 0.5, 0]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.035, 18]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} />
+        </mesh>
+        {/* Cage Top Ring & Dome */}
+        <mesh position={[0, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.27, 0.014, 8, 24]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.7} roughness={0.28} />
+        </mesh>
+        <mesh position={[0, 0.92, 0]}>
+          <sphereGeometry args={[0.27, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} wireframe />
+        </mesh>
+        {/* Cage Vertical Bars (leaving front door opening clear) */}
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((idx) => {
+          const angle = (idx / 10) * Math.PI * 2;
+          // Leave front sector open for the hinged door
+          if (Math.sin(angle) > 0.72 && Math.abs(Math.cos(angle)) < 0.65) return null;
+          return (
+            <mesh key={idx} position={[Math.cos(angle) * 0.26, 0.71, Math.sin(angle) * 0.26]}>
+              <cylinderGeometry args={[0.007, 0.007, 0.42, 6]} />
+              <meshStandardMaterial color="#D6B779" metalness={0.72} roughness={0.28} />
+            </mesh>
+          );
+        })}
+        {/* Hinged Front Cage Door */}
+        <group ref={cageDoorRef} position={[-0.17, 0.71, 0.2]}>
+          <RoundedBox args={[0.32, 0.36, 0.016]} radius={0.005} position={[0.16, 0, 0]}>
+            <meshStandardMaterial color="#E7CC91" metalness={0.7} roughness={0.28} wireframe />
+          </RoundedBox>
+        </group>
+      </group>
+
+      {/* 2. WOODEN WRITING TABLE */}
+      <group position={[0.32, -0.74, -116.36]}>
+        <RoundedBox args={[1.05, 0.06, 0.62]} radius={0.02} position={[0, 0.58, 0]}>
+          <meshStandardMaterial color="#8F5C38" roughness={0.68} />
+        </RoundedBox>
+        {[
+          [-0.45, 0.29, -0.24],
+          [0.45, 0.29, -0.24],
+          [-0.45, 0.29, 0.24],
+          [0.45, 0.29, 0.24],
+        ].map((pos, idx) => (
+          <mesh key={idx} position={pos}>
+            <cylinderGeometry args={[0.028, 0.024, 0.58, 8]} />
+            <meshStandardMaterial color="#6C412A" roughness={0.75} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* 3. FOUR INDIVIDUAL LETTERS (3 cream + 1 special emerald & gold card) */}
+      {[0, 1, 2, 3].map((idx) => (
+        <group
+          key={idx}
+          ref={(el) => {
+            letterRefs.current[idx] = el;
+          }}
+        >
+          <RoundedBox args={[0.19, 0.018, 0.13]} radius={0.004}>
+            <meshStandardMaterial
+              color={idx === 3 ? '#174B45' : '#FFF4E0'}
+              roughness={idx === 3 ? 0.42 : 0.68}
+            />
+          </RoundedBox>
+          {idx === 3 && (
+            <>
+              <group ref={specialFlapRef} position={[0, 0.01, -0.065]}>
+                <mesh position={[0, 0, 0.04]}>
+                  <boxGeometry args={[0.18, 0.006, 0.08]} />
+                  <meshStandardMaterial color="#1F635B" roughness={0.45} />
+                </mesh>
+              </group>
+              <mesh position={[0, 0.013, 0]}>
+                <cylinderGeometry args={[0.022, 0.022, 0.008, 12]} />
+                <meshStandardMaterial color="#E7CC91" metalness={0.78} roughness={0.25} />
+              </mesh>
+            </>
+          )}
+        </group>
+      ))}
+
+      {/* 4. UNFOLDED LETTER PRESENTED TO VIEWER */}
+      <group ref={unfoldedPaperRef} visible={false}>
+        <RoundedBox args={[0.68, 0.86, 0.018]} radius={0.012}>
+          <meshStandardMaterial color="#FFF8EC" roughness={0.7} />
+        </RoundedBox>
+        {[-0.22, -0.11, 0, 0.11, 0.22].map((ly, idx) => (
+          <mesh key={idx} position={[0, ly, 0.012]}>
+            <boxGeometry args={[0.44, 0.016, 0.004]} />
+            <meshStandardMaterial color="#B89B72" roughness={0.8} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* 5. 3D PARROT */}
+      <group ref={parrotRef} position={PARROT_IN_CAGE}>
         <mesh rotation={[0.35, 0, 0]}>
-          <capsuleGeometry args={[0.075, 0.14, 4, 10]} />
+          <capsuleGeometry args={[0.072, 0.14, 4, 10]} />
           <meshStandardMaterial color="#3B9B64" roughness={0.55} />
         </mesh>
-        {/* Head */}
         <mesh position={[0, 0.13, 0.05]}>
-          <sphereGeometry args={[0.062, 12, 10]} />
+          <sphereGeometry args={[0.06, 12, 10]} />
           <meshStandardMaterial color="#46B072" roughness={0.5} />
         </mesh>
-        {/* Golden-Amber Beak */}
-        <mesh position={[0, 0.125, 0.125]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.024, 0.06, 8]} />
+        <mesh position={[0, 0.125, 0.122]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.023, 0.06, 8]} />
           <meshStandardMaterial color="#E7A93B" roughness={0.4} />
         </mesh>
-        {/* Eyes */}
-        {[-0.036, 0.036].map((ex) => (
-          <mesh key={ex} position={[ex, 0.145, 0.085]}>
+        {[-0.035, 0.035].map((ex) => (
+          <mesh key={ex} position={[ex, 0.145, 0.082]}>
             <sphereGeometry args={[0.01, 6, 6]} />
             <meshBasicMaterial color="#181210" />
           </mesh>
         ))}
-        {/* Tail Feathers */}
         <mesh position={[0, -0.14, -0.12]} rotation={[-0.75, 0, 0]}>
-          <coneGeometry args={[0.035, 0.22, 6]} />
+          <coneGeometry args={[0.034, 0.21, 6]} />
           <meshStandardMaterial color="#D65A68" roughness={0.55} />
         </mesh>
-        {/* Flapping Wings */}
-        <group ref={leftWingRef} position={[-0.07, 0.04, 0]}>
-          <mesh position={[-0.09, 0, -0.02]} rotation={[0.2, 0, 0.2]} scale={[1.8, 0.22, 0.9]}>
-            <sphereGeometry args={[0.065, 8, 8]} />
+        <group ref={leftWingRef} position={[-0.068, 0.04, 0]}>
+          <mesh position={[-0.085, 0, -0.02]} rotation={[0.2, 0, 0.2]} scale={[1.8, 0.22, 0.9]}>
+            <sphereGeometry args={[0.062, 8, 8]} />
             <meshStandardMaterial color="#2D7E52" roughness={0.55} />
           </mesh>
         </group>
-        <group ref={rightWingRef} position={[0.07, 0.04, 0]}>
-          <mesh position={[0.09, 0, -0.02]} rotation={[0.2, 0, -0.2]} scale={[1.8, 0.22, 0.9]}>
-            <sphereGeometry args={[0.065, 8, 8]} />
+        <group ref={rightWingRef} position={[0.068, 0.04, 0]}>
+          <mesh position={[0.085, 0, -0.02]} rotation={[0.2, 0, -0.2]} scale={[1.8, 0.22, 0.9]}>
+            <sphereGeometry args={[0.062, 8, 8]} />
             <meshStandardMaterial color="#2D7E52" roughness={0.55} />
-          </mesh>
-        </group>
-
-        {/* Bundle of Other Letters Carried Initially */}
-        <group ref={bundleRef} position={[0, -0.08, 0.09]}>
-          {[-0.03, 0, 0.03].map((bx, idx) => (
-            <RoundedBox
-              key={idx}
-              args={[0.14, 0.015, 0.1]}
-              radius={0.004}
-              position={[bx, -idx * 0.018, 0]}
-              rotation={[0.2, idx * 0.15, 0]}
-            >
-              <meshStandardMaterial color="#FFF4E0" roughness={0.65} />
-            </RoundedBox>
-          ))}
-        </group>
-
-        {/* Special Emerald & Gold Envelope Carried in Beak */}
-        <group ref={specialEnvRef} position={[0, 0.08, 0.18]} rotation={[0.2, 0, 0]}>
-          <RoundedBox args={[0.2, 0.02, 0.13]} radius={0.005}>
-            <meshStandardMaterial color="#174B45" roughness={0.45} />
-          </RoundedBox>
-          <mesh position={[0, 0.012, 0]}>
-            <cylinderGeometry args={[0.022, 0.022, 0.008, 12]} />
-            <meshStandardMaterial color="#E7CC91" metalness={0.75} roughness={0.25} />
           </mesh>
         </group>
       </group>
 
-      {/* Unfolded Letter Presented Toward Camera */}
-      <group ref={unfoldedLetterRef} visible={false}>
-        <RoundedBox args={[0.65, 0.82, 0.018]} radius={0.012}>
-          <meshStandardMaterial color="#FFF8EC" roughness={0.72} />
+      {/* 6. LIGHTWEIGHT 3D HUMAN LETTER OWNER (No photo textures) */}
+      <group ref={ownerRef} position={OWNER_START}>
+        {/* Articulated Legs */}
+        <group ref={ownerLegLRef} position={[-0.095, 0.66, 0]}>
+          <mesh position={[0, -0.3, 0]}>
+            <capsuleGeometry args={[0.068, 0.5, 4, 10]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+          <RoundedBox args={[0.11, 0.07, 0.19]} radius={0.02} position={[0, -0.61, 0.03]}>
+            <meshStandardMaterial color="#3B2E2A" roughness={0.7} />
+          </RoundedBox>
+        </group>
+        <group ref={ownerLegRRef} position={[0.095, 0.66, 0]}>
+          <mesh position={[0, -0.3, 0]}>
+            <capsuleGeometry args={[0.068, 0.5, 4, 10]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+          <RoundedBox args={[0.11, 0.07, 0.19]} radius={0.02} position={[0, -0.61, 0.03]}>
+            <meshStandardMaterial color="#3B2E2A" roughness={0.7} />
+          </RoundedBox>
+        </group>
+
+        {/* Torso — Warm Blue Casual Shirt */}
+        <RoundedBox args={[0.36, 0.48, 0.2]} radius={0.07} position={[0, 0.94, 0]}>
+          <meshStandardMaterial color="#246A94" roughness={0.72} />
         </RoundedBox>
-        {[-0.18, -0.08, 0.02, 0.12, 0.22].map((ly, idx) => (
-          <mesh key={idx} position={[0, ly, 0.012]}>
-            <boxGeometry args={[0.42, 0.016, 0.004]} />
-            <meshStandardMaterial color="#B89B72" roughness={0.8} />
+        {/* Collar */}
+        {[-0.06, 0.06].map((cx, idx) => (
+          <mesh
+            key={idx}
+            position={[cx, 1.18, 0.06]}
+            rotation={[0.25, idx === 0 ? 0.3 : -0.3, idx === 0 ? 0.35 : -0.35]}
+          >
+            <boxGeometry args={[0.08, 0.06, 0.022]} />
+            <meshStandardMaterial color="#2C7AA8" roughness={0.7} />
           </mesh>
         ))}
+
+        {/* Neck */}
+        <mesh position={[0, 1.24, 0]}>
+          <cylinderGeometry args={[0.056, 0.065, 0.12, 10]} />
+          <meshStandardMaterial color="#D9A782" roughness={0.68} />
+        </mesh>
+
+        {/* Arms & Hands */}
+        <group ref={ownerArmLRef} position={[-0.23, 1.13, 0]}>
+          <mesh position={[0, -0.14, 0]}>
+            <capsuleGeometry args={[0.054, 0.24, 4, 8]} />
+            <meshStandardMaterial color="#246A94" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.34, 0.04]} rotation={[-0.3, 0, 0]}>
+            <capsuleGeometry args={[0.042, 0.2, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, -0.45, 0.08]}>
+            <sphereGeometry args={[0.044, 8, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+        <group ref={ownerArmRRef} position={[0.23, 1.13, 0]}>
+          <mesh position={[0, -0.14, 0]}>
+            <capsuleGeometry args={[0.054, 0.24, 4, 8]} />
+            <meshStandardMaterial color="#246A94" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.34, 0.04]} rotation={[-0.3, 0, 0]}>
+            <capsuleGeometry args={[0.042, 0.2, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, -0.45, 0.08]}>
+            <sphereGeometry args={[0.044, 8, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Sculpted 3D Head, Hair, Eyes & Smile */}
+        <group ref={ownerHeadRef} position={[0, 1.44, 0.01]}>
+          <mesh>
+            <sphereGeometry args={[0.155, 16, 14]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          {/* Hair Cap */}
+          <mesh position={[0, 0.045, -0.015]} scale={[1.04, 0.96, 1.04]}>
+            <sphereGeometry args={[0.158, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+            <meshStandardMaterial color="#241D1A" roughness={0.82} />
+          </mesh>
+          {/* Eyes & Blinking Lids */}
+          {[-0.052, 0.052].map((ex, idx) => (
+            <group key={idx} position={[ex, 0.015, 0.138]}>
+              <mesh>
+                <sphereGeometry args={[0.018, 8, 8]} />
+                <meshBasicMaterial color="#1E1816" />
+              </mesh>
+              <mesh
+                ref={idx === 0 ? ownerLidLRef : ownerLidRRef}
+                position={[0, 0.002, 0.005]}
+                scale={[1, 0.08, 1]}
+              >
+                <sphereGeometry args={[0.019, 8, 8]} />
+                <meshStandardMaterial color="#D9A782" roughness={0.68} />
+              </mesh>
+            </group>
+          ))}
+          {/* Gentle Warm Smile */}
+          <mesh position={[0, -0.048, 0.142]} rotation={[0.1, 0, Math.PI]}>
+            <torusGeometry args={[0.028, 0.005, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#7A463B" roughness={0.6} />
+          </mesh>
+        </group>
       </group>
     </group>
   );

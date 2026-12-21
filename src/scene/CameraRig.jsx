@@ -227,8 +227,8 @@ export default function CameraRig() {
     if (currentPhase === PHASES.FINALE) {
       if (finaleStage === 'opening' || finaleStage === 'reading') {
         return {
-          position: [0, 1.32, -112.4 + (isMobile ? 1.15 : 0)],
-          target: [0, 0.55, -116.5],
+          position: [0, 1.28, -111.35 + (isMobile ? 1.35 : 0)],
+          target: [0, 0.45, -115.6],
           isFocused: true,
         };
       }
