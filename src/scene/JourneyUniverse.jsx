@@ -139,6 +139,7 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
   const rightVec = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(), []);
   const rotMat = useMemo(() => new THREE.Matrix4(), []);
+  const targetQuat = useMemo(() => new THREE.Quaternion(), []);
   const coachPosVec = useMemo(() => new THREE.Vector3(), []);
 
   // Sync train start/goal when a new station (-1..6) is requested
@@ -200,11 +201,13 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
     // Place train origin strictly on rail top surface (y = posVec.y + RAIL_TOP_OFFSET)
     locoRef.current.position.set(posVec.x, posVec.y + RAIL_TOP_OFFSET, posVec.z);
 
-    // Build orthonormal basis with consistent UP_AXIS so train never rolls or tilts sideways
+    // Build orthonormal basis with consistent UP_AXIS and smooth quaternion slerp
     rightVec.crossVectors(UP_AXIS, tanVec).normalize();
     upVec.crossVectors(tanVec, rightVec).normalize();
     rotMat.makeBasis(rightVec, upVec, tanVec);
-    locoRef.current.quaternion.setFromRotationMatrix(rotMat);
+    targetQuat.setFromRotationMatrix(rotMat);
+    const rotSmooth = prefersReducedMotion || !isTrainTravelling ? 1 : 1 - Math.exp(-12 * dt);
+    locoRef.current.quaternion.slerp(targetQuat, rotSmooth);
 
     // Update shared CameraRig tracking state
     journeyTrainState.t = currentT;
@@ -225,7 +228,8 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
       rightVec.crossVectors(UP_AXIS, tanVec).normalize();
       upVec.crossVectors(tanVec, rightVec).normalize();
       rotMat.makeBasis(rightVec, upVec, tanVec);
-      coachRef.current.quaternion.setFromRotationMatrix(rotMat);
+      targetQuat.setFromRotationMatrix(rotMat);
+      coachRef.current.quaternion.slerp(targetQuat, rotSmooth);
     }
 
     // Spin wheels proportionally to actual distance travelled

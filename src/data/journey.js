@@ -97,6 +97,7 @@ export function getJourneyRailwayCurve() {
       ),
     ];
     cachedCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.45);
+    cachedCurve.arcLengthDivisions = 600;
   }
   return cachedCurve;
 }

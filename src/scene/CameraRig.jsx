@@ -41,6 +41,7 @@ export default function CameraRig() {
   const basePos = useRef(new THREE.Vector3(0, 2.2, 8.2));
   const targetLookAt = useRef(new THREE.Vector3(0, 0.55, 0));
   const touchPanRef = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0 });
+  const tempLookVec = useMemo(() => new THREE.Vector3(), []);
   const hasMounted = useRef(false);
 
   const desiredCamera = useMemo(() => {
@@ -277,6 +278,10 @@ export default function CameraRig() {
   }, [camera, isMobile, isSmallPhone, phaseConfig.fov]);
 
   useEffect(() => {
+    if (currentPhase === PHASES.JOURNEY && isTrainTravelling) {
+      return undefined;
+    }
+
     const [tx, ty, tz] = desiredCamera.position;
     const [lx, ly, lz] = desiredCamera.target;
 
@@ -370,19 +375,19 @@ export default function CameraRig() {
   }, [prefersReducedMotion]);
 
   useFrame(({ pointer }, delta) => {
+    const dt = Math.min(delta, 0.05);
     if (currentPhase === PHASES.JOURNEY && (isTrainTravelling || journeyTrainState.isTravelling)) {
       const wp = journeyTrainState.worldPos;
-      const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-4.2 * delta);
-      const sideX = wp.x >= 0 ? -1.85 : 1.85;
+      const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-5.0 * dt);
+      // Smooth continuous side offset (never flips across wp.x === 0)
+      const sideX = Math.tanh(-wp.x * 0.42) * 1.75;
       const targetCamX = wp.x + sideX * (isMobile ? 0.72 : 1);
       const targetCamY = wp.y + (isMobile ? 2.0 : 1.58);
       const targetCamZ = wp.z + (isMobile ? 4.35 : 3.25);
 
       basePos.current.set(targetCamX, targetCamY, targetCamZ);
-      targetLookAt.current.lerp(
-        new THREE.Vector3(wp.x, wp.y + 0.32, wp.z),
-        followSmooth
-      );
+      tempLookVec.set(wp.x, wp.y + 0.32, wp.z);
+      targetLookAt.current.lerp(tempLookVec, followSmooth);
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, followSmooth);
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, followSmooth);
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, followSmooth);
