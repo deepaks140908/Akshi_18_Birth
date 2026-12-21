@@ -95,17 +95,22 @@ const MilestonePlatform = memo(function MilestonePlatform({
       {/* Symbolic 3D Illustration */}
       <JourneySymbol type={milestone.symbol} isActive={active} />
 
-      {/* Minimal Floating Milestone Number + Title */}
-      <Text
-        position={[0, -0.22, 0.88]}
-        fontSize={0.11}
-        color={THEME.colors.champagneGold}
-        anchorX="center"
-        anchorY="middle"
-        fillOpacity={isDimmed ? 0.35 : 0.92}
-      >
-        {`${milestone.number} · ${milestone.title}`}
-      </Text>
+      {/* Minimal Floating Milestone Number + Title (hidden when selected so panel shows it cleanly) */}
+      {!isSelected && (
+        <Text
+          position={[0, -0.52, 0.96]}
+          fontSize={0.105}
+          maxWidth={1.65}
+          lineHeight={1.18}
+          textAlign="center"
+          color={THEME.colors.champagneGold}
+          anchorX="center"
+          anchorY="middle"
+          fillOpacity={isDimmed ? 0.22 : 0.92}
+        >
+          {`${milestone.number} · ${milestone.title}`}
+        </Text>
+      )}
     </group>
   );
 });
@@ -121,9 +126,9 @@ export default function JourneyUniverse() {
 
   const { mainPathGeo, trailGeo } = useMemo(() => {
     const points = [
-      new THREE.Vector3(0, -0.45, -19.5),
+      new THREE.Vector3(0, -0.58, -19.5),
       ...JOURNEY_MILESTONES.map(
-        (m) => new THREE.Vector3(m.position[0], m.position[1] + 0.06, m.position[2])
+        (m) => new THREE.Vector3(m.position[0], m.position[1] - 0.14, m.position[2])
       ),
     ];
     const curve = new THREE.CatmullRomCurve3(points);

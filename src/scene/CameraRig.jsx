@@ -154,10 +154,11 @@ export default function CameraRig() {
         return {
           position: [
             m.position[0] + m.cameraOffset[0],
-            m.position[1] + m.cameraOffset[1],
-            m.position[2] + m.cameraOffset[2] + (isMobile ? 1.1 : 0),
+            m.position[1] + m.cameraOffset[1] + (isMobile ? 0.35 : 0),
+            m.position[2] + m.cameraOffset[2] + (isMobile ? 1.85 : 0.45),
           ],
-          target: [m.position[0], m.position[1] + 0.45, m.position[2]],
+          // Aim slightly lower so the 3D sculpture sits clearly ABOVE the bottom milestone panel
+          target: [m.position[0], m.position[1] + (isMobile ? 0.05 : 0.18), m.position[2]],
           isFocused: true,
         };
       }
