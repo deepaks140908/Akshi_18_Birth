@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -8,121 +8,505 @@ import { WORLD_ZONES } from '../../data/littleWorld';
 import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useViewport } from '../../hooks/useViewport';
+import { getFabricTexture } from '../../utils/proceduralTextures';
+import { getTeddySnorePhaseTime, startTeddySnore, stopTeddySnore } from '../../utils/audioEngine';
 import SleepyKingdom from './SleepyKingdom';
 import PhoneWorld from './PhoneWorld';
 import SeriesCinema from './SeriesCinema';
 import LittleThingsGarden from './LittleThingsGarden';
 
 const HUB_POS = new THREE.Vector3(0, -0.82, -83.5);
+const SLEEPY_PARK_POS = new THREE.Vector3(-4.02, -0.65, -81.1);
+const SLEEPY_DISMOUNT_POS = new THREE.Vector3(-4.26, -0.64, -81.18);
+const SLEEPY_BED_EDGE_POS = new THREE.Vector3(-4.88, -0.64, -81.55);
+const SLEEPY_BED_POS = new THREE.Vector3(-5.36, -0.27, -81.72);
 
 /**
- * Rabbit + Parked/Riding Bicycle inside Akshi's Little Adventure World.
- * Rides along the curved pathways between destinations; slows & parks
- * beside the selected zone, and hops back on when leaving.
+ * Single Shared Teddy Bear + Vintage Bicycle Character in Akshi's Little World.
+ * - Rides along the curved pathways between destinations.
+ * - When entering Sleepy Kingdom: slows down, parks the bicycle beside the bed,
+ *   dismounts, walks to the bed, climbs up, lies down on the pillow, pulls the
+ *   blanket over its body, closes its eyes, and gently snores with floating "Z z Z".
+ * - Clicking the sleeping teddy wakes it briefly before it returns to sleep.
  */
-const AdventureBikeCompanion = memo(function AdventureBikeCompanion({
+const AdventureTeddyBike = memo(function AdventureTeddyBike({
   isPhaseActive,
   activeZone,
+  isAudioEnabled,
+  showWorldMessage,
 }) {
-  const groupRef = useRef(null);
+  const bikeGroupRef = useRef(null);
+  const teddyGroupRef = useRef(null);
+  const teddyBodyRef = useRef(null);
+  const teddyHeadRef = useRef(null);
+  const teddyNoseRef = useRef(null);
+  const teddyCheekLRef = useRef(null);
+  const teddyCheekRRef = useRef(null);
+  const teddyArmLRef = useRef(null);
+  const teddyArmRRef = useRef(null);
+  const teddyLegLRef = useRef(null);
+  const teddyLegRRef = useRef(null);
   const wheelFrontRef = useRef(null);
   const wheelRearRef = useRef(null);
-  const earLRef = useRef(null);
-  const earRRef = useRef(null);
+  const blanketRef = useRef(null);
+  const z1Ref = useRef(null);
+  const z2Ref = useRef(null);
+  const z3Ref = useRef(null);
+
   const prefersReducedMotion = useReducedMotion();
 
-  const currentPosRef = useRef(new THREE.Vector3(0, -0.82, -82.0));
+  const bikePosRef = useRef(new THREE.Vector3(0, -0.82, -82.0));
+  const teddyPosRef = useRef(new THREE.Vector3(0, -0.35, -82.0));
   const orbitAngleRef = useRef(0);
+  const stageRef = useRef('RIDING'); // 'RIDING' | 'RIDING_TO_SLEEPY' | 'DISMOUNTING' | 'WALKING_TO_BED' | 'CLIMBING_BED' | 'LYING_DOWN' | 'PULLING_BLANKET' | 'SLEEPING'
+  const stageTimeRef = useRef(0);
+  const wakeTimerRef = useRef(null);
+
+  const [isSleepingEyes, setIsSleepingEyes] = useState(false);
+  const [isTeddyAwake, setIsTeddyAwake] = useState(false);
+
+  const teddyFurTex = useMemo(() => getFabricTexture('#C89E72'), []);
+  const blanketTex = useMemo(() => getFabricTexture('#FAD2DC'), []);
 
   const materials = useMemo(
     () => ({
-      fur: new THREE.MeshStandardMaterial({ color: '#FFFDF8', roughness: 0.78 }),
+      furMain: new THREE.MeshStandardMaterial({ map: teddyFurTex, roughness: 0.88 }),
+      furHead: new THREE.MeshStandardMaterial({ map: teddyFurTex, color: '#D8B388', roughness: 0.85 }),
+      earInner: new THREE.MeshStandardMaterial({ color: '#FAD2DC', roughness: 0.75 }),
+      muzzle: new THREE.MeshStandardMaterial({ color: '#F3DFBE', roughness: 0.8 }),
+      nose: new THREE.MeshStandardMaterial({ color: '#4A3228', roughness: 0.5 }),
+      cheek: new THREE.MeshStandardMaterial({ color: '#F4A6A6', roughness: 0.75 }),
+      eyeOpen: new THREE.MeshStandardMaterial({ color: '#18241C', roughness: 0.2 }),
       scarf: new THREE.MeshStandardMaterial({ color: THEME.colors.flowerYellow, roughness: 0.55 }),
       frame: new THREE.MeshStandardMaterial({ color: THEME.colors.deepForest, roughness: 0.45 }),
       gold: new THREE.MeshStandardMaterial({ color: THEME.colors.champagneGold, metalness: 0.65, roughness: 0.3 }),
       tire: new THREE.MeshStandardMaterial({ color: '#333834', roughness: 0.85 }),
+      blanket: new THREE.MeshStandardMaterial({ map: blanketTex, roughness: 0.82 }),
     }),
-    []
+    [teddyFurTex, blanketTex]
   );
 
+  useEffect(() => {
+    return () => {
+      Object.values(materials).forEach((m) => m.dispose());
+    };
+  }, [materials]);
+
+  // Transition cleanly into or out of Sleepy Kingdom
+  useEffect(() => {
+    if (!isPhaseActive) {
+      stopTeddySnore();
+      return;
+    }
+
+    if (activeZone?.id === 'sleepy-kingdom') {
+      if (
+        stageRef.current === 'RIDING' ||
+        stageRef.current === 'RIDING_TO_SLEEPY'
+      ) {
+        stageRef.current = prefersReducedMotion ? 'SLEEPING' : 'RIDING_TO_SLEEPY';
+        stageTimeRef.current = 0;
+        if (prefersReducedMotion) {
+          bikePosRef.current.copy(SLEEPY_PARK_POS);
+          teddyPosRef.current.copy(SLEEPY_BED_POS);
+          setIsSleepingEyes(true);
+        }
+      }
+    } else {
+      stopTeddySnore();
+      setIsSleepingEyes(false);
+      setIsTeddyAwake(false);
+      stageRef.current = 'RIDING';
+      stageTimeRef.current = 0;
+    }
+  }, [isPhaseActive, activeZone, prefersReducedMotion]);
+
+  // Manage soft teddy snore audio strictly while asleep in Sleepy Kingdom
+  useEffect(() => {
+    const shouldSnore =
+      isPhaseActive &&
+      activeZone?.id === 'sleepy-kingdom' &&
+      isSleepingEyes &&
+      !isTeddyAwake &&
+      isAudioEnabled;
+
+    if (shouldSnore) {
+      startTeddySnore(true);
+    } else {
+      stopTeddySnore();
+    }
+    return () => {
+      stopTeddySnore();
+    };
+  }, [isPhaseActive, activeZone, isSleepingEyes, isTeddyAwake, isAudioEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
+      stopTeddySnore();
+    };
+  }, []);
+
   useFrame(({ clock }, delta) => {
-    if (!isPhaseActive || !groupRef.current) return;
+    if (!isPhaseActive || !bikeGroupRef.current || !teddyGroupRef.current) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
+    stageTimeRef.current += dt;
+    const st = stageTimeRef.current;
 
-    let targetPos;
-    let isMoving = false;
+    const stage = stageRef.current;
 
-    if (activeZone) {
-      targetPos = new THREE.Vector3(...activeZone.bikeParkPosition);
-      isMoving = currentPosRef.current.distanceTo(targetPos) > 0.14;
-    } else {
-      orbitAngleRef.current += dt * (prefersReducedMotion ? 0.1 : 0.42);
-      const a = orbitAngleRef.current;
-      targetPos = new THREE.Vector3(
-        Math.sin(a) * 2.55,
-        -0.82,
-        -83.6 + Math.cos(a) * 2.15
+    if (stage === 'RIDING' || stage === 'RIDING_TO_SLEEPY') {
+      let targetBikePos;
+      if (stage === 'RIDING_TO_SLEEPY') {
+        targetBikePos = SLEEPY_PARK_POS;
+      } else if (activeZone) {
+        targetBikePos = new THREE.Vector3(...activeZone.bikeParkPosition);
+      } else {
+        orbitAngleRef.current += dt * (prefersReducedMotion ? 0.1 : 0.42);
+        const a = orbitAngleRef.current;
+        targetBikePos = new THREE.Vector3(
+          Math.sin(a) * 2.55,
+          -0.82,
+          -83.6 + Math.cos(a) * 2.15
+        );
+      }
+
+      const prev = bikePosRef.current.clone();
+      const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-(activeZone ? 2.2 : 4.2) * dt);
+      bikePosRef.current.lerp(targetBikePos, smooth);
+      const dist = bikePosRef.current.distanceTo(prev);
+
+      bikeGroupRef.current.position.copy(bikePosRef.current);
+      if (dist > 0.002) {
+        const look = bikePosRef.current.clone().add(bikePosRef.current.clone().sub(prev));
+        bikeGroupRef.current.lookAt(look);
+      }
+
+      const wheelRot = (dist / 0.18) * 1.4;
+      if (wheelFrontRef.current) wheelFrontRef.current.rotation.x += wheelRot;
+      if (wheelRearRef.current) wheelRearRef.current.rotation.x += wheelRot;
+
+      // Teddy sits upright on the bicycle saddle
+      teddyPosRef.current.set(
+        bikePosRef.current.x,
+        bikePosRef.current.y + 0.44,
+        bikePosRef.current.z
       );
-      isMoving = true;
+      teddyGroupRef.current.position.copy(teddyPosRef.current);
+      teddyGroupRef.current.rotation.set(0.12, bikeGroupRef.current.rotation.y, 0);
+
+      // Pedalling legs & handlebar arms
+      const ped = t * 5.2;
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = -0.45 + Math.sin(ped) * 0.28;
+        teddyLegRRef.current.rotation.x = -0.45 - Math.sin(ped) * 0.28;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = -0.95;
+        teddyArmRRef.current.rotation.x = -0.95;
+      }
+
+      if (blanketRef.current) blanketRef.current.visible = false;
+
+      if (
+        stage === 'RIDING_TO_SLEEPY' &&
+        bikePosRef.current.distanceTo(SLEEPY_PARK_POS) < 0.12
+      ) {
+        stageRef.current = 'DISMOUNTING';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'DISMOUNTING') {
+      // Bicycle stays parked beside the bed; teddy steps down onto the terrace
+      bikeGroupRef.current.position.copy(SLEEPY_PARK_POS);
+      const p = Math.min(st / 0.65, 1);
+      teddyPosRef.current.lerpVectors(
+        new THREE.Vector3(SLEEPY_PARK_POS.x, SLEEPY_PARK_POS.y + 0.44, SLEEPY_PARK_POS.z),
+        SLEEPY_DISMOUNT_POS,
+        p
+      );
+      teddyGroupRef.current.position.copy(teddyPosRef.current);
+      teddyGroupRef.current.rotation.set(0, -Math.PI * 0.55, 0);
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = 0;
+        teddyLegRRef.current.rotation.x = 0;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = 0;
+        teddyArmRRef.current.rotation.x = 0;
+      }
+      if (p >= 1) {
+        stageRef.current = 'WALKING_TO_BED';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'WALKING_TO_BED') {
+      const p = Math.min(st / 1.1, 1);
+      teddyPosRef.current.lerpVectors(SLEEPY_DISMOUNT_POS, SLEEPY_BED_EDGE_POS, p);
+      const bob = Math.abs(Math.sin(st * 9)) * 0.04;
+      teddyGroupRef.current.position.set(
+        teddyPosRef.current.x,
+        teddyPosRef.current.y + bob,
+        teddyPosRef.current.z
+      );
+      teddyGroupRef.current.rotation.set(0, -Math.PI * 0.62, 0);
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = Math.sin(st * 9) * 0.35;
+        teddyLegRRef.current.rotation.x = -Math.sin(st * 9) * 0.35;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = -Math.sin(st * 9) * 0.25;
+        teddyArmRRef.current.rotation.x = Math.sin(st * 9) * 0.25;
+      }
+      if (p >= 1) {
+        stageRef.current = 'CLIMBING_BED';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'CLIMBING_BED') {
+      const p = Math.min(st / 0.8, 1);
+      teddyPosRef.current.lerpVectors(SLEEPY_BED_EDGE_POS, SLEEPY_BED_POS, p);
+      const arc = Math.sin(p * Math.PI) * 0.16;
+      teddyGroupRef.current.position.set(
+        teddyPosRef.current.x,
+        teddyPosRef.current.y + arc,
+        teddyPosRef.current.z
+      );
+      teddyGroupRef.current.rotation.set(0, THREE.MathUtils.lerp(-Math.PI * 0.62, 0, p), 0);
+      if (p >= 1) {
+        stageRef.current = 'LYING_DOWN';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'LYING_DOWN') {
+      const p = Math.min(st / 0.75, 1);
+      teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
+      // Lie down comfortably on its back so head rests on the pillow on the left (-X)
+      teddyGroupRef.current.rotation.set(0, 0, THREE.MathUtils.lerp(0, -Math.PI / 2, p));
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = 0;
+        teddyLegRRef.current.rotation.x = 0;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = 0.2;
+        teddyArmRRef.current.rotation.x = 0.2;
+      }
+      if (p >= 1) {
+        stageRef.current = 'PULLING_BLANKET';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'PULLING_BLANKET') {
+      const p = Math.min(st / 0.7, 1);
+      teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
+      teddyGroupRef.current.rotation.set(0, 0, -Math.PI / 2);
+      if (blanketRef.current) {
+        blanketRef.current.visible = true;
+        // Blanket slides gently from foot of bed up over the teddy's body, keeping face visible
+        blanketRef.current.position.set(
+          SLEEPY_BED_POS.x + 0.14 + (1 - p) * 0.22,
+          SLEEPY_BED_POS.y + 0.03,
+          SLEEPY_BED_POS.z
+        );
+      }
+      if (p >= 1) {
+        stageRef.current = 'SLEEPING';
+        stageTimeRef.current = 0;
+        setIsSleepingEyes(true);
+      }
+    } else if (stage === 'SLEEPING') {
+      bikeGroupRef.current.position.copy(SLEEPY_PARK_POS);
+      teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
+      teddyGroupRef.current.rotation.set(0, 0, -Math.PI / 2);
+
+      // Synced 3.2s "Khrrrr... Phew..." breathing & snoring
+      const audioPhase = getTeddySnorePhaseTime();
+      const cycle = audioPhase !== null ? audioPhase : t % 3.2;
+      let breath = 0;
+      let snorePuff = 0;
+      if (!isTeddyAwake) {
+        if (cycle < 1.35) {
+          breath = Math.sin((cycle / 1.35) * Math.PI) * 0.085;
+          snorePuff = Math.sin((cycle / 1.35) * Math.PI) * 0.12;
+        } else if (cycle >= 1.55 && cycle < 2.65) {
+          breath = Math.sin(((cycle - 1.55) / 1.1) * Math.PI) * 0.03;
+        }
+      }
+
+      if (teddyBodyRef.current) {
+        teddyBodyRef.current.scale.set(1 + breath * 0.7, 1.08 + breath, 0.92 + breath * 1.1);
+      }
+      if (blanketRef.current) {
+        blanketRef.current.visible = true;
+        blanketRef.current.position.set(
+          SLEEPY_BED_POS.x + 0.14,
+          SLEEPY_BED_POS.y + 0.03 + breath * 0.16,
+          SLEEPY_BED_POS.z
+        );
+        blanketRef.current.scale.y = 1 + breath * 0.55;
+      }
+      if (teddyNoseRef.current) {
+        teddyNoseRef.current.scale.setScalar(1 + snorePuff * 0.9);
+      }
+      if (teddyCheekLRef.current && teddyCheekRRef.current) {
+        const cs = 1 + snorePuff * 0.75;
+        teddyCheekLRef.current.scale.setScalar(cs);
+        teddyCheekRRef.current.scale.setScalar(cs);
+      }
+      if (teddyHeadRef.current) {
+        const look = isTeddyAwake ? Math.sin(t * 2.4) * 0.25 : 0;
+        const lift = isTeddyAwake ? 0.2 : 0;
+        teddyHeadRef.current.rotation.y = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.y, look, 0.14);
+        teddyHeadRef.current.rotation.x = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.x, lift, 0.14);
+      }
+
+      // Floating "Z z Z" letters above the sleeping teddy's head
+      [z1Ref, z2Ref, z3Ref].forEach((ref, idx) => {
+        if (!ref.current) return;
+        if (isTeddyAwake) {
+          ref.current.visible = false;
+          return;
+        }
+        ref.current.visible = true;
+        const p = (t * 0.42 + idx * 0.33) % 1;
+        ref.current.position.y = SLEEPY_BED_POS.y + 0.24 + p * 0.42;
+        ref.current.position.x = SLEEPY_BED_POS.x - 0.34 + Math.sin(t * 1.6 + idx) * 0.04;
+        ref.current.fillOpacity = Math.sin(p * Math.PI) * 0.92;
+      });
     }
 
-    const prev = currentPosRef.current.clone();
-    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-(activeZone ? 2.4 : 4.5) * dt);
-    currentPosRef.current.lerp(targetPos, smooth);
-    const dist = currentPosRef.current.distanceTo(prev);
-
-    groupRef.current.position.copy(currentPosRef.current);
-    if (dist > 0.002) {
-      const look = currentPosRef.current.clone().add(currentPosRef.current.clone().sub(prev));
-      groupRef.current.lookAt(look);
-    }
-
-    const wheelRot = (dist / 0.18) * 1.4;
-    if (wheelFrontRef.current) wheelFrontRef.current.rotation.x += wheelRot;
-    if (wheelRearRef.current) wheelRearRef.current.rotation.x += wheelRot;
-
-    if (earLRef.current && earRRef.current && !prefersReducedMotion) {
-      const bounce = isMoving ? Math.sin(t * 10) * 0.1 : Math.sin(t * 2.4) * 0.04;
-      earLRef.current.rotation.z = 0.14 + bounce;
-      earRRef.current.rotation.z = -0.14 - bounce;
+    if (stage !== 'SLEEPING') {
+      [z1Ref, z2Ref, z3Ref].forEach((ref) => {
+        if (ref.current) ref.current.visible = false;
+      });
     }
   });
+
+  const handleTeddyClick = (e) => {
+    if (stageRef.current !== 'SLEEPING') return;
+    e.stopPropagation();
+    setIsTeddyAwake(true);
+    setIsSleepingEyes(false);
+    if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
+    wakeTimerRef.current = setTimeout(() => {
+      setIsTeddyAwake(false);
+      setIsSleepingEyes(true);
+    }, 2800);
+    showWorldMessage?.(
+      'Sleepy Teddy 🧸',
+      'Mmm... 5 more minutes please! *yawn* ... Khrrrr... Phew... 😴',
+      '#D6B779'
+    );
+  };
 
   if (!isPhaseActive) return null;
 
   return (
-    <group ref={groupRef} position={[0, -0.82, -82.0]} scale={0.78}>
-      <mesh ref={wheelRearRef} position={[0, 0.18, -0.32]} rotation={[0, Math.PI / 2, 0]} material={materials.tire}>
-        <torusGeometry args={[0.18, 0.025, 6, 16]} />
-      </mesh>
-      <mesh ref={wheelFrontRef} position={[0, 0.18, 0.32]} rotation={[0, Math.PI / 2, 0]} material={materials.tire}>
-        <torusGeometry args={[0.18, 0.025, 6, 16]} />
-      </mesh>
-      <mesh position={[0, 0.36, 0]} rotation={[1.4, 0, 0]} material={materials.frame}>
-        <cylinderGeometry args={[0.016, 0.016, 0.56, 6]} />
-      </mesh>
-      <mesh position={[0, 0.54, 0.24]} rotation={[0, 0, Math.PI / 2]} material={materials.gold}>
-        <cylinderGeometry args={[0.012, 0.012, 0.32, 6]} />
-      </mesh>
-      {/* Cute Rabbit Rider */}
-      <group position={[0, 0.56, -0.06]}>
-        <mesh position={[0, 0.16, 0]} material={materials.fur}>
-          <sphereGeometry args={[0.15, 12, 10]} />
+    <group>
+      {/* Parked / Riding Vintage Bicycle */}
+      <group ref={bikeGroupRef} position={[0, -0.82, -82.0]} scale={0.78}>
+        <mesh ref={wheelRearRef} position={[0, 0.18, -0.32]} rotation={[0, Math.PI / 2, 0]} material={materials.tire}>
+          <torusGeometry args={[0.18, 0.025, 6, 16]} />
         </mesh>
-        <mesh position={[0, 0.31, 0.02]} rotation={[Math.PI / 2, 0, 0]} material={materials.scarf}>
-          <torusGeometry args={[0.11, 0.024, 6, 14]} />
+        <mesh ref={wheelFrontRef} position={[0, 0.18, 0.32]} rotation={[0, Math.PI / 2, 0]} material={materials.tire}>
+          <torusGeometry args={[0.18, 0.025, 6, 16]} />
         </mesh>
-        <mesh position={[0, 0.44, 0.04]} material={materials.fur}>
-          <sphereGeometry args={[0.16, 12, 10]} />
+        <mesh position={[0, 0.36, 0]} rotation={[1.4, 0, 0]} material={materials.frame}>
+          <cylinderGeometry args={[0.016, 0.016, 0.56, 6]} />
         </mesh>
-        <mesh ref={earLRef} position={[-0.07, 0.66, 0.02]} rotation={[0, 0, 0.14]} material={materials.fur}>
-          <capsuleGeometry args={[0.036, 0.18, 4, 6]} />
-        </mesh>
-        <mesh ref={earRRef} position={[0.07, 0.66, 0.02]} rotation={[0, 0, -0.14]} material={materials.fur}>
-          <capsuleGeometry args={[0.036, 0.18, 4, 6]} />
+        <mesh position={[0, 0.54, 0.24]} rotation={[0, 0, Math.PI / 2]} material={materials.gold}>
+          <cylinderGeometry args={[0.012, 0.012, 0.32, 6]} />
         </mesh>
       </group>
+
+      {/* Single Shared Teddy Bear (rides bicycle -> dismounts -> walks -> climbs into bed & sleeps) */}
+      <group ref={teddyGroupRef} position={[0, -0.38, -82.0]} scale={0.62} onClick={handleTeddyClick}>
+        {/* Plush Torso */}
+        <mesh ref={teddyBodyRef} position={[0, 0.16, 0]} scale={[1, 1.08, 0.92]} material={materials.furMain}>
+          <sphereGeometry args={[0.17, 14, 12]} />
+        </mesh>
+        {/* Scarf */}
+        <mesh position={[0, 0.32, 0.02]} rotation={[Math.PI / 2, 0, 0]} material={materials.scarf}>
+          <torusGeometry args={[0.12, 0.026, 6, 14]} />
+        </mesh>
+
+        {/* Plush Head */}
+        <group ref={teddyHeadRef} position={[0, 0.44, 0.03]}>
+          <mesh material={materials.furHead}>
+            <sphereGeometry args={[0.155, 16, 14]} />
+          </mesh>
+          {/* Teddy Ears */}
+          {[-0.12, 0.12].map((ex) => (
+            <group key={ex} position={[ex, 0.12, 0]}>
+              <mesh material={materials.furMain}>
+                <sphereGeometry args={[0.05, 10, 10]} />
+              </mesh>
+              <mesh position={[0, 0, 0.028]} material={materials.earInner}>
+                <sphereGeometry args={[0.028, 8, 8]} />
+              </mesh>
+            </group>
+          ))}
+          {/* Muzzle, Snore Nose & Cheeks */}
+          <mesh position={[0, -0.028, 0.13]} scale={[1.15, 0.85, 0.7]} material={materials.muzzle}>
+            <sphereGeometry args={[0.052, 10, 10]} />
+          </mesh>
+          <mesh ref={teddyNoseRef} position={[0, -0.008, 0.17]} material={materials.nose}>
+            <sphereGeometry args={[0.02, 8, 8]} />
+          </mesh>
+          <mesh ref={teddyCheekLRef} position={[-0.078, -0.032, 0.12]} material={materials.cheek}>
+            <sphereGeometry args={[0.024, 8, 8]} />
+          </mesh>
+          <mesh ref={teddyCheekRRef} position={[0.078, -0.032, 0.12]} material={materials.cheek}>
+            <sphereGeometry args={[0.024, 8, 8]} />
+          </mesh>
+
+          {/* Eyes (open while riding/awake, closed peaceful slits while sleeping) */}
+          {[-0.052, 0.052].map((ex) =>
+            isSleepingEyes && !isTeddyAwake ? (
+              <mesh key={ex} position={[ex, 0.03, 0.138]} rotation={[0, 0, Math.PI / 2]} material={materials.nose}>
+                <capsuleGeometry args={[0.006, 0.026, 4, 6]} />
+              </mesh>
+            ) : (
+              <mesh key={ex} position={[ex, 0.032, 0.136]} material={materials.eyeOpen}>
+                <sphereGeometry args={[0.018, 8, 8]} />
+              </mesh>
+            )
+          )}
+        </group>
+
+        {/* Arms */}
+        <mesh ref={teddyArmLRef} position={[-0.17, 0.22, 0.04]} material={materials.furMain}>
+          <capsuleGeometry args={[0.046, 0.14, 4, 8]} />
+        </mesh>
+        <mesh ref={teddyArmRRef} position={[0.17, 0.22, 0.04]} material={materials.furMain}>
+          <capsuleGeometry args={[0.046, 0.14, 4, 8]} />
+        </mesh>
+
+        {/* Legs */}
+        <mesh ref={teddyLegLRef} position={[-0.09, -0.02, 0.04]} material={materials.furMain}>
+          <capsuleGeometry args={[0.052, 0.14, 4, 8]} />
+        </mesh>
+        <mesh ref={teddyLegRRef} position={[0.09, -0.02, 0.04]} material={materials.furMain}>
+          <capsuleGeometry args={[0.052, 0.14, 4, 8]} />
+        </mesh>
+      </group>
+
+      {/* Cozy Small Blanket Pulled Over Sleeping Teddy */}
+      <RoundedBox
+        ref={blanketRef}
+        args={[0.28, 0.09, 0.3]}
+        radius={0.035}
+        position={[SLEEPY_BED_POS.x + 0.14, SLEEPY_BED_POS.y + 0.03, SLEEPY_BED_POS.z]}
+        material={materials.blanket}
+        visible={false}
+      />
+
+      {/* Tiny Floating "Z z Z" Letters Above Sleeping Teddy */}
+      <Text ref={z1Ref} position={[SLEEPY_BED_POS.x - 0.34, SLEEPY_BED_POS.y + 0.28, SLEEPY_BED_POS.z + 0.06]} fontSize={0.085} color="#D6B98C" anchorX="center" visible={false}>
+        Z
+      </Text>
+      <Text ref={z2Ref} position={[SLEEPY_BED_POS.x - 0.32, SLEEPY_BED_POS.y + 0.4, SLEEPY_BED_POS.z + 0.06]} fontSize={0.068} color="#F5C85C" anchorX="center" visible={false}>
+        z
+      </Text>
+      <Text ref={z3Ref} position={[SLEEPY_BED_POS.x - 0.35, SLEEPY_BED_POS.y + 0.52, SLEEPY_BED_POS.z + 0.06]} fontSize={0.055} color="#FFF9EC" anchorX="center" visible={false}>
+        Z
+      </Text>
     </group>
   );
 });
@@ -171,9 +555,6 @@ const CentralCompletionGift = memo(function CentralCompletionGift({ visible, onO
 
 /**
  * Phase 6 3D Scene: "Akshi's Little Adventure World"
- * Connected 3D meadow map showing all 4 destinations linked by curved pathways,
- * an integrated bicycle rabbit companion, smooth camera travel, and a
- * central completion gift once all 4 worlds are visited.
  */
 export default function LittleWorldUniverse() {
   const {
@@ -182,6 +563,7 @@ export default function LittleWorldUniverse() {
     visitedWorldZones,
     enterWorldZone,
     showWorldMessage,
+    isAudioEnabled,
   } = useExperience();
   const { isMobile } = useViewport();
 
@@ -189,7 +571,6 @@ export default function LittleWorldUniverse() {
   const activeZoneObj = WORLD_ZONES.find((z) => z.id === activeWorldZone) || null;
   const allVisited = visitedWorldZones.length >= WORLD_ZONES.length;
 
-  // Curved wooden/stone connecting pathways from Central Hub to each of the 4 destinations
   const pathwayGeometries = useMemo(() => {
     return WORLD_ZONES.map((zone) => {
       const end = new THREE.Vector3(zone.portalPosition[0], -0.78, zone.portalPosition[2]);
@@ -220,7 +601,7 @@ export default function LittleWorldUniverse() {
         </mesh>
       ))}
 
-      {/* All 4 Connected Miniature Worlds (on mobile focused view, only render active or overview) */}
+      {/* All 4 Connected Miniature Worlds */}
       {(!isMobile || activeWorldZone === null || activeWorldZone === 'sleepy-kingdom') && (
         <SleepyKingdom
           position={WORLD_ZONES[0].portalPosition}
@@ -250,8 +631,13 @@ export default function LittleWorldUniverse() {
         />
       )}
 
-      {/* Integrated Rabbit Bicycle Companion */}
-      <AdventureBikeCompanion isPhaseActive={isPhaseActive} activeZone={activeZoneObj} />
+      {/* Single Shared Teddy Bear & Vintage Bicycle */}
+      <AdventureTeddyBike
+        isPhaseActive={isPhaseActive}
+        activeZone={activeZoneObj}
+        isAudioEnabled={isAudioEnabled}
+        showWorldMessage={showWorldMessage}
+      />
 
       {/* Completion Gift Appears Only After All 4 Destinations Are Visited */}
       <CentralCompletionGift

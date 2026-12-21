@@ -1,70 +1,37 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { RoundedBox, Text } from '@react-three/drei';
+import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { SLEEPY_MESSAGES } from '../../data/littleWorld';
 import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { createSeededRandom } from '../../utils/random';
 import { getFabricTexture, getWoodTexture } from '../../utils/proceduralTextures';
-import { getTeddySnorePhaseTime, startTeddySnore, stopTeddySnore } from '../../utils/audioEngine';
 import { Star5Point3D } from '../shared/RealisticModels';
 
 /**
- * Zone 1: Sleepy Kingdom — Dreamy nighttime island with floating bed,
- * clickable pillow, sleeping character, glowing moon, clouds, stars, and fireflies.
+ * Zone 1: Sleepy Kingdom — Cosy bedroom terrace with bed, soft pillows,
+ * bedside table & lamp, window with moon & stars, clouds, and fireflies.
+ * The single shared AdventureTeddyBike character rides here, parks beside
+ * the bed, climbs in, pulls its blanket up, and sleeps on the pillow.
  */
 const SleepyKingdom = memo(function SleepyKingdom({
   position = [-5.2, -0.82, -82.0],
   isFocused = true,
   onSelectZone,
 }) {
-  const { showWorldMessage, isAudioEnabled } = useExperience();
+  const { showWorldMessage } = useExperience();
   const prefersReducedMotion = useReducedMotion();
 
   const [dreamyNight, setDreamyNight] = useState(false);
   const [pillowFloating, setPillowFloating] = useState(false);
-  const [rabbitOnBed, setRabbitOnBed] = useState(false);
-  const [isTeddyAwake, setIsTeddyAwake] = useState(false);
   const [msgIdx, setMsgIdx] = useState(0);
 
   const pillowRef = useRef();
-  const bedRabbitRef = useRef();
-  const teddyBellyRef = useRef();
-  const teddyHeadRef = useRef();
-  const teddyNoseRef = useRef();
-  const teddyCheekLRef = useRef();
-  const teddyCheekRRef = useRef();
-  const teddyBlanketRef = useRef();
-  const z1Ref = useRef();
-  const z2Ref = useRef();
-  const z3Ref = useRef();
-  const wakeTimerRef = useRef(null);
   const cloudsRef = useRef();
   const firefliesRef = useRef();
   const woodTex = useMemo(() => getWoodTexture(), []);
   const duvetTex = useMemo(() => getFabricTexture('#9670BD'), []);
-  const teddyFurTex = useMemo(() => getFabricTexture('#C89E72'), []);
-  const teddyBlanketTex = useMemo(() => getFabricTexture('#FAD2DC'), []);
-
-  // Manage soft teddy snore audio when focused & asleep
-  useEffect(() => {
-    if (isFocused && !isTeddyAwake && isAudioEnabled) {
-      startTeddySnore(true);
-    } else {
-      stopTeddySnore();
-    }
-    return () => {
-      stopTeddySnore();
-    };
-  }, [isFocused, isTeddyAwake, isAudioEnabled]);
-
-  useEffect(() => {
-    return () => {
-      if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
-      stopTeddySnore();
-    };
-  }, []);
 
   const fireflyGeo = useMemo(() => {
     const rand = createSeededRandom(601);
@@ -85,19 +52,12 @@ const SleepyKingdom = memo(function SleepyKingdom({
     const t = clock.getElapsedTime();
 
     if (pillowRef.current) {
-      const targetY = pillowFloating ? 0.42 + Math.sin(t * 2.5) * 0.08 : 0.24;
+      const targetY = pillowFloating ? 0.42 + Math.sin(t * 2.5) * 0.08 : 0.28;
       pillowRef.current.position.y = THREE.MathUtils.lerp(
         pillowRef.current.position.y,
         targetY,
         1 - Math.exp(-5 * delta)
       );
-    }
-    if (bedRabbitRef.current) {
-      const targetPos = rabbitOnBed ? [-0.25, 0.34, 0] : [0.95, 0.14, 0.55];
-      const smooth = 1 - Math.exp(-5 * delta);
-      bedRabbitRef.current.position.x = THREE.MathUtils.lerp(bedRabbitRef.current.position.x, targetPos[0], smooth);
-      bedRabbitRef.current.position.y = THREE.MathUtils.lerp(bedRabbitRef.current.position.y, targetPos[1], smooth);
-      bedRabbitRef.current.position.z = THREE.MathUtils.lerp(bedRabbitRef.current.position.z, targetPos[2], smooth);
     }
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y = Math.sin(t * 0.25) * 0.06;
@@ -105,76 +65,9 @@ const SleepyKingdom = memo(function SleepyKingdom({
     if (firefliesRef.current) {
       firefliesRef.current.rotation.y = t * 0.14;
     }
-
-    // Teddy sleeping & snoring animation (synced to 3.2s "Khrrrr... Phew..." cycle)
-    const audioPhase = getTeddySnorePhaseTime();
-    const cycle = audioPhase !== null ? audioPhase : t % 3.2;
-    let breath = 0;
-    let snorePuff = 0;
-    if (!isTeddyAwake) {
-      if (cycle < 1.35) {
-        // "Khrrrr..." inhale
-        breath = Math.sin((cycle / 1.35) * Math.PI) * 0.085;
-        snorePuff = Math.sin((cycle / 1.35) * Math.PI) * 0.12;
-      } else if (cycle >= 1.55 && cycle < 2.65) {
-        // "Phew..." gentle exhale
-        const u = (cycle - 1.55) / 1.1;
-        breath = Math.sin(u * Math.PI) * 0.03;
-      }
-    }
-
-    if (teddyBellyRef.current) {
-      teddyBellyRef.current.scale.set(1 + breath * 0.7, 1.08 + breath, 0.92 + breath * 1.1);
-    }
-    if (teddyBlanketRef.current) {
-      teddyBlanketRef.current.position.y = 0.025 + breath * 0.18;
-      teddyBlanketRef.current.scale.y = 1 + breath * 0.6;
-    }
-    if (teddyNoseRef.current) {
-      teddyNoseRef.current.scale.setScalar(1 + snorePuff * 0.9);
-    }
-    if (teddyCheekLRef.current && teddyCheekRRef.current) {
-      const cs = 1 + snorePuff * 0.75;
-      teddyCheekLRef.current.scale.setScalar(cs);
-      teddyCheekRRef.current.scale.setScalar(cs);
-    }
-    if (teddyHeadRef.current) {
-      const lookAround = isTeddyAwake ? Math.sin(t * 2.4) * 0.28 : 0;
-      const headLift = isTeddyAwake ? 0.22 : 0;
-      teddyHeadRef.current.rotation.y = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.y, lookAround, 0.14);
-      teddyHeadRef.current.rotation.x = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.x, headLift, 0.14);
-    }
-
-    // Floating "Z z Z" letters drifting up and fading during exhale
-    [z1Ref, z2Ref, z3Ref].forEach((ref, idx) => {
-      if (!ref.current) return;
-      if (isTeddyAwake) {
-        ref.current.visible = false;
-        return;
-      }
-      ref.current.visible = true;
-      const p = ((t * 0.42 + idx * 0.33) % 1);
-      ref.current.position.y = 0.42 + p * 0.48;
-      ref.current.position.x = -0.34 + Math.sin(t * 1.6 + idx) * 0.05;
-      ref.current.fillOpacity = Math.sin(p * Math.PI) * 0.9;
-    });
   });
 
-  const handleTeddyClick = (e) => {
-    e.stopPropagation();
-    setIsTeddyAwake(true);
-    if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
-    wakeTimerRef.current = setTimeout(() => {
-      setIsTeddyAwake(false);
-    }, 2800);
-    showWorldMessage(
-      'Sleepy Teddy 🧸',
-      'Mmm... 5 more minutes please! *yawn* ... Khrrrr... Phew... 😴',
-      '#D6B779'
-    );
-  };
-
-  const handleCharacterClick = (e) => {
+  const handleBedClick = (e) => {
     e.stopPropagation();
     const next = (msgIdx + 1) % SLEEPY_MESSAGES.length;
     setMsgIdx(next);
@@ -225,7 +118,7 @@ const SleepyKingdom = memo(function SleepyKingdom({
 
       {/* Cosy Bedroom Wall Window with Moon & Stars */}
       <group position={[0, 1.05, -1.35]}>
-        <RoundedBox args={[1.3, 0.95, 0.08]} radius={0.03} position={[0, 0, 0]}>
+        <RoundedBox args={[1.3, 0.95, 0.08]} radius={0.03}>
           <meshStandardMaterial map={woodTex} color="#916544" roughness={0.68} />
         </RoundedBox>
         <mesh position={[0, 0, 0.045]}>
@@ -251,152 +144,29 @@ const SleepyKingdom = memo(function SleepyKingdom({
         </mesh>
       </group>
 
-      {/* Cute Sleepy Rabbit that hops onto the bed when clicked */}
-      <group
-        ref={bedRabbitRef}
-        position={[0.95, 0.14, 0.55]}
-        scale={0.58}
-        onClick={(e) => {
-          e.stopPropagation();
-          setRabbitOnBed((prev) => !prev);
-          handleCharacterClick(e);
-        }}
-      >
-        <mesh position={[0, 0.28, 0]} material={undefined}>
-          <sphereGeometry args={[0.24, 14, 12]} />
-          <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
-        </mesh>
-        <mesh position={[0, 0.62, 0.04]}>
-          <sphereGeometry args={[0.22, 14, 12]} />
-          <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
-        </mesh>
-        {[-0.09, 0.09].map((ex, idx) => (
-          <mesh key={idx} position={[ex, 0.92, 0]} rotation={[0, 0, idx === 0 ? 0.2 : -0.2]}>
-            <capsuleGeometry args={[0.045, 0.22, 4, 8]} />
-            <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Realistic Floating Bed with Wooden Headboard, Mattress, Duvet & Mini Teddy */}
-      <group
-        position={[0, 0.28, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          setRabbitOnBed(true);
-          handleCharacterClick(e);
-        }}
-      >
-        {/* Wooden Bed Frame & Headboard */}
-        <RoundedBox args={[1.76, 0.14, 1.32]} radius={0.04} position={[0, -0.02, 0]} castShadow>
+      {/* Realistic Bed with Wooden Headboard, Mattress, Duvet & Clickable Pillows */}
+      <group position={[0, 0.28, 0]} onClick={handleBedClick}>
+        <RoundedBox args={[1.76, 0.14, 1.32]} radius={0.04} position={[0, -0.02, 0]}>
           <meshStandardMaterial map={woodTex} color="#5c402c" roughness={0.65} />
         </RoundedBox>
-        <RoundedBox args={[0.1, 0.62, 1.32]} radius={0.03} position={[-0.84, 0.28, 0]} castShadow>
+        <RoundedBox args={[0.1, 0.62, 1.32]} radius={0.03} position={[-0.84, 0.28, 0]}>
           <meshStandardMaterial map={woodTex} color="#5c402c" roughness={0.65} />
         </RoundedBox>
-        {/* Mattress */}
         <RoundedBox args={[1.64, 0.16, 1.22]} radius={0.05} position={[0, 0.12, 0]}>
           <meshStandardMaterial color="#FFFDF7" roughness={0.65} />
         </RoundedBox>
-        {/* Cozy Fabric Duvet Blanket */}
         <RoundedBox args={[1.22, 0.14, 1.24]} radius={0.05} position={[0.2, 0.18, 0]}>
           <meshStandardMaterial map={duvetTex} roughness={0.78} />
         </RoundedBox>
 
         {/* Clickable Soft Pillows */}
         <group ref={pillowRef} position={[-0.56, 0.28, 0]} onClick={handlePillowClick}>
-          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, -0.26]} castShadow>
+          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, -0.26]}>
             <meshStandardMaterial color="#FAD2DC" roughness={0.65} />
           </RoundedBox>
-          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, 0.28]} castShadow>
+          <RoundedBox args={[0.36, 0.12, 0.52]} radius={0.05} position={[0, 0, 0.28]}>
             <meshStandardMaterial color="#E6DAF7" roughness={0.65} />
           </RoundedBox>
-        </group>
-
-        {/* Sleeping Plush Teddy Bear lying comfortably on bed with pillow & small blanket */}
-        <group position={[-0.22, 0.25, 0.26]} onClick={handleTeddyClick}>
-          {/* Lying Teddy Body (rotates -90deg around Z so head rests left on the pillow) */}
-          <group rotation={[0, 0, -Math.PI / 2]}>
-            {/* Plush Torso (synced with snoring breath) */}
-            <mesh ref={teddyBellyRef} position={[0, 0.1, 0]} scale={[1, 1.08, 0.92]}>
-              <sphereGeometry args={[0.14, 14, 12]} />
-              <meshStandardMaterial map={teddyFurTex} roughness={0.88} />
-            </mesh>
-
-            {/* Plush Head Resting on Pillow */}
-            <group ref={teddyHeadRef} position={[0, 0.3, 0.02]} rotation={[0.12, 0, 0]}>
-              <mesh>
-                <sphereGeometry args={[0.135, 16, 14]} />
-                <meshStandardMaterial map={teddyFurTex} color="#D8B388" roughness={0.85} />
-              </mesh>
-              {/* Soft Ears */}
-              {[-0.105, 0.105].map((ex) => (
-                <group key={ex} position={[ex, 0.105, 0]}>
-                  <mesh>
-                    <sphereGeometry args={[0.044, 10, 10]} />
-                    <meshStandardMaterial map={teddyFurTex} roughness={0.88} />
-                  </mesh>
-                  <mesh position={[0, 0, 0.024]}>
-                    <sphereGeometry args={[0.024, 8, 8]} />
-                    <meshStandardMaterial color="#FAD2DC" roughness={0.75} />
-                  </mesh>
-                </group>
-              ))}
-              {/* Muzzle + Snore-Animated Nose & Cheeks */}
-              <mesh position={[0, -0.025, 0.115]} scale={[1.15, 0.85, 0.7]}>
-                <sphereGeometry args={[0.046, 10, 10]} />
-                <meshStandardMaterial color="#F3DFBE" roughness={0.8} />
-              </mesh>
-              <mesh ref={teddyNoseRef} position={[0, -0.008, 0.15]}>
-                <sphereGeometry args={[0.018, 8, 8]} />
-                <meshStandardMaterial color="#4A3228" roughness={0.5} />
-              </mesh>
-              <mesh ref={teddyCheekLRef} position={[-0.068, -0.03, 0.105]}>
-                <sphereGeometry args={[0.022, 8, 8]} />
-                <meshStandardMaterial color="#F4A6A6" roughness={0.75} />
-              </mesh>
-              <mesh ref={teddyCheekRRef} position={[0.068, -0.03, 0.105]}>
-                <sphereGeometry args={[0.022, 8, 8]} />
-                <meshStandardMaterial color="#F4A6A6" roughness={0.75} />
-              </mesh>
-
-              {/* Closed Sleepy Eyes vs Awake Open Eyes */}
-              {[-0.046, 0.046].map((ex) =>
-                isTeddyAwake ? (
-                  <mesh key={ex} position={[ex, 0.028, 0.118]}>
-                    <sphereGeometry args={[0.016, 8, 8]} />
-                    <meshStandardMaterial color="#18241C" roughness={0.2} />
-                  </mesh>
-                ) : (
-                  <mesh key={ex} position={[ex, 0.026, 0.12]} rotation={[0, 0, Math.PI / 2]}>
-                    <capsuleGeometry args={[0.005, 0.022, 4, 6]} />
-                    <meshStandardMaterial color="#4A3228" roughness={0.6} />
-                  </mesh>
-                )
-              )}
-            </group>
-          </group>
-
-          {/* Small Cozy Teddy Blanket (covers body, leaves face & ears visible) */}
-          <RoundedBox
-            ref={teddyBlanketRef}
-            args={[0.28, 0.09, 0.3]}
-            radius={0.035}
-            position={[0.14, 0.025, 0]}
-          >
-            <meshStandardMaterial map={teddyBlanketTex} roughness={0.82} />
-          </RoundedBox>
-
-          {/* Floating "Z z Z" Letters */}
-          <Text ref={z1Ref} position={[-0.34, 0.45, 0.05]} fontSize={0.09} color="#D6B98C" anchorX="center">
-            Z
-          </Text>
-          <Text ref={z2Ref} position={[-0.32, 0.58, 0.05]} fontSize={0.072} color="#F5C85C" anchorX="center">
-            z
-          </Text>
-          <Text ref={z3Ref} position={[-0.35, 0.72, 0.05]} fontSize={0.058} color="#FFF9EC" anchorX="center">
-            Z
-          </Text>
         </group>
       </group>
 
@@ -436,7 +206,13 @@ const SleepyKingdom = memo(function SleepyKingdom({
           [-0.6, 1.45, -0.9],
           [1.2, 1.15, 0.6],
         ].map((pos, idx) => (
-          <Star5Point3D key={idx} position={pos} scale={0.28} color="#D6B98C" emissiveIntensity={dreamyNight ? 1.1 : 0.6} />
+          <Star5Point3D
+            key={idx}
+            position={pos}
+            scale={0.28}
+            color="#D6B98C"
+            emissiveIntensity={dreamyNight ? 1.1 : 0.6}
+          />
         ))}
       </group>
 
@@ -451,7 +227,6 @@ const SleepyKingdom = memo(function SleepyKingdom({
         />
       </points>
 
-      {/* Zone Lighting */}
       <pointLight
         position={[-1.0, 2.0, -0.5]}
         color={dreamyNight ? '#B97872' : '#D6B779'}
