@@ -113,7 +113,7 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
           <button
             type="button"
             className="viewer-nav-btn"
-            disabled={isBusy}
+            disabled={isBusy || selectedQualityIndex <= 0}
             onClick={prevQuality}
             aria-label="Previous exhibition"
           >
@@ -124,7 +124,7 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
           <button
             type="button"
             className="viewer-nav-btn"
-            disabled={isBusy}
+            disabled={isBusy || selectedQualityIndex >= SPECIAL_QUALITIES.length - 1}
             onClick={nextQuality}
             aria-label="Next exhibition"
           >

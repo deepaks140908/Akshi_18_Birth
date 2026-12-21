@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PHASES, OPENING_STAGES } from '../config/phases';
 import { MEMORIES } from '../data/memories';
 import { JOURNEY_MILESTONES, journeyTrainState } from '../data/journey';
-import { SPECIAL_QUALITIES, museumCameraState } from '../data/specialQualities';
+import { SPECIAL_QUALITIES, getCircularCameraPose, museumCameraState } from '../data/specialQualities';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { useExperience } from '../context/ExperienceContext';
@@ -174,9 +174,11 @@ export default function CameraRig() {
     }
     if (currentPhase === PHASES.SPECIAL) {
       if (museumStage === 'INSIDE') {
+        const idx = selectedQualityIndex ?? 0;
+        const pose = getCircularCameraPose(SPECIAL_QUALITIES[idx]?.angle ?? 0, isMobile);
         return {
-          position: [0, 0.86, isMobile ? -51.05 : -51.55],
-          target: [0, 0.16, -53.8],
+          position: pose.camPos,
+          target: pose.lookAt,
           isFocused: true,
         };
       }
@@ -292,7 +294,7 @@ export default function CameraRig() {
     }
     if (
       currentPhase === PHASES.SPECIAL &&
-      (museumStage === 'ENTERING' || museumStage === 'EXITING')
+      (museumStage === 'ENTERING' || museumStage === 'WALKING' || museumStage === 'EXITING')
     ) {
       return undefined;
     }
@@ -412,7 +414,10 @@ export default function CameraRig() {
 
     if (
       currentPhase === PHASES.SPECIAL &&
-      (museumStage === 'ENTERING' || museumStage === 'EXITING' || museumCameraState.isMoving)
+      (museumStage === 'ENTERING' ||
+        museumStage === 'WALKING' ||
+        museumStage === 'EXITING' ||
+        museumCameraState.isMoving)
     ) {
       const [cx, cy, cz] = museumCameraState.camPos;
       const [lx, ly, lz] = museumCameraState.lookAt;

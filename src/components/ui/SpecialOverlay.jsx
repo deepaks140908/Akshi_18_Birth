@@ -14,7 +14,8 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 export default function SpecialOverlay() {
   const { backToJourney, enterBook, selectedQualityIndex, museumStage, selectQuality } =
     useExperience();
-  const isMuseumBusy = museumStage === 'ENTERING' || museumStage === 'EXITING';
+  const isMuseumBusy =
+    museumStage === 'ENTERING' || museumStage === 'WALKING' || museumStage === 'EXITING';
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
 

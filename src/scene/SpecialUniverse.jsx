@@ -3,11 +3,18 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PHASES } from '../config/phases';
-import { SPECIAL_QUALITIES, museumCameraState } from '../data/specialQualities';
+import {
+  MUSEUM_CENTER,
+  MUSEUM_PATH_RADIUS,
+  SPECIAL_QUALITIES,
+  getCircularCameraPose,
+  museumCameraState,
+} from '../data/specialQualities';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useViewport } from '../hooks/useViewport';
 import SpecialDisplayObject from './SpecialDisplays';
+import { SculptedHeart3D } from './shared/RealisticModels';
 
 function easeInOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -15,51 +22,56 @@ function easeInOutCubic(p) {
 }
 
 /**
- * Single Centered Exhibition inside the Museum Hall.
- * Only the currently selected exhibition is rendered when inside.
+ * Individual Exhibition along the circular museum path, facing inward.
  */
-const SingleMuseumExhibit = memo(function SingleMuseumExhibit({
+const CircularExhibition = memo(function CircularExhibition({
   quality,
+  isActive,
+  isVisited,
   isSceneActive,
 }) {
-  if (!quality) return null;
-
   return (
-    <group position={[0, -0.24, -53.8]}>
+    <group position={quality.position} rotation={[0, -quality.angle, 0]}>
       {/* Warm Wooden Museum Pedestal */}
       <mesh position={[0, -0.22, 0]}>
-        <cylinderGeometry args={[0.72, 0.78, 0.44, 24]} />
+        <cylinderGeometry args={[0.7, 0.76, 0.44, 24]} />
         <meshStandardMaterial color="#8F5C38" roughness={0.68} />
       </mesh>
       {/* Ivory Marble Top */}
       <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.76, 0.74, 0.08, 24]} />
+        <cylinderGeometry args={[0.74, 0.72, 0.08, 24]} />
         <meshStandardMaterial color="#FFF8EC" roughness={0.48} />
       </mesh>
-      {/* Subtle Golden Rim */}
+      {/* Subtle Golden Rim (illuminates when active) */}
       <mesh position={[0, 0.085, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.75, 0.016, 8, 36]} />
-        <meshStandardMaterial color="#D6B779" emissive="#D6B779" emissiveIntensity={0.65} />
+        <torusGeometry args={[0.73, isActive ? 0.018 : 0.011, 8, 36]} />
+        <meshStandardMaterial
+          color="#D6B779"
+          emissive="#D6B779"
+          emissiveIntensity={isActive ? 1.0 : isVisited ? 0.4 : 0.15}
+        />
       </mesh>
 
-      <pointLight position={[0, 1.05, 0.45]} color="#FFE8B6" intensity={1.7} distance={4.5} decay={2} />
+      {isActive && (
+        <pointLight position={[0, 1.0, 0.45]} color="#FFE8B6" intensity={1.65} distance={4.5} decay={2} />
+      )}
 
       {/* Unique Exhibition 3D Diorama */}
-      <SpecialDisplayObject type={quality.visual} isActive isSceneActive={isSceneActive} />
+      <SpecialDisplayObject type={quality.visual} isActive={isActive} isSceneActive={isSceneActive} />
 
       {/* Wooden Museum Plaque */}
-      <group position={[0, -0.24, 0.8]} rotation={[-0.35, 0, 0]}>
-        <RoundedBox args={[0.98, 0.19, 0.03]} radius={0.01}>
+      <group position={[0, -0.24, 0.78]} rotation={[-0.35, 0, 0]}>
+        <RoundedBox args={[0.96, 0.19, 0.03]} radius={0.01}>
           <meshStandardMaterial color="#5E3924" roughness={0.65} />
         </RoundedBox>
         <mesh position={[0, 0, 0.016]}>
-          <boxGeometry args={[0.9, 0.14, 0.008]} />
+          <boxGeometry args={[0.88, 0.14, 0.008]} />
           <meshStandardMaterial color="#FFF9EC" roughness={0.55} />
         </mesh>
         <Text
           position={[0, 0, 0.025]}
-          fontSize={0.054}
-          maxWidth={0.82}
+          fontSize={0.052}
+          maxWidth={0.8}
           textAlign="center"
           color="#18442C"
           anchorX="center"
@@ -73,17 +85,128 @@ const SingleMuseumExhibit = memo(function SingleMuseumExhibit({
 });
 
 /**
+ * 3D Circular Progress Indicator on a low, open central museum compass pedestal.
+ * Displays five miniature 3D symbols around a golden circular track.
+ */
+const CircularMuseumProgress3D = memo(function CircularMuseumProgress3D({
+  activeIndex,
+  visitedIndices,
+}) {
+  const trackRadius = 0.44;
+  return (
+    <group position={[MUSEUM_CENTER[0], -0.65, MUSEUM_CENTER[2]]}>
+      {/* Low Central Compass Pedestal */}
+      <mesh position={[0, 0.18, 0]}>
+        <cylinderGeometry args={[0.56, 0.62, 0.36, 28]} />
+        <meshStandardMaterial color="#FFF8EC" roughness={0.52} />
+      </mesh>
+      {/* Miniature Circular Golden Track */}
+      <mesh position={[0, 0.37, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[trackRadius, 0.012, 8, 40]} />
+        <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} />
+      </mesh>
+
+      {/* Five Miniature 3D Landmark Symbols Around the Circular Track */}
+      {SPECIAL_QUALITIES.map((q, idx) => {
+        const isCurrent = activeIndex === idx;
+        const isDone = visitedIndices.includes(idx);
+        const sx = Math.sin(q.angle) * trackRadius;
+        const sz = -Math.cos(q.angle) * trackRadius;
+        const symColor = isCurrent ? '#E7CC91' : isDone ? '#4F8F63' : '#C8BFA8';
+        const emissive = isCurrent ? '#F5C85C' : isDone ? '#3B754E' : '#000000';
+        const emissiveInt = isCurrent ? 0.95 : isDone ? 0.3 : 0;
+
+        return (
+          <group key={q.id} position={[sx, 0.41, sz]} rotation={[0, -q.angle, 0]}>
+            {/* Small Circular Base Platform */}
+            <mesh position={[0, -0.02, 0]}>
+              <cylinderGeometry args={[0.07, 0.075, 0.025, 14]} />
+              <meshStandardMaterial
+                color={isCurrent ? '#D6B779' : isDone ? '#75B9A7' : '#DDD3BE'}
+                emissive={emissive}
+                emissiveIntensity={emissiveInt * 0.5}
+              />
+            </mesh>
+
+            {/* 1. Crystal Heart */}
+            {idx === 0 && <SculptedHeart3D position={[0, 0.05, 0]} scale={0.14} color={symColor} />}
+
+            {/* 2. Miniature Cottage */}
+            {idx === 1 && (
+              <group position={[0, 0.025, 0]}>
+                <mesh>
+                  <boxGeometry args={[0.065, 0.045, 0.055]} />
+                  <meshStandardMaterial color="#FFF3E0" emissive={emissive} emissiveIntensity={emissiveInt} />
+                </mesh>
+                <mesh position={[0, 0.038, 0]} rotation={[0, Math.PI / 4, 0]}>
+                  <coneGeometry args={[0.055, 0.038, 4]} />
+                  <meshStandardMaterial color={symColor} />
+                </mesh>
+              </group>
+            )}
+
+            {/* 3. Two Little Birds */}
+            {idx === 2 && (
+              <group position={[0, 0.025, 0]}>
+                <mesh position={[-0.02, 0, 0]}>
+                  <sphereGeometry args={[0.022, 8, 8]} />
+                  <meshStandardMaterial color="#7EC8E3" emissive={emissive} emissiveIntensity={emissiveInt} />
+                </mesh>
+                <mesh position={[0.02, 0, 0]}>
+                  <sphereGeometry args={[0.022, 8, 8]} />
+                  <meshStandardMaterial color="#F4A6B8" emissive={emissive} emissiveIntensity={emissiveInt} />
+                </mesh>
+              </group>
+            )}
+
+            {/* 4. Cute Little Teddy */}
+            {idx === 3 && (
+              <group position={[0, 0.025, 0]}>
+                <mesh>
+                  <sphereGeometry args={[0.028, 8, 8]} />
+                  <meshStandardMaterial color="#C88B57" emissive={emissive} emissiveIntensity={emissiveInt} />
+                </mesh>
+                <mesh position={[0, 0.035, 0]}>
+                  <sphereGeometry args={[0.022, 8, 8]} />
+                  <meshStandardMaterial color="#C88B57" emissive={emissive} emissiveIntensity={emissiveInt} />
+                </mesh>
+              </group>
+            )}
+
+            {/* 5. Miniature Lighthouse */}
+            {idx === 4 && (
+              <group position={[0, 0.04, 0]}>
+                <mesh>
+                  <cylinderGeometry args={[0.018, 0.028, 0.08, 10]} />
+                  <meshStandardMaterial color="#FFF9EC" />
+                </mesh>
+                <mesh position={[0, 0.048, 0]}>
+                  <sphereGeometry args={[0.018, 8, 8]} />
+                  <meshStandardMaterial color="#F5C85C" emissive="#F5C85C" emissiveIntensity={isCurrent ? 1.5 : 0.35} />
+                </mesh>
+              </group>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+});
+
+/**
  * Phase 4 3D Scene: "THE MAGICAL FRIENDSHIP MUSEUM"
- * Completely closed exterior initially; selecting an exhibition drives a smooth
- * first-person entrance through outward-opening double doors revealing ONLY
- * that single exhibition. Returning exits and closes the doors again.
+ * Closed exterior initially; entering reveals a spacious circular gallery with a continuous
+ * circular walking pathway, 5 equally spaced exhibitions, and a 3D circular progress indicator.
  */
 export default function SpecialUniverse() {
   const {
     currentPhase,
     selectedQualityIndex,
     museumStage,
+    museumFromIndex,
+    visitedQualityIndices,
     finishMuseumEnter,
+    finishMuseumWalk,
     finishMuseumExit,
   } = useExperience();
   const prefersReducedMotion = useReducedMotion();
@@ -98,7 +221,7 @@ export default function SpecialUniverse() {
   const stageTimeRef = useRef(0);
   const completedStageRef = useRef('');
 
-  // Curved entrance pathway geometry
+  // Curved exterior entrance pathway geometry
   const entrancePathGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.3, -0.73, -46.2),
@@ -117,8 +240,9 @@ export default function SpecialUniverse() {
   useEffect(() => {
     stageTimeRef.current = 0;
     completedStageRef.current = '';
-    museumCameraState.isMoving = museumStage === 'ENTERING' || museumStage === 'EXITING';
-  }, [museumStage]);
+    museumCameraState.isMoving =
+      museumStage === 'ENTERING' || museumStage === 'WALKING' || museumStage === 'EXITING';
+  }, [museumStage, selectedQualityIndex]);
 
   useFrame((_, delta) => {
     if (!isActive) return;
@@ -127,7 +251,7 @@ export default function SpecialUniverse() {
     const extZ = isMobile ? -43.5 : -44.8;
     const extY = isMobile ? 1.45 : 1.55;
     const doorStopZ = -47.55;
-    const insideZ = isMobile ? -51.05 : -51.55;
+    const thresholdZ = -52.4;
 
     if (museumStage === 'EXTERIOR') {
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
@@ -140,16 +264,17 @@ export default function SpecialUniverse() {
     }
 
     if (museumStage === 'INSIDE') {
+      const idx = selectedQualityIndex ?? 0;
+      const pose = getCircularCameraPose(SPECIAL_QUALITIES[idx].angle, isMobile);
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55;
       if (interiorRef.current) interiorRef.current.visible = true;
       museumCameraState.isMoving = false;
-      museumCameraState.camPos = [0, 0.86, insideZ];
-      museumCameraState.lookAt = [0, 0.16, -53.8];
+      museumCameraState.camPos = pose.camPos;
+      museumCameraState.lookAt = pose.lookAt;
       return;
     }
 
-    // Reduced-motion immediate jump
     if (prefersReducedMotion) {
       if (museumStage === 'ENTERING' && completedStageRef.current !== 'ENTERING') {
         completedStageRef.current = 'ENTERING';
@@ -158,6 +283,10 @@ export default function SpecialUniverse() {
         if (interiorRef.current) interiorRef.current.visible = true;
         museumCameraState.isMoving = false;
         finishMuseumEnter();
+      } else if (museumStage === 'WALKING' && completedStageRef.current !== 'WALKING') {
+        completedStageRef.current = 'WALKING';
+        museumCameraState.isMoving = false;
+        finishMuseumWalk();
       } else if (museumStage === 'EXITING' && completedStageRef.current !== 'EXITING') {
         completedStageRef.current = 'EXITING';
         if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
@@ -174,6 +303,11 @@ export default function SpecialUniverse() {
     museumCameraState.isMoving = true;
 
     if (museumStage === 'ENTERING') {
+      const targetIdx = selectedQualityIndex ?? 0;
+      const targetTheta = SPECIAL_QUALITIES[targetIdx].angle;
+      const entryTheta = targetTheta < 0 ? -Math.PI : Math.PI;
+      const targetPose = getCircularCameraPose(targetTheta, isMobile);
+
       // 1. Walk to closed doors (0..1.05s) + brief pause (1.05..1.35s)
       if (st < 1.35) {
         const p = easeInOutCubic(Math.min(1, st / 1.05));
@@ -187,30 +321,44 @@ export default function SpecialUniverse() {
         ];
         museumCameraState.lookAt = [0, THREE.MathUtils.lerp(0.85, 0.45, p), -49.5];
       }
-      // 2. Doors swing smoothly outwards (1.35..2.25s), revealing interior
-      else if (st < 2.25) {
-        const p = easeInOutCubic((st - 1.35) / 0.9);
+      // 2. Doors swing smoothly outwards (1.35..2.15s)
+      else if (st < 2.15) {
+        const p = easeInOutCubic((st - 1.35) / 0.8);
         if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55 * p;
         if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55 * p;
         if (interiorRef.current) interiorRef.current.visible = p > 0.12;
         museumCameraState.camPos = [0, 0.88, doorStopZ];
-        museumCameraState.lookAt = [0, THREE.MathUtils.lerp(0.45, 0.25, p), THREE.MathUtils.lerp(-49.5, -53.8, p)];
+        museumCameraState.lookAt = [0, 0.4, THREE.MathUtils.lerp(-49.5, -55.2, p)];
       }
-      // 3. First-person walk through open entrance to exhibition (2.25..3.95s)
-      else {
-        const p = Math.min(1, (st - 2.25) / 1.7);
-        const e = easeInOutCubic(p);
+      // 3. Walk through doorway onto circular path (2.15..3.25s)
+      else if (st < 3.25) {
+        const p = easeInOutCubic((st - 2.15) / 1.1);
         if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55;
         if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55;
         if (interiorRef.current) interiorRef.current.visible = true;
-
-        const walkBob = Math.sin(p * Math.PI * 4) * 0.016 * (1 - p);
         museumCameraState.camPos = [
           0,
-          0.88 + walkBob - e * 0.02,
-          THREE.MathUtils.lerp(doorStopZ, insideZ, e),
+          0.88 + Math.sin(p * Math.PI * 3) * 0.014,
+          THREE.MathUtils.lerp(doorStopZ, thresholdZ, p),
         ];
-        museumCameraState.lookAt = [0, THREE.MathUtils.lerp(0.25, 0.16, e), -53.8];
+        museumCameraState.lookAt = [
+          THREE.MathUtils.lerp(0, targetPose.lookAt[0], p * 0.45),
+          THREE.MathUtils.lerp(0.4, 0.22, p),
+          THREE.MathUtils.lerp(-55.2, targetPose.lookAt[2], p * 0.45),
+        ];
+      }
+      // 4. Follow circular pathway to Exhibition (3.25..4.55s)
+      else {
+        const p = Math.min(1, (st - 3.25) / 1.3);
+        const e = easeInOutCubic(p);
+        const theta = THREE.MathUtils.lerp(entryTheta, targetTheta, e);
+        const pose = getCircularCameraPose(theta, isMobile);
+        museumCameraState.camPos = [
+          pose.camPos[0],
+          pose.camPos[1] + Math.sin(p * Math.PI * 3) * 0.014 * (1 - p),
+          pose.camPos[2],
+        ];
+        museumCameraState.lookAt = pose.lookAt;
 
         if (p >= 1 && completedStageRef.current !== 'ENTERING') {
           completedStageRef.current = 'ENTERING';
@@ -218,32 +366,63 @@ export default function SpecialUniverse() {
           finishMuseumEnter();
         }
       }
-    } else if (museumStage === 'EXITING') {
-      // 1. Walk backwards out through entrance (0..1.45s)
-      if (st < 1.45) {
-        const p = easeInOutCubic(st / 1.45);
-        if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55;
-        if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55;
-        if (interiorRef.current) interiorRef.current.visible = true;
-        museumCameraState.camPos = [
-          0,
-          THREE.MathUtils.lerp(0.86, 0.88, p),
-          THREE.MathUtils.lerp(insideZ, doorStopZ, p),
-        ];
-        museumCameraState.lookAt = [0, THREE.MathUtils.lerp(0.16, 0.45, p), THREE.MathUtils.lerp(-53.8, -49.5, p)];
+    } else if (museumStage === 'WALKING') {
+      const fromTheta = SPECIAL_QUALITIES[museumFromIndex]?.angle ?? 0;
+      const toTheta = SPECIAL_QUALITIES[selectedQualityIndex ?? 0]?.angle ?? 0;
+      const duration = Math.max(1.35, Math.abs(toTheta - fromTheta) * 1.4);
+      const p = Math.min(1, st / duration);
+      const e = easeInOutCubic(p);
+      const theta = THREE.MathUtils.lerp(fromTheta, toTheta, e);
+      const pose = getCircularCameraPose(theta, isMobile);
+
+      museumCameraState.camPos = [
+        pose.camPos[0],
+        pose.camPos[1] + Math.sin(p * Math.PI * 4) * 0.015 * (1 - p),
+        pose.camPos[2],
+      ];
+      museumCameraState.lookAt = pose.lookAt;
+
+      if (p >= 1 && completedStageRef.current !== 'WALKING') {
+        completedStageRef.current = 'WALKING';
+        museumCameraState.isMoving = false;
+        finishMuseumWalk();
       }
-      // 2. Doors close completely & hide interior (1.45..2.25s)
-      else if (st < 2.25) {
-        const p = easeInOutCubic((st - 1.45) / 0.8);
+    } else if (museumStage === 'EXITING') {
+      const fromTheta = SPECIAL_QUALITIES[museumFromIndex]?.angle ?? 0;
+      const exitTheta = fromTheta < 0 ? -Math.PI : Math.PI;
+
+      // 1. Walk back along circular path to threshold (0..1.15s)
+      if (st < 1.15) {
+        const p = easeInOutCubic(st / 1.15);
+        const theta = THREE.MathUtils.lerp(fromTheta, exitTheta, p);
+        const pose = getCircularCameraPose(theta, isMobile);
+        if (interiorRef.current) interiorRef.current.visible = true;
+        museumCameraState.camPos = pose.camPos;
+        museumCameraState.lookAt = [
+          THREE.MathUtils.lerp(pose.lookAt[0], 0, p),
+          THREE.MathUtils.lerp(0.16, 0.45, p),
+          THREE.MathUtils.lerp(pose.lookAt[2], -49.5, p),
+        ];
+      }
+      // 2. Exit through open doorway (1.15..2.15s)
+      else if (st < 2.15) {
+        const p = easeInOutCubic((st - 1.15) / 1.0);
+        if (interiorRef.current) interiorRef.current.visible = true;
+        museumCameraState.camPos = [0, 0.88, THREE.MathUtils.lerp(thresholdZ, doorStopZ, p)];
+        museumCameraState.lookAt = [0, 0.45, -49.5];
+      }
+      // 3. Close doors completely (2.15..2.95s)
+      else if (st < 2.95) {
+        const p = easeInOutCubic((st - 2.15) / 0.8);
         if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55 * (1 - p);
         if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55 * (1 - p);
         if (interiorRef.current) interiorRef.current.visible = p < 0.85;
         museumCameraState.camPos = [0, 0.88, doorStopZ];
         museumCameraState.lookAt = [0, 0.45, -49.5];
       }
-      // 3. Glide back to original exterior position (2.25..3.15s)
+      // 4. Glide back to exterior camera (2.95..3.85s)
       else {
-        const p = Math.min(1, (st - 2.25) / 0.9);
+        const p = Math.min(1, (st - 2.95) / 0.9);
         const e = easeInOutCubic(p);
         if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
         if (rightDoorRef.current) rightDoorRef.current.rotation.y = 0;
@@ -264,68 +443,36 @@ export default function SpecialUniverse() {
     }
   });
 
-  const activeQuality =
-    selectedQualityIndex !== null ? SPECIAL_QUALITIES[selectedQualityIndex] : null;
-
   return (
     <group>
       {/* Meadow Grass Surroundings */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.76, -52.5]}>
-        <circleGeometry args={[12, 36]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.76, -54.0]}>
+        <circleGeometry args={[14, 36]} />
         <meshStandardMaterial color="#83B96B" roughness={0.88} />
       </mesh>
 
-      {/* Curved Pathway Leading to Museum Entrance */}
+      {/* Curved Exterior Pathway Leading to Museum Entrance */}
       <mesh geometry={entrancePathGeo} scale={[1, 0.06, 1]}>
         <meshStandardMaterial color="#E6D5B8" roughness={0.82} />
       </mesh>
 
-      {/* Museum Warm Wooden Floor */}
-      <mesh position={[0, -0.72, -53.1]}>
-        <boxGeometry args={[7.4, 0.14, 7.2]} />
-        <meshStandardMaterial color="#A6744C" roughness={0.68} />
-      </mesh>
-
-      {/* ENCLOSED MUSEUM BUILDING SHELL (Hides interior completely when doors are closed) */}
+      {/* ENCLOSED MUSEUM FRONT ENTRANCE (Closed Doors & Nameboard) */}
       <group position={[0, -0.65, -49.5]}>
-        {/* Left & Right Front Facade Walls Flanking the 2.04-wide Doorway */}
-        {[-2.36, 2.36].map((px) => (
-          <group key={px} position={[px, 1.05, 0]}>
-            <RoundedBox args={[2.68, 2.1, 0.24]} radius={0.02}>
+        {[-2.85, 2.85].map((px) => (
+          <group key={px} position={[px, 1.1, 0]}>
+            <RoundedBox args={[3.66, 2.2, 0.24]} radius={0.02}>
               <meshStandardMaterial color="#FFF6E5" roughness={0.72} />
             </RoundedBox>
-            {/* Opaque Frosted Arched Facade Window */}
             <mesh position={[0, 0.08, 0.125]}>
-              <boxGeometry args={[0.72, 0.96, 0.02]} />
+              <boxGeometry args={[0.85, 1.0, 0.02]} />
               <meshStandardMaterial color="#F3E5C8" roughness={0.45} />
             </mesh>
           </group>
         ))}
 
-        {/* Top Front Lintel Above Doorway */}
-        <RoundedBox args={[2.1, 0.54, 0.24]} radius={0.02} position={[0, 1.83, 0]}>
+        <RoundedBox args={[2.1, 0.64, 0.24]} radius={0.02} position={[0, 1.88, 0]}>
           <meshStandardMaterial color="#FFF6E5" roughness={0.72} />
         </RoundedBox>
-
-        {/* Left, Right & Back Enclosed Museum Walls */}
-        <mesh position={[-3.6, 1.05, -3.6]}>
-          <boxGeometry args={[0.24, 2.1, 7.2]} />
-          <meshStandardMaterial color="#F6EAD5" roughness={0.76} />
-        </mesh>
-        <mesh position={[3.6, 1.05, -3.6]}>
-          <boxGeometry args={[0.24, 2.1, 7.2]} />
-          <meshStandardMaterial color="#F6EAD5" roughness={0.76} />
-        </mesh>
-        <mesh position={[0, 1.05, -7.1]}>
-          <boxGeometry args={[7.4, 2.1, 0.24]} />
-          <meshStandardMaterial color="#F6EAD5" roughness={0.76} />
-        </mesh>
-
-        {/* Museum Roof */}
-        <mesh position={[0, 2.18, -3.55]}>
-          <boxGeometry args={[7.6, 0.18, 7.4]} />
-          <meshStandardMaterial color="#8F5C38" roughness={0.72} />
-        </mesh>
 
         {/* Clear 3D Museum Nameboard Above Entrance */}
         <group position={[0, 2.52, 0.12]}>
@@ -364,7 +511,7 @@ export default function SpecialUniverse() {
           </Text>
         </group>
 
-        {/* Completely Closed Main Entrance Wooden Double Doors (Swing Outwards on Entry) */}
+        {/* Completely Closed Main Entrance Wooden Double Doors */}
         <group ref={leftDoorRef} position={[-1.02, 0.78, 0.02]}>
           <RoundedBox args={[1.02, 1.56, 0.07]} radius={0.015} position={[0.51, 0, 0]}>
             <meshStandardMaterial color="#7C5234" roughness={0.65} />
@@ -385,10 +532,58 @@ export default function SpecialUniverse() {
         </group>
       </group>
 
-      {/* INTERIOR (Hidden completely when doors are closed; reveals ONLY selected exhibit) */}
+      {/* CIRCULAR MUSEUM INTERIOR (Hidden when doors are closed) */}
       <group ref={interiorRef} visible={false}>
-        <SingleMuseumExhibit quality={activeQuality} isSceneActive={isActive} />
-        <pointLight position={[0, 1.2, -52.2]} color="#FFF4DC" intensity={1.45} distance={10} decay={2} />
+        {/* Circular Wooden Gallery Floor */}
+        <mesh position={[MUSEUM_CENTER[0], -0.71, MUSEUM_CENTER[2]]}>
+          <cylinderGeometry args={[5.75, 5.85, 0.12, 48]} />
+          <meshStandardMaterial color="#A6744C" roughness={0.68} />
+        </mesh>
+
+        {/* Continuous Circular Stone Walking Pathway */}
+        <mesh position={[MUSEUM_CENTER[0], -0.642, MUSEUM_CENTER[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[MUSEUM_PATH_RADIUS - 0.72, MUSEUM_PATH_RADIUS + 0.72, 48]} />
+          <meshStandardMaterial color="#EFE3CC" roughness={0.78} />
+        </mesh>
+        <mesh position={[MUSEUM_CENTER[0], -0.638, MUSEUM_CENTER[2]]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[MUSEUM_PATH_RADIUS - 0.72, 0.02, 6, 48]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.5} roughness={0.35} />
+        </mesh>
+        <mesh position={[MUSEUM_CENTER[0], -0.638, MUSEUM_CENTER[2]]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[MUSEUM_PATH_RADIUS + 0.72, 0.02, 6, 48]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.5} roughness={0.35} />
+        </mesh>
+
+        {/* Curved Circular Gallery Wall (leaving front entrance sector open) */}
+        <mesh position={[MUSEUM_CENTER[0], 0.45, MUSEUM_CENTER[2]]}>
+          <cylinderGeometry args={[5.7, 5.7, 2.3, 40, 1, true, 0.36, Math.PI * 2 - 0.72]} />
+          <meshStandardMaterial color="#F6EAD5" roughness={0.78} side={THREE.BackSide} />
+        </mesh>
+        {/* Circular Gallery Roof */}
+        <mesh position={[MUSEUM_CENTER[0], 1.65, MUSEUM_CENTER[2]]}>
+          <cylinderGeometry args={[5.85, 5.85, 0.16, 40]} />
+          <meshStandardMaterial color="#8F5C38" roughness={0.72} />
+        </mesh>
+
+        {/* 3D Circular Progress Indicator on Central Pedestal */}
+        <CircularMuseumProgress3D
+          activeIndex={selectedQualityIndex}
+          visitedIndices={visitedQualityIndices}
+        />
+
+        {/* All Five Equally Spaced Exhibitions Around the Circular Path */}
+        {SPECIAL_QUALITIES.map((quality, index) => (
+          <CircularExhibition
+            key={quality.id}
+            quality={quality}
+            isActive={selectedQualityIndex === index}
+            isVisited={visitedQualityIndices.includes(index)}
+            isSceneActive={isActive}
+          />
+        ))}
+
+        {/* Warm Interior Gallery Lighting */}
+        <pointLight position={[0, 1.35, MUSEUM_CENTER[2]]} color="#FFF4DC" intensity={1.7} distance={14} decay={2} />
       </group>
 
       {/* Warm Exterior Meadow Sunlight */}
