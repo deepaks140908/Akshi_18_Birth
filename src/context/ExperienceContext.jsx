@@ -89,7 +89,10 @@ export function ExperienceProvider({ children }) {
   const setQueuedMemory = useCallback((nextIdx) => {
     queuedMemoryIndexRef.current = nextIdx;
   }, []);
-  const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(null);
+  const [selectedMilestoneIndex, setSelectedMilestoneIndex] = useState(0);
+  const [journeyStationIndex, setJourneyStationIndex] = useState(0);
+  const [journeyTargetIndex, setJourneyTargetIndex] = useState(0);
+  const [isTrainTravelling, setIsTrainTravelling] = useState(false);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
@@ -177,7 +180,10 @@ export function ExperienceProvider({ children }) {
     setRabbitState('IDLE');
     setRabbitTarget(null);
     setQueuedMemory(null);
-    setSelectedMilestoneIndex(null);
+    setSelectedMilestoneIndex(0);
+    setJourneyStationIndex(0);
+    setJourneyTargetIndex(0);
+    setIsTrainTravelling(false);
     setSelectedQualityIndex(null);
     setIsBookOpen(false);
     setActiveWorldZone(null);
@@ -354,19 +360,49 @@ export function ExperienceProvider({ children }) {
     setPaperPlaneStage('DONE');
   }, [setPaperPlaneStage]);
 
-  const selectMilestone = useCallback((index) => {
-    if (index >= 0 && index < JOURNEY_MILESTONES.length) setSelectedMilestoneIndex(index);
-  }, []);
-  const clearMilestone = useCallback(() => setSelectedMilestoneIndex(null), []);
+  const selectMilestone = useCallback(
+    (index) => {
+      if (isTrainTravelling) return;
+      if (index < 0 || index >= JOURNEY_MILESTONES.length) return;
+      if (index === journeyStationIndex) {
+        setSelectedMilestoneIndex(index);
+        return;
+      }
+      setSelectedMilestoneIndex(null);
+      setJourneyTargetIndex(index);
+      setIsTrainTravelling(true);
+    },
+    [isTrainTravelling, journeyStationIndex]
+  );
+
+  const clearMilestone = useCallback(() => {
+    if (isTrainTravelling) return;
+    setSelectedMilestoneIndex(null);
+  }, [isTrainTravelling]);
+
   const nextMilestone = useCallback(() => {
-    setSelectedMilestoneIndex((prev) =>
-      prev === null ? 0 : (prev + 1) % JOURNEY_MILESTONES.length
-    );
-  }, []);
+    if (isTrainTravelling) return;
+    const nextIdx = Math.min(JOURNEY_MILESTONES.length - 1, journeyStationIndex + 1);
+    if (nextIdx === journeyStationIndex) return;
+    setSelectedMilestoneIndex(null);
+    setJourneyTargetIndex(nextIdx);
+    setIsTrainTravelling(true);
+  }, [isTrainTravelling, journeyStationIndex]);
+
   const prevMilestone = useCallback(() => {
-    setSelectedMilestoneIndex((prev) =>
-      prev === null ? 0 : (prev - 1 + JOURNEY_MILESTONES.length) % JOURNEY_MILESTONES.length
-    );
+    if (isTrainTravelling) return;
+    const prevIdx = Math.max(0, journeyStationIndex - 1);
+    if (prevIdx === journeyStationIndex) return;
+    setSelectedMilestoneIndex(null);
+    setJourneyTargetIndex(prevIdx);
+    setIsTrainTravelling(true);
+  }, [isTrainTravelling, journeyStationIndex]);
+
+  const completeTrainArrival = useCallback((arrivedIndex) => {
+    setJourneyStationIndex(arrivedIndex);
+    setJourneyTargetIndex(arrivedIndex);
+    setIsTrainTravelling(false);
+    setSelectedMilestoneIndex(arrivedIndex);
   }, []);
 
   const selectQuality = useCallback((index) => {
@@ -691,10 +727,14 @@ export function ExperienceProvider({ children }) {
       advanceRabbitAfterPlace,
       finishRabbitReturnToIdle,
       selectedMilestoneIndex,
+      journeyStationIndex,
+      journeyTargetIndex,
+      isTrainTravelling,
       selectMilestone,
       clearMilestone,
       nextMilestone,
       prevMilestone,
+      completeTrainArrival,
       selectedQualityIndex,
       selectQuality,
       clearQuality,
@@ -826,10 +866,14 @@ export function ExperienceProvider({ children }) {
       advanceRabbitAfterPlace,
       finishRabbitReturnToIdle,
       selectedMilestoneIndex,
+      journeyStationIndex,
+      journeyTargetIndex,
+      isTrainTravelling,
       selectMilestone,
       clearMilestone,
       nextMilestone,
       prevMilestone,
+      completeTrainArrival,
       selectedQualityIndex,
       selectQuality,
       clearQuality,

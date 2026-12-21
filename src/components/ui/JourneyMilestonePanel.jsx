@@ -14,6 +14,7 @@ const JourneyMilestonePanel = memo(function JourneyMilestonePanel() {
   const {
     currentPhase,
     selectedMilestoneIndex,
+    isTrainTravelling,
     clearMilestone,
     nextMilestone,
     prevMilestone,
@@ -22,7 +23,8 @@ const JourneyMilestonePanel = memo(function JourneyMilestonePanel() {
   const panelRef = useRef(null);
   const touchStartX = useRef(null);
 
-  const isOpen = currentPhase === PHASES.JOURNEY && selectedMilestoneIndex !== null;
+  const isOpen =
+    currentPhase === PHASES.JOURNEY && !isTrainTravelling && selectedMilestoneIndex !== null;
   const milestone = isOpen ? JOURNEY_MILESTONES[selectedMilestoneIndex] : null;
 
   useEffect(() => {
@@ -105,7 +107,8 @@ const JourneyMilestonePanel = memo(function JourneyMilestonePanel() {
             type="button"
             className="viewer-nav-btn"
             onClick={prevMilestone}
-            aria-label="Previous milestone"
+            disabled={isTrainTravelling || selectedMilestoneIndex <= 0}
+            aria-label="Previous station"
           >
             <ChevronLeft size={16} strokeWidth={1.6} />
             <span>Previous</span>
@@ -115,7 +118,8 @@ const JourneyMilestonePanel = memo(function JourneyMilestonePanel() {
             type="button"
             className="viewer-nav-btn"
             onClick={nextMilestone}
-            aria-label="Next milestone"
+            disabled={isTrainTravelling || selectedMilestoneIndex >= JOURNEY_MILESTONES.length - 1}
+            aria-label="Next station"
           >
             <span>Next</span>
             <ChevronRight size={16} strokeWidth={1.6} />

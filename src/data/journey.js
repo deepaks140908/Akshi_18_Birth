@@ -1,7 +1,9 @@
+import * as THREE from 'three';
+
 /**
  * Editable Friendship Journey milestone data ("HOW OUR LITTLE STORY BEGAN").
- * Keep all timeline copy, order, and 3D coordinates here so content can be
- * updated without modifying 3D or UI components.
+ * Preserves all seven exact milestone titles and descriptions in order,
+ * arranged along one continuous winding miniature railway curve.
  */
 export const JOURNEY_MILESTONES = [
   {
@@ -10,8 +12,9 @@ export const JOURNEY_MILESTONES = [
     title: 'FIRST BENCH',
     description: 'Everything started with one simple beginning.',
     symbol: 'bench',
-    position: [-3.8, -0.56, -22.8],
-    cameraOffset: [0.3, 1.45, 3.6],
+    trackT: 0.04,
+    position: [-3.8, -0.58, -21.5],
+    cameraOffset: [2.1, 1.55, 2.9],
   },
   {
     id: 'beautiful-beginning',
@@ -19,8 +22,9 @@ export const JOURNEY_MILESTONES = [
     title: 'BEAUTIFUL BEGINNING',
     description: 'A friendship that slowly became special.',
     symbol: 'twoLights',
-    position: [-1.5, -0.5, -26.0],
-    cameraOffset: [0.22, 1.42, 3.55],
+    trackT: 0.2,
+    position: [-1.2, -0.52, -25.2],
+    cameraOffset: [2.2, 1.5, 2.8],
   },
   {
     id: 'growing-closer',
@@ -28,8 +32,9 @@ export const JOURNEY_MILESTONES = [
     title: 'GROWING CLOSER',
     description: 'As time passed, our bond became stronger.',
     symbol: 'joiningPaths',
-    position: [1.9, -0.46, -28.6],
-    cameraOffset: [-0.22, 1.42, 3.55],
+    trackT: 0.36,
+    position: [2.2, -0.34, -28.6],
+    cameraOffset: [-2.1, 1.65, 2.9],
   },
   {
     id: 'always-by-my-side',
@@ -37,8 +42,9 @@ export const JOURNEY_MILESTONES = [
     title: 'ALWAYS BY MY SIDE',
     description: 'You stood beside me during my difficult times.',
     symbol: 'sideBySide',
-    position: [4.1, -0.4, -31.8],
-    cameraOffset: [-0.3, 1.45, 3.6],
+    trackT: 0.52,
+    position: [3.8, -0.5, -32.2],
+    cameraOffset: [-2.2, 1.5, 2.8],
   },
   {
     id: 'my-safe-space',
@@ -46,8 +52,9 @@ export const JOURNEY_MILESTONES = [
     title: 'MY SAFE SPACE',
     description: 'Someone I can share my thoughts, complaints and little worries with.',
     symbol: 'safeShelter',
-    position: [1.5, -0.34, -35.2],
-    cameraOffset: [-0.18, 1.45, 3.6],
+    trackT: 0.68,
+    position: [1.4, -0.42, -35.8],
+    cameraOffset: [-2.0, 1.55, 2.9],
   },
   {
     id: 'a-bond-like-family',
@@ -55,8 +62,9 @@ export const JOURNEY_MILESTONES = [
     title: 'A BOND LIKE FAMILY',
     description: 'More than a friend — a good sister, a second mother, and our little child.',
     symbol: 'familyBond',
-    position: [-2.4, -0.3, -38.0],
-    cameraOffset: [0.22, 1.45, 3.6],
+    trackT: 0.84,
+    position: [-2.2, -0.46, -39.2],
+    cameraOffset: [2.1, 1.55, 2.9],
   },
   {
     id: 'stronger-every-day',
@@ -64,7 +72,38 @@ export const JOURNEY_MILESTONES = [
     title: 'STRONGER EVERY DAY',
     description: 'A friendship I hope stays precious forever.',
     symbol: 'emeraldTree',
-    position: [0.0, -0.22, -41.6],
-    cameraOffset: [0, 1.65, 4.1],
+    trackT: 1.0,
+    position: [0.2, -0.4, -43.0],
+    cameraOffset: [0.4, 1.75, 3.6],
   },
 ];
+
+let cachedCurve = null;
+
+/**
+ * Shared CatmullRomCurve3 connecting all 7 stations cleanly without overlap.
+ */
+export function getJourneyRailwayCurve() {
+  if (!cachedCurve) {
+    const pts = [
+      new THREE.Vector3(-4.6, -0.6, -20.2),
+      ...JOURNEY_MILESTONES.map(
+        (m) => new THREE.Vector3(m.position[0], m.position[1], m.position[2])
+      ),
+    ];
+    cachedCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.45);
+  }
+  return cachedCurve;
+}
+
+/**
+ * Zero-rerender shared train transform for smooth CameraRig third-person tracking.
+ */
+export const journeyTrainState = {
+  isTravelling: false,
+  stationIndex: 0,
+  targetIndex: 0,
+  t: JOURNEY_MILESTONES[0].trackT,
+  worldPos: new THREE.Vector3(...JOURNEY_MILESTONES[0].position),
+  tangent: new THREE.Vector3(0.4, 0, -0.9).normalize(),
+};

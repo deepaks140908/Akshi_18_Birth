@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import { PHASES, OPENING_STAGES } from '../config/phases';
 import { MEMORIES } from '../data/memories';
-import { JOURNEY_MILESTONES } from '../data/journey';
+import { JOURNEY_MILESTONES, journeyTrainState } from '../data/journey';
 import { SPECIAL_QUALITIES } from '../data/specialQualities';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
@@ -25,6 +25,8 @@ export default function CameraRig() {
     setIsReady,
     selectedMemoryIndex,
     selectedMilestoneIndex,
+    journeyStationIndex,
+    isTrainTravelling,
     selectedQualityIndex,
     isBookOpen,
     activeWorldZone,
@@ -148,20 +150,18 @@ export default function CameraRig() {
         };
       }
     }
-    if (currentPhase === PHASES.JOURNEY && selectedMilestoneIndex !== null) {
-      const m = JOURNEY_MILESTONES[selectedMilestoneIndex];
-      if (m) {
-        return {
-          position: [
-            m.position[0] + m.cameraOffset[0],
-            m.position[1] + m.cameraOffset[1] + (isMobile ? 0.35 : 0),
-            m.position[2] + m.cameraOffset[2] + (isMobile ? 1.85 : 0.45),
-          ],
-          // Aim slightly lower so the 3D sculpture sits clearly ABOVE the bottom milestone panel
-          target: [m.position[0], m.position[1] + (isMobile ? 0.05 : 0.18), m.position[2]],
-          isFocused: true,
-        };
-      }
+    if (currentPhase === PHASES.JOURNEY) {
+      const idx = selectedMilestoneIndex !== null ? selectedMilestoneIndex : journeyStationIndex;
+      const m = JOURNEY_MILESTONES[idx] || JOURNEY_MILESTONES[0];
+      return {
+        position: [
+          m.position[0] + m.cameraOffset[0] * (isMobile ? 0.82 : 1),
+          m.position[1] + m.cameraOffset[1] + (isMobile ? 0.48 : 0.1),
+          m.position[2] + m.cameraOffset[2] + (isMobile ? 1.45 : 0.2),
+        ],
+        target: [m.position[0], m.position[1] + (isMobile ? 0.2 : 0.32), m.position[2]],
+        isFocused: true,
+      };
     }
     if (currentPhase === PHASES.SPECIAL && selectedQualityIndex !== null) {
       const q = SPECIAL_QUALITIES[selectedQualityIndex];
@@ -244,6 +244,8 @@ export default function CameraRig() {
     phaseConfig,
     selectedMemoryIndex,
     selectedMilestoneIndex,
+    journeyStationIndex,
+    isTrainTravelling,
     selectedQualityIndex,
     isBookOpen,
     activeWorldZone,
@@ -361,6 +363,26 @@ export default function CameraRig() {
   }, [prefersReducedMotion]);
 
   useFrame(({ pointer }, delta) => {
+    if (currentPhase === PHASES.JOURNEY && (isTrainTravelling || journeyTrainState.isTravelling)) {
+      const wp = journeyTrainState.worldPos;
+      const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-4.2 * delta);
+      const sideX = wp.x >= 0 ? -1.85 : 1.85;
+      const targetCamX = wp.x + sideX * (isMobile ? 0.72 : 1);
+      const targetCamY = wp.y + (isMobile ? 2.0 : 1.58);
+      const targetCamZ = wp.z + (isMobile ? 4.35 : 3.25);
+
+      basePos.current.set(targetCamX, targetCamY, targetCamZ);
+      targetLookAt.current.lerp(
+        new THREE.Vector3(wp.x, wp.y + 0.32, wp.z),
+        followSmooth
+      );
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, followSmooth);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, followSmooth);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, followSmooth);
+      camera.lookAt(targetLookAt.current);
+      return;
+    }
+
     const isFocused =
       selectedMemoryIndex !== null ||
       selectedMilestoneIndex !== null ||

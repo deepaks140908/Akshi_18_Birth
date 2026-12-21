@@ -12,7 +12,14 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * interactive milestone selector pills, and transition to Phase 4.
  */
 export default function JourneyOverlay() {
-  const { backToMemories, enterSpecial, selectedMilestoneIndex, selectMilestone } = useExperience();
+  const {
+    backToMemories,
+    enterSpecial,
+    selectedMilestoneIndex,
+    journeyStationIndex,
+    isTrainTravelling,
+    selectMilestone,
+  } = useExperience();
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
 
@@ -94,7 +101,10 @@ export default function JourneyOverlay() {
             <button
               key={milestone.id}
               type="button"
-              className={`memory-pill ${selectedMilestoneIndex === index ? 'is-active' : ''}`}
+              disabled={isTrainTravelling}
+              className={`memory-pill ${
+                (selectedMilestoneIndex ?? journeyStationIndex) === index ? 'is-active' : ''
+              }`}
               onClick={() => selectMilestone(index)}
             >
               <span className="pill-num">{milestone.number}</span>

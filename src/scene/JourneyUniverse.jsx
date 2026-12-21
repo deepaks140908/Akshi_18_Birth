@@ -1,186 +1,884 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { THEME } from '../config/theme';
 import { PHASES } from '../config/phases';
-import { JOURNEY_MILESTONES } from '../data/journey';
+import {
+  JOURNEY_MILESTONES,
+  getJourneyRailwayCurve,
+  journeyTrainState,
+} from '../data/journey';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import JourneySymbol from './JourneySymbols';
+
+const WHEEL_RADIUS = 0.11;
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
 /**
- * Individual floating emerald stepping stone with symbolic illustration,
- * subtle golden highlight on hover/selection, and milestone label.
+ * Reusable wooden railway sign at each station.
  */
-const MilestonePlatform = memo(function MilestonePlatform({
-  milestone,
-  index,
-  isSelected,
-  isDimmed,
-  onSelect,
-}) {
-  const groupRef = useRef();
-  const [hovered, setHovered] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
-
-  useFrame(({ clock }) => {
-    if (!groupRef.current || prefersReducedMotion) return;
-    const t = clock.getElapsedTime();
-    groupRef.current.position.y =
-      milestone.position[1] + Math.sin(t * 0.85 + index * 1.1) * 0.045;
-  });
-
-  const active = isSelected || hovered;
-
+const RailwaySign = memo(function RailwaySign({ position, rotationY = 0, number, title, active }) {
   return (
-    <group
-      ref={groupRef}
-      position={milestone.position}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHovered(true);
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={(e) => {
-        e.stopPropagation();
-        setHovered(false);
-        document.body.style.cursor = 'auto';
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect(index);
-      }}
-    >
-      {/* Faceted stone base above terrain */}
-      <mesh position={[0, -0.14, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.16, 1.24, 0.16, 24]} />
-        <meshStandardMaterial color={THEME.colors.bgSecondary} roughness={0.58} metalness={0.18} />
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[0, 0.24, 0]}>
+        <cylinderGeometry args={[0.025, 0.028, 0.48, 8]} />
+        <meshStandardMaterial color="#7C5234" roughness={0.78} />
       </mesh>
-
-      {/* Reflective emerald-meadow stepping stone terrace */}
-      <mesh position={[0, 0.0, 0]} receiveShadow>
-        <cylinderGeometry args={[1.18, 1.16, 0.12, 24]} />
+      <RoundedBox args={[0.88, 0.26, 0.04]} radius={0.02} position={[0, 0.44, 0]}>
         <meshStandardMaterial
-          color={THEME.colors.deepEmerald}
-          roughness={0.28}
-          metalness={0.35}
-          emissive={active ? THEME.colors.emeraldHighlight : '#000000'}
-          emissiveIntensity={active ? 0.25 : 0}
+          color={active ? '#FFF5E1' : '#EEDCC0'}
+          roughness={0.65}
+          emissive={active ? '#E7CC91' : '#000000'}
+          emissiveIntensity={active ? 0.15 : 0}
         />
-      </mesh>
-
-      {/* Champagne-gold halo ring */}
-      <mesh position={[0, 0.068, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.16, active ? 0.022 : 0.014, 8, 48]} />
-        <meshStandardMaterial
-          color={THEME.colors.champagneGold}
-          emissive={THEME.colors.champagneGold}
-          emissiveIntensity={isSelected ? 1.5 : hovered ? 1.15 : isDimmed ? 0.2 : 0.65}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {/* Subtle golden glow light when selected or hovered */}
-      {active && (
-        <pointLight
-          position={[0, 0.75, 0]}
-          color={THEME.colors.champagneGold}
-          intensity={isSelected ? 1.8 : 1.0}
-          distance={4}
-          decay={2}
-        />
-      )}
-
-      {/* Symbolic 3D Illustration */}
-      <JourneySymbol type={milestone.symbol} isActive={active} />
-
-      {/* Minimal Floating Milestone Number + Title (hidden when selected so panel shows it cleanly) */}
-      {!isSelected && (
-        <Text
-          position={[0, -0.26, 1.28]}
-          fontSize={0.13}
-          maxWidth={2.0}
-          lineHeight={1.18}
-          textAlign="center"
-          color={THEME.colors.champagneGold}
-          anchorX="center"
-          anchorY="middle"
-          fillOpacity={isDimmed ? 0.22 : 0.95}
-        >
-          {`${milestone.number} · ${milestone.title}`}
-        </Text>
-      )}
+      </RoundedBox>
+      <Text
+        position={[0, 0.45, 0.025]}
+        fontSize={0.068}
+        maxWidth={0.8}
+        textAlign="center"
+        color="#49352F"
+        anchorX="center"
+        anchorY="middle"
+      >
+        {`${number} · ${title}`}
+      </Text>
     </group>
   );
 });
 
 /**
- * Phase 3 3D Scene: "HOW OUR LITTLE STORY BEGAN"
- * Curved glowing pathway, champagne-gold light trails, and 7 interactive milestones.
+ * Detailed Miniature Wooden Steam Train with locomotive, brass trim,
+ * 10 rotating wheels, chimney steam puffs, and a cozy passenger coach.
  */
-export default function JourneyUniverse() {
-  const { currentPhase, selectedMilestoneIndex, selectMilestone } = useExperience();
-  const isActive = currentPhase === PHASES.JOURNEY;
-  const hasSelection = isActive && selectedMilestoneIndex !== null;
+const WoodenSteamTrain = memo(function WoodenSteamTrain({
+  isActive,
+  journeyStationIndex,
+  journeyTargetIndex,
+  isTrainTravelling,
+  onArrive,
+}) {
+  const prefersReducedMotion = useReducedMotion();
 
-  const { mainPathGeo, trailGeo } = useMemo(() => {
-    const points = [
-      new THREE.Vector3(0, -0.58, -19.5),
-      ...JOURNEY_MILESTONES.map(
-        (m) => new THREE.Vector3(m.position[0], m.position[1] - 0.14, m.position[2])
-      ),
-    ];
-    const curve = new THREE.CatmullRomCurve3(points);
-    return {
-      mainPathGeo: new THREE.TubeGeometry(curve, 96, 0.028, 8, false),
-      trailGeo: new THREE.TubeGeometry(curve, 96, 0.009, 6, false),
-    };
-  }, []);
+  const locoRef = useRef(null);
+  const coachRef = useRef(null);
+  const wheelRefs = useRef([]);
+  const steamRefs = useRef([]);
+
+  const tRef = useRef(JOURNEY_MILESTONES[0].trackT);
+  const startTRef = useRef(JOURNEY_MILESTONES[0].trackT);
+  const goalTRef = useRef(JOURNEY_MILESTONES[0].trackT);
+  const travelProgressRef = useRef(1);
+  const wheelAngleRef = useRef(0);
+  const wasTravellingRef = useRef(false);
+
+  const curve = useMemo(() => getJourneyRailwayCurve(), []);
+  const curveLength = useMemo(() => curve.getLength(), [curve]);
+
+  const posVec = useMemo(() => new THREE.Vector3(), []);
+  const tanVec = useMemo(() => new THREE.Vector3(), []);
+  const lookVec = useMemo(() => new THREE.Vector3(), []);
+  const coachPosVec = useMemo(() => new THREE.Vector3(), []);
+  const coachLookVec = useMemo(() => new THREE.Vector3(), []);
+
+  // Sync train start/goal when a new station is requested
+  useEffect(() => {
+    if (isTrainTravelling && !wasTravellingRef.current) {
+      startTRef.current = tRef.current;
+      goalTRef.current = JOURNEY_MILESTONES[journeyTargetIndex]?.trackT ?? 0.04;
+      travelProgressRef.current = 0;
+      wasTravellingRef.current = true;
+      journeyTrainState.isTravelling = true;
+    } else if (!isTrainTravelling) {
+      wasTravellingRef.current = false;
+      journeyTrainState.isTravelling = false;
+    }
+  }, [isTrainTravelling, journeyTargetIndex]);
+
+  // Reset cleanly to Station 1 when entering Phase 3
+  useEffect(() => {
+    if (!isActive) return;
+    if (!isTrainTravelling && journeyStationIndex === 0 && travelProgressRef.current >= 1) {
+      tRef.current = JOURNEY_MILESTONES[0].trackT;
+      startTRef.current = tRef.current;
+      goalTRef.current = tRef.current;
+    }
+  }, [isActive, isTrainTravelling, journeyStationIndex]);
+
+  useFrame(({ clock }, delta) => {
+    if (!isActive || !locoRef.current) return;
+
+    const dt = Math.min(delta, 0.05);
+    const elapsed = clock.getElapsedTime();
+
+    if (isTrainTravelling && travelProgressRef.current < 1) {
+      const span = Math.abs(goalTRef.current - startTRef.current);
+      // Smooth travel duration proportional to distance (1.8s per station hop, capped nicely)
+      const duration = prefersReducedMotion ? 0.08 : Math.max(1.5, Math.min(4.2, span * 10.5));
+      travelProgressRef.current = Math.min(1, travelProgressRef.current + dt / duration);
+
+      // Smooth cubic ease-in-out so train accelerates gently and slows down precisely at station
+      const p = travelProgressRef.current;
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const prevT = tRef.current;
+      tRef.current = THREE.MathUtils.lerp(startTRef.current, goalTRef.current, eased);
+
+      const deltaDist = (tRef.current - prevT) * curveLength;
+      wheelAngleRef.current += deltaDist / WHEEL_RADIUS;
+
+      if (travelProgressRef.current >= 1) {
+        tRef.current = goalTRef.current;
+        wasTravellingRef.current = false;
+        journeyTrainState.isTravelling = false;
+        onArrive(journeyTargetIndex);
+      }
+    }
+
+    const currentT = THREE.MathUtils.clamp(tRef.current, 0.01, 1);
+    curve.getPointAt(currentT, posVec);
+    curve.getTangentAt(currentT, tanVec).normalize();
+
+    locoRef.current.position.set(posVec.x, posVec.y + 0.14, posVec.z);
+    lookVec.copy(posVec).add(tanVec);
+    lookVec.y = posVec.y + 0.14 + tanVec.y * 0.4;
+    locoRef.current.lookAt(lookVec);
+
+    // Update shared CameraRig tracking state
+    journeyTrainState.t = currentT;
+    journeyTrainState.worldPos.copy(locoRef.current.position);
+    journeyTrainState.tangent.copy(tanVec);
+
+    // Position coupled passenger coach slightly behind locomotive along the curve
+    if (coachRef.current) {
+      const coachOffsetT = Math.max(0.002, currentT - 0.85 / curveLength);
+      curve.getPointAt(coachOffsetT, coachPosVec);
+      curve.getTangentAt(coachOffsetT, tanVec).normalize();
+      coachRef.current.position.set(coachPosVec.x, coachPosVec.y + 0.14, coachPosVec.z);
+      coachLookVec.copy(coachPosVec).add(tanVec);
+      coachLookVec.y = coachPosVec.y + 0.14 + tanVec.y * 0.4;
+      coachRef.current.lookAt(coachLookVec);
+    }
+
+    // Spin all wheels proportionally to actual train movement
+    wheelRefs.current.forEach((w) => {
+      if (w) w.rotation.x = wheelAngleRef.current;
+    });
+
+    // Chimney steam puffs (gentle upward drift, stronger when travelling)
+    steamRefs.current.forEach((puff, idx) => {
+      if (!puff) return;
+      if (prefersReducedMotion) {
+        puff.visible = false;
+        return;
+      }
+      puff.visible = true;
+      const speed = isTrainTravelling ? 1.55 : 0.65;
+      const cycle = (elapsed * speed + idx * 0.18) % 1;
+      puff.position.set(
+        Math.sin(elapsed * 2 + idx) * 0.03,
+        0.58 + cycle * 0.52,
+        0.24 - cycle * (isTrainTravelling ? 0.46 : 0.14)
+      );
+      const s = 0.45 + cycle * 1.15;
+      puff.scale.setScalar(s);
+      if (puff.material) {
+        puff.material.opacity = (1 - cycle) * (isTrainTravelling ? 0.72 : 0.42);
+      }
+    });
+  });
 
   return (
     <group>
-      {/* Curved glowing emerald-gold pathway */}
-      <mesh geometry={mainPathGeo}>
-        <meshStandardMaterial
-          color={THEME.colors.deepEmerald}
-          emissive={THEME.colors.emeraldHighlight}
-          emissiveIntensity={hasSelection ? 0.25 : 0.65}
-          transparent
-          opacity={hasSelection ? 0.45 : 0.82}
-        />
-      </mesh>
+      {/* Wooden Steam Locomotive */}
+      <group ref={locoRef}>
+        {/* Chassis Frame */}
+        <RoundedBox args={[0.38, 0.08, 0.74]} radius={0.02} position={[0, 0.12, 0]}>
+          <meshStandardMaterial color="#4A2F20" roughness={0.68} />
+        </RoundedBox>
+        {/* Brass Cowcatcher */}
+        <mesh position={[0, 0.1, 0.41]} rotation={[0.45, 0, 0]}>
+          <coneGeometry args={[0.16, 0.16, 4]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.7} roughness={0.3} />
+        </mesh>
+        {/* Warm Mahogany Cylindrical Boiler */}
+        <mesh position={[0, 0.28, 0.11]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.145, 0.145, 0.44, 16]} />
+          <meshStandardMaterial color="#8F4E32" roughness={0.52} />
+        </mesh>
+        {/* Brass Boiler Bands */}
+        {[-0.02, 0.12, 0.26].map((z, i) => (
+          <mesh key={i} position={[0, 0.28, z]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.148, 0.01, 6, 20]} />
+            <meshStandardMaterial color="#E7CC91" metalness={0.78} roughness={0.26} />
+          </mesh>
+        ))}
+        {/* Smokebox Front & Glowing Headlamp */}
+        <mesh position={[0, 0.28, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.14, 0.14, 0.04, 16]} />
+          <meshStandardMaterial color="#2C2421" roughness={0.45} metalness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.34, 0.37]}>
+          <sphereGeometry args={[0.04, 10, 10]} />
+          <meshStandardMaterial
+            color="#FFF5D6"
+            emissive="#F5C85C"
+            emissiveIntensity={1.6}
+            toneMapped={false}
+          />
+        </mesh>
+        {/* Tall Funnel Chimney */}
+        <mesh position={[0, 0.47, 0.24]}>
+          <cylinderGeometry args={[0.055, 0.04, 0.19, 12]} />
+          <meshStandardMaterial color="#2B2320" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 0.56, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.055, 0.012, 6, 14]} />
+          <meshStandardMaterial color="#E7CC91" metalness={0.8} roughness={0.25} />
+        </mesh>
+        {/* Wooden Cab + Windows + Roof */}
+        <RoundedBox args={[0.36, 0.28, 0.28]} radius={0.02} position={[0, 0.3, -0.2]}>
+          <meshStandardMaterial color="#A8653E" roughness={0.58} />
+        </RoundedBox>
+        {/* Warm Lit Cab Windows */}
+        {[-0.182, 0.182].map((x, i) => (
+          <mesh key={i} position={[x, 0.34, -0.2]}>
+            <boxGeometry args={[0.01, 0.11, 0.14]} />
+            <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.65} />
+          </mesh>
+        ))}
+        <RoundedBox args={[0.42, 0.04, 0.34]} radius={0.015} position={[0, 0.46, -0.2]}>
+          <meshStandardMaterial color="#5E3924" roughness={0.65} />
+        </RoundedBox>
 
-      {/* Champagne-gold light trail */}
-      <mesh geometry={trailGeo} position={[0, 0.03, 0]}>
-        <meshStandardMaterial
-          color={THEME.colors.champagneGold}
-          emissive={THEME.colors.champagneGold}
-          emissiveIntensity={hasSelection ? 0.35 : 1.05}
-          toneMapped={false}
-        />
-      </mesh>
+        {/* 6 Rotating Locomotive Wheels */}
+        {[
+          [-0.19, 0.08, 0.22],
+          [0.19, 0.08, 0.22],
+          [-0.19, 0.1, 0.0],
+          [0.19, 0.1, 0.0],
+          [-0.19, 0.1, -0.22],
+          [0.19, 0.1, -0.22],
+        ].map((pos, idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              wheelRefs.current[idx] = el;
+            }}
+            position={pos}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[idx < 2 ? 0.08 : WHEEL_RADIUS, idx < 2 ? 0.08 : WHEEL_RADIUS, 0.035, 14]} />
+            <meshStandardMaterial color="#3A2820" roughness={0.5} metalness={0.35} />
+          </mesh>
+        ))}
 
-      {/* Seven Interactive Milestones */}
-      {JOURNEY_MILESTONES.map((milestone, index) => (
-        <MilestonePlatform
-          key={milestone.id}
-          milestone={milestone}
-          index={index}
-          isSelected={isActive && selectedMilestoneIndex === index}
-          isDimmed={hasSelection && selectedMilestoneIndex !== index}
-          onSelect={selectMilestone}
-        />
+        {/* Moving Chimney Steam Puffs */}
+        {[0, 1, 2, 3, 4, 5].map((idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              steamRefs.current[idx] = el;
+            }}
+            position={[0, 0.62, 0.24]}
+          >
+            <sphereGeometry args={[0.055, 8, 8]} />
+            <meshBasicMaterial color="#FFFDF8" transparent opacity={0.55} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Coupled Cozy Wooden Passenger Coach */}
+      <group ref={coachRef}>
+        <RoundedBox args={[0.35, 0.07, 0.62]} radius={0.02} position={[0, 0.11, 0]}>
+          <meshStandardMaterial color="#4A2F20" roughness={0.68} />
+        </RoundedBox>
+        <RoundedBox args={[0.34, 0.24, 0.56]} radius={0.025} position={[0, 0.26, 0]}>
+          <meshStandardMaterial color="#C88755" roughness={0.58} />
+        </RoundedBox>
+        <RoundedBox args={[0.39, 0.045, 0.62]} radius={0.02} position={[0, 0.4, 0]}>
+          <meshStandardMaterial color="#6C412A" roughness={0.65} />
+        </RoundedBox>
+        {/* Coach Windows */}
+        {[-0.16, 0, 0.16].map((z, i) => (
+          <group key={i}>
+            <mesh position={[-0.172, 0.28, z]}>
+              <boxGeometry args={[0.01, 0.09, 0.09]} />
+              <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.55} />
+            </mesh>
+            <mesh position={[0.172, 0.28, z]}>
+              <boxGeometry args={[0.01, 0.09, 0.09]} />
+              <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.55} />
+            </mesh>
+          </group>
+        ))}
+        {/* 4 Rotating Coach Wheels */}
+        {[
+          [-0.18, 0.08, 0.18],
+          [0.18, 0.08, 0.18],
+          [-0.18, 0.08, -0.18],
+          [0.18, 0.08, -0.18],
+        ].map((pos, idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              wheelRefs.current[6 + idx] = el;
+            }}
+            position={pos}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.085, 0.085, 0.032, 12]} />
+            <meshStandardMaterial color="#3A2820" roughness={0.5} metalness={0.35} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+});
+
+/**
+ * Phase 3 3D Scene: "Our Friendship Journey" — Continuous Miniature Railway Adventure.
+ */
+export default function JourneyUniverse() {
+  const {
+    currentPhase,
+    selectedMilestoneIndex,
+    journeyStationIndex,
+    journeyTargetIndex,
+    isTrainTravelling,
+    selectMilestone,
+    completeTrainArrival,
+  } = useExperience();
+  const prefersReducedMotion = useReducedMotion();
+
+  const isActive = currentPhase === PHASES.JOURNEY;
+
+  const flowerArchRefs = useRef([]);
+  const butterflyRefs = useRef([]);
+  const companionArmRef = useRef(null);
+  const sleepersMeshRef = useRef(null);
+  const treesTrunkRef = useRef(null);
+  const treesCanopyRef = useRef(null);
+  const meadowFlowersRef = useRef(null);
+
+  const curve = useMemo(() => getJourneyRailwayCurve(), []);
+
+  // Build railway ballast bed and twin metallic rails along the shared curve
+  const { ballastGeo, leftRailGeo, rightRailGeo, sleeperTransforms } = useMemo(() => {
+    const samples = 110;
+    const leftPts = [];
+    const rightPts = [];
+    const sleepers = [];
+
+    for (let i = 0; i <= samples; i += 1) {
+      const t = i / samples;
+      const pt = curve.getPointAt(t);
+      const tan = curve.getTangentAt(t).normalize();
+      const side = new THREE.Vector3().crossVectors(tan, UP_AXIS).normalize();
+
+      leftPts.push(pt.clone().addScaledVector(side, -0.14).add(new THREE.Vector3(0, 0.055, 0)));
+      rightPts.push(pt.clone().addScaledVector(side, 0.14).add(new THREE.Vector3(0, 0.055, 0)));
+
+      if (i % 1 === 0) {
+        sleepers.push({ pos: pt.clone().add(new THREE.Vector3(0, 0.03, 0)), tan: tan.clone() });
+      }
+    }
+
+    const leftCurve = new THREE.CatmullRomCurve3(leftPts);
+    const rightCurve = new THREE.CatmullRomCurve3(rightPts);
+
+    return {
+      ballastGeo: new THREE.TubeGeometry(curve, 110, 0.24, 6, false),
+      leftRailGeo: new THREE.TubeGeometry(leftCurve, 110, 0.016, 6, false),
+      rightRailGeo: new THREE.TubeGeometry(rightCurve, 110, 0.016, 6, false),
+      sleeperTransforms: sleepers,
+    };
+  }, [curve]);
+
+  // Populate InstancedMesh for sleepers, meadow trees, and trackside flowers
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+
+    if (sleepersMeshRef.current) {
+      sleeperTransforms.forEach((s, idx) => {
+        dummy.position.copy(s.pos);
+        dummy.lookAt(s.pos.clone().add(s.tan));
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        sleepersMeshRef.current.setMatrixAt(idx, dummy.matrix);
+      });
+      sleepersMeshRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    const treeCoords = [
+      [-6.8, -0.65, -20.5, 1.05],
+      [-5.9, -0.62, -24.0, 0.92],
+      [-4.2, -0.58, -28.0, 1.1],
+      [5.4, -0.56, -26.4, 1.0],
+      [6.4, -0.54, -30.5, 1.15],
+      [5.9, -0.52, -35.0, 0.95],
+      [-5.6, -0.55, -35.2, 1.08],
+      [-5.4, -0.54, -40.8, 1.12],
+      [4.4, -0.52, -41.5, 1.0],
+      [3.8, -0.5, -45.2, 1.15],
+      [-3.9, -0.5, -45.0, 1.05],
+    ];
+    if (treesTrunkRef.current && treesCanopyRef.current) {
+      treeCoords.forEach(([x, y, z, s], idx) => {
+        dummy.position.set(x, y + 0.55 * s, z);
+        dummy.rotation.set(0, idx * 0.7, 0);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        treesTrunkRef.current.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(x, y + 1.32 * s, z);
+        dummy.scale.set(s, s * 1.1, s);
+        dummy.updateMatrix();
+        treesCanopyRef.current.setMatrixAt(idx, dummy.matrix);
+      });
+      treesTrunkRef.current.instanceMatrix.needsUpdate = true;
+      treesCanopyRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (meadowFlowersRef.current) {
+      const palette = [
+        new THREE.Color('#F5C85C'),
+        new THREE.Color('#F4A6B8'),
+        new THREE.Color('#FFF5E1'),
+        new THREE.Color('#EFA58F'),
+      ];
+      let fIdx = 0;
+      for (let i = 2; i < 106 && fIdx < 60; i += 2) {
+        const t = i / 110;
+        const pt = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t).normalize();
+        const side = new THREE.Vector3().crossVectors(tan, UP_AXIS).normalize();
+        const sign = fIdx % 2 === 0 ? 1 : -1;
+        const dist = 0.48 + (fIdx % 3) * 0.16;
+        dummy.position.set(
+          pt.x + side.x * sign * dist,
+          pt.y + 0.04,
+          pt.z + side.z * sign * dist
+        );
+        dummy.rotation.set(0, fIdx * 0.5, 0);
+        const sc = 0.8 + (fIdx % 3) * 0.25;
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        meadowFlowersRef.current.setMatrixAt(fIdx, dummy.matrix);
+        meadowFlowersRef.current.setColorAt(fIdx, palette[fIdx % palette.length]);
+        fIdx += 1;
+      }
+      meadowFlowersRef.current.instanceMatrix.needsUpdate = true;
+      if (meadowFlowersRef.current.instanceColor) {
+        meadowFlowersRef.current.instanceColor.needsUpdate = true;
+      }
+    }
+  }, [curve, sleeperTransforms]);
+
+  useEffect(() => {
+    return () => {
+      ballastGeo.dispose();
+      leftRailGeo.dispose();
+      rightRailGeo.dispose();
+    };
+  }, [ballastGeo, leftRailGeo, rightRailGeo]);
+
+  // Animate Station 2 flower tunnel bloom, butterflies, and Station 4 companion wave
+  useFrame(({ clock }, delta) => {
+    if (!isActive || prefersReducedMotion) return;
+    const t = clock.getElapsedTime();
+    const dt = Math.min(delta, 0.05);
+
+    const nearStation2 = Math.abs(journeyTrainState.t - JOURNEY_MILESTONES[1].trackT) < 0.09;
+    flowerArchRefs.current.forEach((f, idx) => {
+      if (!f) return;
+      const targetS = nearStation2 ? 1.28 : 0.92;
+      f.scale.setScalar(THREE.MathUtils.lerp(f.scale.x, targetS, 1 - Math.exp(-4 * dt)));
+      f.rotation.z = Math.sin(t * 2 + idx) * 0.06;
+    });
+
+    butterflyRefs.current.forEach((bf, idx) => {
+      if (!bf) return;
+      const phase = t * 2.5 + idx * 2.1;
+      bf.position.x = Math.cos(phase) * (0.45 + idx * 0.15);
+      bf.position.y = 0.65 + Math.sin(phase * 1.6) * 0.14;
+      bf.position.z = Math.sin(phase) * 0.45;
+      bf.rotation.y = -phase;
+    });
+
+    if (companionArmRef.current) {
+      const atStation4 = !isTrainTravelling && journeyStationIndex === 3;
+      const targetRot = atStation4 ? -2.1 + Math.sin(t * 7.5) * 0.38 : -0.3;
+      companionArmRef.current.rotation.z = THREE.MathUtils.lerp(
+        companionArmRef.current.rotation.z,
+        targetRot,
+        1 - Math.exp(-7 * dt)
+      );
+    }
+  });
+
+  const activeIdx = selectedMilestoneIndex !== null ? selectedMilestoneIndex : journeyStationIndex;
+
+  return (
+    <group>
+      {/* Rolling Green Meadow Hills */}
+      {[
+        [-8.0, -1.6, -24.0, 5.2, 1.4, 5.2, '#83B96B'],
+        [7.5, -1.5, -28.0, 5.0, 1.5, 5.0, '#78AD60'],
+        [-6.8, -1.5, -34.5, 5.4, 1.45, 5.4, '#83B96B'],
+        [6.6, -1.5, -39.0, 5.2, 1.4, 5.2, '#78AD60'],
+        [0.0, -1.7, -48.5, 8.5, 1.8, 6.0, '#83B96B'],
+      ].map(([x, y, z, sx, sy, sz, color], idx) => (
+        <mesh key={idx} position={[x, y, z]} scale={[sx, sy, sz]}>
+          <sphereGeometry args={[1, 18, 12]} />
+          <meshStandardMaterial color={color} roughness={0.88} />
+        </mesh>
       ))}
 
-      {/* Soft journey atmospheric lighting */}
-      <pointLight
-        position={[0, 3.2, -30]}
-        color={THEME.colors.emeraldHighlight}
-        intensity={hasSelection ? 0.6 : 1.5}
-        distance={24}
-        decay={2}
+      {/* Railway Track Ballast, Wooden Sleepers & Metallic Rails */}
+      <mesh geometry={ballastGeo} scale={[1, 0.25, 1]}>
+        <meshStandardMaterial color="#B5A492" roughness={0.9} />
+      </mesh>
+      <instancedMesh ref={sleepersMeshRef} args={[null, null, sleeperTransforms.length]}>
+        <boxGeometry args={[0.42, 0.025, 0.075]} />
+        <meshStandardMaterial color="#7C5234" roughness={0.82} />
+      </instancedMesh>
+      <mesh geometry={leftRailGeo}>
+        <meshStandardMaterial color="#B9B2A8" metalness={0.72} roughness={0.32} />
+      </mesh>
+      <mesh geometry={rightRailGeo}>
+        <meshStandardMaterial color="#B9B2A8" metalness={0.72} roughness={0.32} />
+      </mesh>
+
+      {/* Instanced Meadow Trees & Trackside Wildflowers */}
+      <instancedMesh ref={treesTrunkRef} args={[null, null, 11]}>
+        <cylinderGeometry args={[0.1, 0.14, 1.1, 8]} />
+        <meshStandardMaterial color="#7A5236" roughness={0.85} />
+      </instancedMesh>
+      <instancedMesh ref={treesCanopyRef} args={[null, null, 11]}>
+        <sphereGeometry args={[0.62, 12, 10]} />
+        <meshStandardMaterial color="#679D53" roughness={0.82} />
+      </instancedMesh>
+      <instancedMesh ref={meadowFlowersRef} args={[null, null, 60]}>
+        <sphereGeometry args={[0.055, 7, 7]} />
+        <meshStandardMaterial roughness={0.65} />
+      </instancedMesh>
+
+      {/* STATION 1: FIRST BENCH */}
+      <group
+        position={[-4.65, -0.58, -21.5]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(0);
+        }}
+      >
+        <RoundedBox args={[1.1, 0.1, 1.45]} radius={0.02} position={[0, 0.05, 0]}>
+          <meshStandardMaterial color="#A6744C" roughness={0.75} />
+        </RoundedBox>
+        {/* Meaningful Wooden Bench */}
+        <group position={[-0.1, 0.1, 0]} rotation={[0, 0.55, 0]}>
+          <RoundedBox args={[0.68, 0.045, 0.28]} radius={0.01} position={[0, 0.18, 0]}>
+            <meshStandardMaterial color="#8F5C38" roughness={0.72} />
+          </RoundedBox>
+          <RoundedBox args={[0.68, 0.2, 0.04]} radius={0.01} position={[0, 0.3, -0.12]}>
+            <meshStandardMaterial color="#8F5C38" roughness={0.72} />
+          </RoundedBox>
+          {[-0.28, 0.28].map((lx) => (
+            <mesh key={lx} position={[lx, 0.09, 0]}>
+              <boxGeometry args={[0.045, 0.18, 0.24]} />
+              <meshStandardMaterial color="#5E3C25" roughness={0.78} />
+            </mesh>
+          ))}
+        </group>
+        <RailwaySign
+          position={[-0.28, 0.08, 0.58]}
+          rotationY={0.45}
+          number="01"
+          title="FIRST BENCH"
+          active={activeIdx === 0}
+        />
+      </group>
+
+      {/* STATION 2: BEAUTIFUL BEGINNING (Colourful Flower Tunnel + Butterflies) */}
+      <group
+        position={[-1.2, -0.52, -25.2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(1);
+        }}
+      >
+        {[-0.55, 0, 0.55].map((zOff, idx) => (
+          <group key={idx} position={[0, 0.02, zOff]} rotation={[0, 0.5, 0]}>
+            <mesh position={[0, 0.35, 0]}>
+              <torusGeometry args={[0.56, 0.045, 8, 20, Math.PI]} />
+              <meshStandardMaterial color="#5F944C" roughness={0.75} />
+            </mesh>
+            {[-0.48, -0.25, 0, 0.25, 0.48].map((xF, fIdx) => (
+              <mesh
+                key={fIdx}
+                ref={(el) => {
+                  flowerArchRefs.current[idx * 5 + fIdx] = el;
+                }}
+                position={[xF, 0.35 + Math.sqrt(Math.max(0, 0.56 * 0.56 - xF * xF)), 0]}
+              >
+                <sphereGeometry args={[0.075, 8, 8]} />
+                <meshStandardMaterial
+                  color={fIdx % 2 === 0 ? '#F4A6B8' : '#F5C85C'}
+                  roughness={0.55}
+                />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        {[0, 1].map((idx) => (
+          <group
+            key={idx}
+            ref={(el) => {
+              butterflyRefs.current[idx] = el;
+            }}
+          >
+            <mesh position={[-0.03, 0, 0]} rotation={[0.3, 0, 0.4]}>
+              <planeGeometry args={[0.07, 0.05]} />
+              <meshBasicMaterial color={idx === 0 ? '#F5C85C' : '#F4A6B8'} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0.03, 0, 0]} rotation={[0.3, 0, -0.4]}>
+              <planeGeometry args={[0.07, 0.05]} />
+              <meshBasicMaterial color={idx === 0 ? '#F5C85C' : '#F4A6B8'} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
+        ))}
+        <RailwaySign
+          position={[-0.95, 0.0, 0.35]}
+          rotationY={0.4}
+          number="02"
+          title="BEAUTIFUL BEGINNING"
+          active={activeIdx === 1}
+        />
+      </group>
+
+      {/* STATION 3: GROWING CLOSER (Wooden Railway Bridge + Stream Below) */}
+      <group
+        position={[2.2, -0.34, -28.6]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(2);
+        }}
+      >
+        {/* Wooden Bridge Deck & Railings */}
+        <group rotation={[0, -0.58, 0]}>
+          <RoundedBox args={[0.72, 0.08, 1.9]} radius={0.02} position={[0, -0.02, 0]}>
+            <meshStandardMaterial color="#8E5B38" roughness={0.75} />
+          </RoundedBox>
+          {[-0.34, 0.34].map((x) => (
+            <group key={x}>
+              <mesh position={[x, 0.14, 0]}>
+                <boxGeometry args={[0.04, 0.04, 1.88]} />
+                <meshStandardMaterial color="#6F4428" roughness={0.75} />
+              </mesh>
+              {[-0.7, 0, 0.7].map((z) => (
+                <mesh key={z} position={[x, -0.22, z]}>
+                  <cylinderGeometry args={[0.04, 0.045, 0.65, 8]} />
+                  <meshStandardMaterial color="#5E3A22" roughness={0.8} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+        {/* Sparkling Blue Stream Below Bridge */}
+        <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0.8]}>
+          <planeGeometry args={[1.2, 3.4]} />
+          <meshStandardMaterial color="#7EC8E3" roughness={0.18} metalness={0.15} />
+        </mesh>
+        <RailwaySign
+          position={[1.05, -0.1, 0.35]}
+          rotationY={-0.38}
+          number="03"
+          title="GROWING CLOSER"
+          active={activeIdx === 2}
+        />
+      </group>
+
+      {/* STATION 4: ALWAYS BY MY SIDE (Platform + Waving Companion) */}
+      <group
+        position={[4.65, -0.5, -32.2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(3);
+        }}
+      >
+        <RoundedBox args={[1.05, 0.1, 1.35]} radius={0.02} position={[0, 0.05, 0]}>
+          <meshStandardMaterial color="#A6744C" roughness={0.75} />
+        </RoundedBox>
+        {/* Cute Companion Character */}
+        <group position={[-0.08, 0.1, 0]} rotation={[0, -0.75, 0]}>
+          <mesh position={[0, 0.16, 0]}>
+            <sphereGeometry args={[0.14, 12, 10]} />
+            <meshStandardMaterial color="#FFFDF8" roughness={0.76} />
+          </mesh>
+          <mesh position={[0, 0.36, 0]}>
+            <sphereGeometry args={[0.115, 12, 10]} />
+            <meshStandardMaterial color="#FFFDF8" roughness={0.76} />
+          </mesh>
+          {[-0.045, 0.045].map((ex) => (
+            <mesh key={ex} position={[ex, 0.52, 0]}>
+              <capsuleGeometry args={[0.028, 0.12, 4, 8]} />
+              <meshStandardMaterial color="#FFFDF8" roughness={0.76} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.1, 0.024, 6, 16]} />
+            <meshStandardMaterial color="#F5C85C" roughness={0.5} />
+          </mesh>
+          <mesh position={[-0.14, 0.18, 0.04]} rotation={[0, 0, 0.25]}>
+            <capsuleGeometry args={[0.032, 0.09, 4, 8]} />
+            <meshStandardMaterial color="#FFFDF8" roughness={0.76} />
+          </mesh>
+          <group ref={companionArmRef} position={[0.14, 0.2, 0.04]}>
+            <mesh position={[0.02, -0.04, 0]} rotation={[0, 0, -0.25]}>
+              <capsuleGeometry args={[0.032, 0.09, 4, 8]} />
+              <meshStandardMaterial color="#FFFDF8" roughness={0.76} />
+            </mesh>
+          </group>
+        </group>
+        <RailwaySign
+          position={[0.2, 0.08, 0.52]}
+          rotationY={-0.45}
+          number="04"
+          title="ALWAYS BY MY SIDE"
+          active={activeIdx === 3}
+        />
+      </group>
+
+      {/* STATION 5: MY SAFE SPACE (Cozy Treehouse Station + Warm Lantern) */}
+      <group
+        position={[2.35, -0.42, -35.8]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(4);
+        }}
+      >
+        <mesh position={[0, 0.28, 0]}>
+          <cylinderGeometry args={[0.18, 0.24, 0.56, 10]} />
+          <meshStandardMaterial color="#7A5236" roughness={0.85} />
+        </mesh>
+        <RoundedBox args={[0.96, 0.08, 0.96]} radius={0.02} position={[0, 0.56, 0]}>
+          <meshStandardMaterial color="#9C6A44" roughness={0.75} />
+        </RoundedBox>
+        <RoundedBox args={[0.66, 0.44, 0.62]} radius={0.03} position={[0, 0.82, 0]}>
+          <meshStandardMaterial color="#B57B4C" roughness={0.72} />
+        </RoundedBox>
+        <mesh position={[0, 1.18, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <coneGeometry args={[0.58, 0.36, 4]} />
+          <meshStandardMaterial color="#679D53" roughness={0.78} />
+        </mesh>
+        <mesh position={[-0.34, 0.84, 0]}>
+          <sphereGeometry args={[0.06, 8, 8]} />
+          <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={1.5} />
+        </mesh>
+        <RailwaySign
+          position={[0.15, 0.0, 0.65]}
+          rotationY={-0.35}
+          number="05"
+          title="MY SAFE SPACE"
+          active={activeIdx === 4}
+        />
+      </group>
+
+      {/* STATION 6: A BOND LIKE FAMILY (Cottage Station + Little Garden) */}
+      <group
+        position={[-3.15, -0.46, -39.2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(5);
+        }}
+      >
+        <RoundedBox args={[0.98, 0.56, 0.82]} radius={0.03} position={[0, 0.28, 0]}>
+          <meshStandardMaterial color="#FFF3E2" roughness={0.72} />
+        </RoundedBox>
+        <mesh position={[0, 0.76, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <coneGeometry args={[0.78, 0.44, 4]} />
+          <meshStandardMaterial color="#C87863" roughness={0.68} />
+        </mesh>
+        <RoundedBox args={[0.24, 0.34, 0.04]} radius={0.01} position={[0.49, 0.17, 0]}>
+          <meshStandardMaterial color="#7C5234" roughness={0.75} />
+        </RoundedBox>
+        <mesh position={[0.49, 0.36, 0.22]}>
+          <boxGeometry args={[0.08, 0.08, 0.22]} />
+          <meshStandardMaterial color="#E87A88" roughness={0.6} />
+        </mesh>
+        <RailwaySign
+          position={[0.18, 0.0, 0.62]}
+          rotationY={0.4}
+          number="06"
+          title="A BOND LIKE FAMILY"
+          active={activeIdx === 5}
+        />
+      </group>
+
+      {/* STATION 7: STRONGER EVERY DAY (Grand Friendship Tree + Glowing Lights) */}
+      <group
+        position={[0.2, -0.4, -43.5]}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectMilestone(6);
+        }}
+      >
+        {/* Grand Friendship Tree positioned just behind final track stop */}
+        <group position={[0, 0, -0.95]}>
+          <mesh position={[0, 0.75, 0]}>
+            <cylinderGeometry args={[0.24, 0.38, 1.5, 12]} />
+            <meshStandardMaterial color="#7A5236" roughness={0.85} />
+          </mesh>
+          {[
+            [0, 1.85, 0, 1.15, '#5C9349'],
+            [-0.75, 1.55, 0.3, 0.78, '#6DA858'],
+            [0.75, 1.55, 0.3, 0.78, '#6DA858'],
+            [0, 2.35, -0.1, 0.85, '#83B96B'],
+          ].map(([x, y, z, r, c], idx) => (
+            <mesh key={idx} position={[x, y, z]}>
+              <sphereGeometry args={[r, 14, 12]} />
+              <meshStandardMaterial color={c} roughness={0.8} />
+            </mesh>
+          ))}
+          {/* Warm Glowing Fairy Lights */}
+          {[
+            [-0.65, 1.35, 0.72],
+            [0.65, 1.35, 0.72],
+            [0, 1.75, 0.95],
+            [-0.4, 2.05, 0.7],
+            [0.4, 2.05, 0.7],
+          ].map((pos, idx) => (
+            <mesh key={idx} position={pos}>
+              <sphereGeometry args={[0.055, 8, 8]} />
+              <meshStandardMaterial
+                color="#FFF5D6"
+                emissive="#F5C85C"
+                emissiveIntensity={1.6}
+                toneMapped={false}
+              />
+            </mesh>
+          ))}
+          <pointLight position={[0, 1.6, 0.9]} color="#F5C85C" intensity={1.8} distance={7} decay={2} />
+        </group>
+        <RailwaySign
+          position={[-0.95, 0.0, 0.55]}
+          rotationY={0.35}
+          number="07"
+          title="STRONGER EVERY DAY"
+          active={activeIdx === 6}
+        />
+      </group>
+
+      {/* Moving Miniature Wooden Steam Train */}
+      <WoodenSteamTrain
+        isActive={isActive}
+        journeyStationIndex={journeyStationIndex}
+        journeyTargetIndex={journeyTargetIndex}
+        isTrainTravelling={isTrainTravelling}
+        onArrive={completeTrainArrival}
       />
+
+      {/* Warm Meadow Sunlight */}
+      <pointLight position={[0, 4.5, -31]} color="#FFF5DF" intensity={1.6} distance={34} decay={2} />
     </group>
   );
 }
