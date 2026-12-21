@@ -2,6 +2,7 @@
   "name": "akshi-birthday-18",
   "private": true,
   "version": "0.0.0",
+  "description": "Interactive 3D birthday celebration experience for Akshi's 18th birthday.",
   "type": "module",
   "scripts": {
     "dev": "vite",
