@@ -48,7 +48,7 @@ const BookReader = memo(function BookReader() {
     turnTimerRef.current = setTimeout(() => {
       isTurningRef.current = false;
       setIsBookTilting(false);
-    }, 380);
+    }, 580);
   };
 
   const handleNext = () => {
@@ -131,7 +131,7 @@ const BookReader = memo(function BookReader() {
             type="button"
             className="viewer-nav-btn"
             onClick={handlePrev}
-            disabled={isFirst}
+            disabled={isFirst || isBookTilting}
             aria-label="Previous page"
           >
             <ChevronLeft size={17} strokeWidth={1.6} />
@@ -146,7 +146,7 @@ const BookReader = memo(function BookReader() {
             type="button"
             className="viewer-nav-btn"
             onClick={handleNext}
-            disabled={isLast}
+            disabled={isLast || isBookTilting}
             aria-label="Next page"
           >
             <span>Next</span>

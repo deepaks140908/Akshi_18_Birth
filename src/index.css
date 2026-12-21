@@ -3928,8 +3928,56 @@ body,
 .page-turn-stage {
   position: relative;
   transform-style: preserve-3d;
-  overflow: hidden;
+  perspective: 1700px;
+  overflow: visible;
   border-radius: 14px;
+}
+
+.page-turn-underlay {
+  position: relative;
+  z-index: 1;
+}
+
+.page-turn-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+}
+
+.page-turn-leaf-front,
+.page-turn-leaf-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.page-turn-leaf-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #fffdf9 0%, #f5ecda 100%);
+  box-shadow: inset 12px 0 28px rgba(145, 101, 68, 0.14), 0 12px 32px rgba(54, 91, 67, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.page-turn-back-lines {
+  width: 82%;
+  height: 74%;
+  border-radius: 10px;
+  border: 1px dashed rgba(145, 101, 68, 0.22);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 26px,
+    rgba(145, 101, 68, 0.1) 27px
+  );
 }
 
 .book-page {

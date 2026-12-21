@@ -6,6 +6,7 @@ import { THEME } from '../config/theme';
 import { PHASES } from '../config/phases';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useViewport } from '../hooks/useViewport';
 import { createSeededRandom } from '../utils/random';
 import { getLeatherTexture, getPaperTexture } from '../utils/proceduralTextures';
 
@@ -17,13 +18,16 @@ import { getLeatherTexture, getPaperTexture } from '../utils/proceduralTextures'
 const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
   const { currentPhase, isBookOpen, openBook } = useExperience();
   const prefersReducedMotion = useReducedMotion();
+  const { isMobile, isSmallPhone } = useViewport();
   const [hovered, setHovered] = useState(false);
 
   const floatRef = useRef();
   const coverPivotRef = useRef();
+  const topLeafRef = useRef();
   const particlesRef = useRef();
 
   const isActivePhase = currentPhase === PHASES.BOOK;
+  const bookScale = isSmallPhone ? 0.78 : isMobile ? 0.86 : 1.0;
 
   // Subtle golden particles revealed when the book opens
   const particleGeometry = useMemo(() => {
@@ -73,16 +77,19 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
     const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-5.0 * delta);
 
     if (floatRef.current) {
-      const floatY = prefersReducedMotion || isBookOpen ? 0 : Math.sin(t * 1.1) * 0.06;
+      const floatY = prefersReducedMotion || isBookOpen ? 0 : Math.sin(t * 1.05) * 0.075;
       floatRef.current.position.y = THREE.MathUtils.lerp(
         floatRef.current.position.y,
         position[1] + floatY,
         smooth
       );
 
+      const gentleYaw = !isBookOpen && !prefersReducedMotion ? Math.sin(t * 0.55) * 0.045 : 0;
       const targetRotY =
-        isActivePhase && !isBookOpen && !prefersReducedMotion ? pointer.x * 0.22 : 0;
+        isActivePhase && !isBookOpen && !prefersReducedMotion ? pointer.x * 0.2 + gentleYaw : 0;
       const targetRotX = isBookOpen ? -0.52 : -0.34;
+      const targetRotZ = !isBookOpen && !prefersReducedMotion ? Math.sin(t * 0.72) * 0.024 : 0;
+
       floatRef.current.rotation.y = THREE.MathUtils.lerp(
         floatRef.current.rotation.y,
         targetRotY,
@@ -93,19 +100,31 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
         targetRotX,
         smooth
       );
+      floatRef.current.rotation.z = THREE.MathUtils.lerp(
+        floatRef.current.rotation.z,
+        targetRotZ,
+        smooth
+      );
 
-      const targetScale = hovered && !isBookOpen ? 1.035 : 1.0;
+      const targetScale = (hovered && !isBookOpen ? 1.035 : 1.0) * bookScale;
       const s = THREE.MathUtils.lerp(floatRef.current.scale.x, targetScale, smooth);
       floatRef.current.scale.setScalar(s);
     }
 
     if (coverPivotRef.current) {
-      const targetOpenAngle = isBookOpen ? -Math.PI * 0.86 : 0;
+      const targetOpenAngle = isBookOpen ? -Math.PI * 0.92 : 0;
       coverPivotRef.current.rotation.y = THREE.MathUtils.lerp(
         coverPivotRef.current.rotation.y,
         targetOpenAngle,
         prefersReducedMotion ? 1 : 1 - Math.exp(-4.2 * delta)
       );
+    }
+
+    // Subtle breeze ripple on the top paper leaf
+    if (topLeafRef.current && !prefersReducedMotion) {
+      topLeafRef.current.rotation.y = isBookOpen
+        ? -0.06 + Math.sin(t * 1.6) * 0.03
+        : 0.008 + Math.sin(t * 1.35) * 0.008;
     }
 
     if (particlesRef.current && isBookOpen && !prefersReducedMotion) {
@@ -171,18 +190,35 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
         <meshStandardMaterial color={THEME.colors.champagneGold} roughness={0.4} metalness={0.45} />
       </mesh>
 
-      {/* Realistic Cream Paper Stack with Gold-Gilded & Layered Edges */}
+      {/* Realistic Cream Paper Stack with Layered Page Edges (side, top & bottom) */}
       <group position={[0.01, 0, -0.005]}>
-        <RoundedBox args={[1.54, 2.04, 0.22]} radius={0.01} smoothness={3} castShadow receiveShadow>
+        <RoundedBox args={[1.54, 2.04, 0.22]} radius={0.01} smoothness={3}>
           <meshStandardMaterial map={paperTex} color="#FAF5E8" roughness={0.68} metalness={0.02} />
         </RoundedBox>
-        {/* Stepped Paper Stack Ridges */}
+        {/* Stepped Paper Stack Ridges (Right, Top & Bottom) */}
         {[-0.06, 0, 0.06].map((zOff, idx) => (
-          <mesh key={idx} position={[0.768, 0, zOff]}>
-            <boxGeometry args={[0.012, 2.01, 0.04]} />
-            <meshStandardMaterial color="#EFE5D0" roughness={0.72} />
-          </mesh>
+          <group key={idx}>
+            <mesh position={[0.768, 0, zOff]}>
+              <boxGeometry args={[0.012, 2.01, 0.04]} />
+              <meshStandardMaterial color="#EFE5D0" roughness={0.72} />
+            </mesh>
+            <mesh position={[0, 1.018, zOff]}>
+              <boxGeometry args={[1.52, 0.012, 0.04]} />
+              <meshStandardMaterial color="#EFE5D0" roughness={0.72} />
+            </mesh>
+            <mesh position={[0, -1.018, zOff]}>
+              <boxGeometry args={[1.52, 0.012, 0.04]} />
+              <meshStandardMaterial color="#EFE5D0" roughness={0.72} />
+            </mesh>
+          </group>
         ))}
+        {/* Breeze-Responsive Flexible Top Page Leaf */}
+        <group ref={topLeafRef} position={[-0.76, 0, 0.112]}>
+          <mesh position={[0.76, 0, 0]}>
+            <boxGeometry args={[1.51, 2.01, 0.006]} />
+            <meshStandardMaterial map={paperTex} color="#FFFDF8" roughness={0.74} />
+          </mesh>
+        </group>
         {/* Subtle Gold Page Edge Accents */}
         <mesh position={[0.775, 0, 0]}>
           <boxGeometry args={[0.004, 2.02, 0.21]} />
@@ -194,9 +230,9 @@ const Book3D = memo(function Book3D({ position = [0, 0.42, -68.0] }) {
         </mesh>
       </group>
 
-      {/* Hinged Front Hardcover */}
-      <group ref={coverPivotRef} position={[-0.79, 0, 0.135]}>
-        <group position={[0.79, 0, 0]}>
+      {/* Hinged Front Hardcover (pivots outside spine so it never passes through pages) */}
+      <group ref={coverPivotRef} position={[-0.81, 0, 0.15]}>
+        <group position={[0.81, 0, 0]}>
           <RoundedBox args={[1.64, 2.16, 0.055]} radius={0.02} smoothness={4} castShadow receiveShadow>
             <meshPhysicalMaterial {...coverMaterialProps} />
           </RoundedBox>
