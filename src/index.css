@@ -1598,32 +1598,49 @@ body,
 .final-letter-paper {
   position: relative;
   width: 100%;
-  max-height: 90vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
-  background-color: #fffdf7;
-  background-image: radial-gradient(rgba(145, 101, 68, 0.38) 1px, transparent 0);
-  background-size: 18px 18px;
+  background: linear-gradient(168deg, #fffdf8 0%, #fcf4e3 58%, #f6ebd4 100%);
   border-radius: 18px;
   padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1.35rem, 3.8vw, 2.4rem);
-  box-shadow: 0 28px 72px rgba(54, 91, 67, 0.16), 0 0 0 1.5px rgba(145, 101, 68, 0.38);
-  color: #A5CF85;
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 164, 92, 0.45),
+    inset 0 0 28px rgba(214, 183, 121, 0.14),
+    0 28px 72px rgba(24, 68, 44, 0.18),
+    0 0 0 2px rgba(201, 164, 92, 0.52);
+  color: #18442c;
 }
 
 .letter-corner {
   position: absolute;
-  top: 16px;
-  color: var(--champagne-gold);
-  opacity: 0.75;
+  color: #b99552;
+  opacity: 0.82;
   pointer-events: none;
 }
 
 .letter-corner--tl {
+  top: 16px;
   left: 18px;
 }
 
 .letter-corner--tr {
+  top: 16px;
   right: 18px;
+}
+
+.letter-corner--bl {
+  bottom: 16px;
+  left: 18px;
+  color: #2b5b3f;
+  opacity: 0.65;
+}
+
+.letter-corner--br {
+  bottom: 16px;
+  right: 18px;
+  color: #2b5b3f;
+  opacity: 0.65;
 }
 
 .letter-header {
@@ -1659,15 +1676,15 @@ body,
 
 .letter-paragraph {
   font-family: var(--font-serif);
-  font-size: clamp(1.08rem, 2.1vw, 1.24rem);
-  line-height: 1.65;
-  color: #A5CF85;
+  font-size: clamp(1.06rem, 2.05vw, 1.22rem);
+  line-height: 1.72;
+  color: #18442c;
 }
 
 .letter-paragraph.is-signoff {
   font-style: italic;
   font-weight: 600;
-  color: #83B96B;
+  color: #24573b;
 }
 
 .letter-heart-seal {
@@ -1691,8 +1708,14 @@ body,
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(145, 101, 68, 0.38);
+  border: 1.5px solid #c9a45c;
   background: #fff9ee;
+}
+
+.seal-badge.is-forest-wax {
+  background: radial-gradient(circle at 35% 30%, #245b3d 0%, #18442c 70%, #102e1e 100%);
+  border: 1.5px solid #e7cc91;
+  box-shadow: 0 3px 10px rgba(24, 68, 44, 0.28);
 }
 
 .letter-footer-actions {
@@ -1779,22 +1802,24 @@ body,
 }
 
 .final-letter-shell.is-3d-parchment {
-  width: min(560px, 92vw);
+  width: min(640px, 92vw);
 }
 
 .final-letter-paper.is-layered-parchment {
   transition: transform 0.22s ease-out;
   box-shadow:
-    6px 6px 0 #FFF9EC,
-    12px 12px 0 rgba(145, 101, 68, 0.38),
-    0 28px 72px rgba(54, 91, 67, 0.16),
-    0 0 0 1.5px rgba(145, 101, 68, 0.38);
+    inset 0 0 0 1px rgba(201, 164, 92, 0.45),
+    inset 0 0 28px rgba(214, 183, 121, 0.14),
+    6px 6px 0 #fff9ec,
+    12px 12px 0 rgba(201, 164, 92, 0.32),
+    0 28px 72px rgba(24, 68, 44, 0.18),
+    0 0 0 2px rgba(201, 164, 92, 0.52);
 }
 
 .letter-signature-row {
   margin-top: 0.45rem;
   padding-top: 0.65rem;
-  border-top: 1px dashed rgba(145, 101, 68, 0.38);
+  border-top: 1px dashed rgba(201, 164, 92, 0.5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1805,8 +1830,8 @@ body,
 .signature-handwritten {
   font-family: var(--font-script);
   font-weight: 400;
-  font-size: clamp(1.6rem, 3.2vw, 2rem);
-  color: #83B96B;
+  font-size: clamp(1.65rem, 3.2vw, 2.05rem);
+  color: #18442c;
   letter-spacing: 0.01em;
 }
 

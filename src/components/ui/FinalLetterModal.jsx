@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Flower2, Heart, Sparkles } from 'lucide-react';
+import { Flower2, Heart, Leaf, Sparkles } from 'lucide-react';
 import { FINAL_LETTER_PARAGRAPHS } from '../../data/finalLetter';
 import { PHASES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
@@ -116,12 +116,18 @@ const FinalLetterModal = memo(function FinalLetterModal() {
               : `perspective(1400px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
         >
-          {/* Floral Corner Decorations */}
+          {/* Botanical & Golden Corner Decorations */}
           <div className="letter-corner letter-corner--tl" aria-hidden="true">
-            <Flower2 size={16} />
+            <Flower2 size={17} />
           </div>
           <div className="letter-corner letter-corner--tr" aria-hidden="true">
-            <Sparkles size={15} />
+            <Leaf size={16} />
+          </div>
+          <div className="letter-corner letter-corner--bl" aria-hidden="true">
+            <Leaf size={16} />
+          </div>
+          <div className="letter-corner letter-corner--br" aria-hidden="true">
+            <Flower2 size={17} />
           </div>
 
           <header className="letter-header">
@@ -149,8 +155,8 @@ const FinalLetterModal = memo(function FinalLetterModal() {
                 <span className="signature-handwritten">{signatureText}</span>
                 <span className="signature-seal-group" aria-hidden="true">
                   <Sparkles size={14} className="sig-sparkle" />
-                  <span className="seal-badge">
-                    <Heart size={14} fill="#E85D75" color="#E85D75" />
+                  <span className="seal-badge is-forest-wax">
+                    <Heart size={14} fill="#E7CC91" color="#E7CC91" />
                   </span>
                   <Sparkles size={14} className="sig-sparkle" />
                 </span>

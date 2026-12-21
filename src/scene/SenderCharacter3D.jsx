@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
@@ -31,6 +31,96 @@ function easeInOutCubic(p) {
 }
 
 /**
+ * Lightweight 256x192 CanvasTexture for the ivory-cream envelope
+ * with warm golden double border and delicate botanical corners.
+ */
+function createStorybookEnvelopeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 256, 192);
+    grad.addColorStop(0, '#FFFDF7');
+    grad.addColorStop(1, '#F6EAD5');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 192);
+
+    ctx.strokeStyle = '#C9A45C';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, 236, 172);
+    ctx.strokeStyle = 'rgba(201, 164, 92, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(16, 16, 224, 160);
+
+    // Subtle botanical corner flourishes
+    ctx.fillStyle = '#2B5B3F';
+    [
+      [24, 24],
+      [232, 24],
+      [24, 168],
+      [232, 168],
+    ].forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+/**
+ * Lightweight 256x320 CanvasTexture for the unfolded warm ivory storybook letter.
+ */
+function createStorybookLetterTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 256, 320);
+    grad.addColorStop(0, '#FFFDF8');
+    grad.addColorStop(1, '#F9EEDB');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 320);
+
+    ctx.strokeStyle = '#C9A45C';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, 232, 296);
+    ctx.strokeStyle = 'rgba(24, 68, 44, 0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(18, 18, 220, 284);
+
+    // Delicate forest-green header & handwritten-style lines
+    ctx.fillStyle = '#18442C';
+    ctx.font = 'italic bold 16px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('For Akshi', 128, 52);
+
+    ctx.strokeStyle = 'rgba(24, 68, 44, 0.35)';
+    ctx.lineWidth = 2;
+    for (let y = 84; y <= 240; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(36, y);
+      ctx.lineTo(y === 240 ? 176 : 220, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#18442C';
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Your Forever Friend ❤️', 216, 282);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+/**
  * Complete completion-driven Final Letter 3D storytelling sequence:
  * 1. Parrot sits inside closed Bird Cage holding 4 letters.
  * 2. Cage door opens slowly -> Parrot flies out to the wooden writing table.
@@ -53,7 +143,25 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
 
   const letterRefs = useRef([]);
   const specialFlapRef = useRef(null);
+  const sealLeftRef = useRef(null);
+  const sealRightRef = useRef(null);
   const unfoldedPaperRef = useRef(null);
+  const letterGlowRef = useRef(null);
+
+  const { envelopeTex, letterTex } = useMemo(
+    () => ({
+      envelopeTex: createStorybookEnvelopeTexture(),
+      letterTex: createStorybookLetterTexture(),
+    }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      envelopeTex.dispose();
+      letterTex.dispose();
+    };
+  }, [envelopeTex, letterTex]);
 
   const ownerRef = useRef(null);
   const ownerHeadRef = useRef(null);
@@ -116,7 +224,10 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
 
       for (let i = 0; i < 4; i += 1) attachLetterToBeak(i);
       if (specialFlapRef.current) specialFlapRef.current.rotation.x = 0;
+      if (sealLeftRef.current) sealLeftRef.current.position.set(0, 0.014, 0);
+      if (sealRightRef.current) sealRightRef.current.position.set(0, 0.014, 0);
       if (unfoldedPaperRef.current) unfoldedPaperRef.current.visible = false;
+      if (letterGlowRef.current) letterGlowRef.current.intensity = 0;
 
       ownerRef.current.position.copy(OWNER_START);
       ownerRef.current.rotation.set(0, 0.28, 0);
@@ -325,8 +436,18 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
         if (specialFlapRef.current) {
           specialFlapRef.current.rotation.x = -2.2 * Math.min(1, p * 2.1);
         }
+        // Wax seal breaks apart cleanly as flap opens
+        const sealSplit = Math.min(1, p * 2.6);
+        if (sealLeftRef.current) {
+          sealLeftRef.current.position.set(-0.014 * sealSplit, 0.014 + 0.01 * sealSplit, 0);
+          sealLeftRef.current.rotation.z = 0.45 * sealSplit;
+        }
+        if (sealRightRef.current) {
+          sealRightRef.current.position.set(0.014 * sealSplit, 0.014 + 0.01 * sealSplit, 0);
+          sealRightRef.current.rotation.z = -0.45 * sealSplit;
+        }
         if (unfoldedPaperRef.current) {
-          const up = Math.max(0, (p - 0.35) / 0.65);
+          const up = Math.max(0, (p - 0.32) / 0.68);
           const ue = easeOutCubic(up);
           unfoldedPaperRef.current.visible = up > 0;
           unfoldedPaperRef.current.position.set(
@@ -339,6 +460,9 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
             THREE.MathUtils.lerp(0.18, 1.0, ue),
             1
           );
+          if (letterGlowRef.current) {
+            letterGlowRef.current.intensity = ue * 1.45;
+          }
         }
 
         if (p >= 1 && !completedRef.current) {
@@ -422,7 +546,7 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
         ))}
       </group>
 
-      {/* 3. FOUR INDIVIDUAL LETTERS (3 cream + 1 special emerald & gold card) */}
+      {/* 3. FOUR INDIVIDUAL LETTERS (3 cream + 1 storybook ivory-gold special envelope) */}
       {[0, 1, 2, 3].map((idx) => (
         <group
           key={idx}
@@ -430,40 +554,62 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
             letterRefs.current[idx] = el;
           }}
         >
-          <RoundedBox args={[0.19, 0.018, 0.13]} radius={0.004}>
-            <meshStandardMaterial
-              color={idx === 3 ? '#174B45' : '#FFF4E0'}
-              roughness={idx === 3 ? 0.42 : 0.68}
-            />
-          </RoundedBox>
-          {idx === 3 && (
+          {idx === 3 ? (
             <>
-              <group ref={specialFlapRef} position={[0, 0.01, -0.065]}>
-                <mesh position={[0, 0, 0.04]}>
-                  <boxGeometry args={[0.18, 0.006, 0.08]} />
-                  <meshStandardMaterial color="#1F635B" roughness={0.45} />
+              <RoundedBox args={[0.21, 0.02, 0.145]} radius={0.004}>
+                <meshStandardMaterial map={envelopeTex} roughness={0.58} />
+              </RoundedBox>
+              {/* Gold Trim Edge */}
+              <mesh position={[0, 0.011, 0]}>
+                <boxGeometry args={[0.205, 0.002, 0.14]} />
+                <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
+              </mesh>
+              {/* Hinged Ivory Envelope Flap */}
+              <group ref={specialFlapRef} position={[0, 0.012, -0.07]}>
+                <mesh position={[0, 0, 0.042]}>
+                  <boxGeometry args={[0.195, 0.006, 0.082]} />
+                  <meshStandardMaterial color="#FAF0DC" roughness={0.55} />
                 </mesh>
               </group>
-              <mesh position={[0, 0.013, 0]}>
-                <cylinderGeometry args={[0.022, 0.022, 0.008, 12]} />
-                <meshStandardMaterial color="#E7CC91" metalness={0.78} roughness={0.25} />
-              </mesh>
+              {/* Deep Forest-Green Wax Seal with Golden Emblem (cracks open) */}
+              <group ref={sealLeftRef} position={[0, 0.014, 0]}>
+                <mesh position={[-0.006, 0, 0]}>
+                  <cylinderGeometry args={[0.022, 0.022, 0.009, 12, 1, false, Math.PI / 2, Math.PI]} />
+                  <meshStandardMaterial color="#18442C" roughness={0.4} />
+                </mesh>
+              </group>
+              <group ref={sealRightRef} position={[0, 0.014, 0]}>
+                <mesh position={[0.006, 0, 0]}>
+                  <cylinderGeometry args={[0.022, 0.022, 0.009, 12, 1, false, -Math.PI / 2, Math.PI]} />
+                  <meshStandardMaterial color="#18442C" roughness={0.4} />
+                </mesh>
+                <mesh position={[0, 0.006, 0]}>
+                  <octahedronGeometry args={[0.009, 0]} />
+                  <meshStandardMaterial color="#E7CC91" metalness={0.78} roughness={0.25} />
+                </mesh>
+              </group>
             </>
+          ) : (
+            <RoundedBox args={[0.19, 0.016, 0.13]} radius={0.004}>
+              <meshStandardMaterial color="#F5EBD6" roughness={0.68} />
+            </RoundedBox>
           )}
         </group>
       ))}
 
-      {/* 4. UNFOLDED LETTER PRESENTED TO VIEWER */}
+      {/* 4. UNFOLDED STORYBOOK LETTER PRESENTED TO VIEWER */}
       <group ref={unfoldedPaperRef} visible={false}>
-        <RoundedBox args={[0.68, 0.86, 0.018]} radius={0.012}>
-          <meshStandardMaterial color="#FFF8EC" roughness={0.7} />
+        <RoundedBox args={[0.72, 0.92, 0.022]} radius={0.012}>
+          <meshStandardMaterial map={letterTex} roughness={0.68} />
         </RoundedBox>
-        {[-0.22, -0.11, 0, 0.11, 0.22].map((ly, idx) => (
-          <mesh key={idx} position={[0, ly, 0.012]}>
-            <boxGeometry args={[0.44, 0.016, 0.004]} />
-            <meshStandardMaterial color="#B89B72" roughness={0.8} />
-          </mesh>
-        ))}
+        <pointLight
+          ref={letterGlowRef}
+          position={[0, 0, -0.35]}
+          color="#F4DFA9"
+          intensity={0}
+          distance={3.5}
+          decay={2}
+        />
       </group>
 
       {/* 5. 3D PARROT */}
