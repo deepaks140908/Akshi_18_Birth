@@ -12,6 +12,7 @@ import Fireflies from './Fireflies';
 import ReflectiveGround from './ReflectiveGround';
 import EmeraldGiftBox from './EmeraldGiftBox';
 import FriendshipMeadow from './shared/FriendshipMeadow';
+import BenchBunny3D from './shared/BenchBunny3D';
 
 // Lazy-load major 3D phase environments so only the active phase is retained in memory
 const BirthdayOpeningScene = lazy(() => import('./opening/BirthdayOpeningScene'));
@@ -199,6 +200,7 @@ export default function ExperienceCanvas() {
           <Fireflies />
           <ReflectiveGround />
           <FriendshipMeadow />
+          <BenchBunny3D />
 
           {/* Active-Only Lazy-Loaded 3D Environment */}
           {currentPhase === PHASES.OPENING && <BirthdayOpeningScene />}

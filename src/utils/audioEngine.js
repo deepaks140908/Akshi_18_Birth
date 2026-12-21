@@ -421,3 +421,105 @@ export function playMascotSpeech(
     stopMascotSpeech();
   };
 }
+
+let bunnyAudioEl = null;
+
+export function stopBunnyClip() {
+  if (bunnyAudioEl) {
+    bunnyAudioEl.onended = null;
+    bunnyAudioEl.onerror = null;
+    bunnyAudioEl.ontimeupdate = null;
+    bunnyAudioEl.pause();
+    bunnyAudioEl.currentTime = 0;
+  }
+  duckBackgroundMusic(false);
+}
+
+/**
+ * Plays a pre-generated local bunny companion voice clip.
+ * Drives synchronized mouth animation & progressive word reveal via onProgress.
+ * Never fakes speech if the audio file is missing or fails to load.
+ */
+export function playBunnyClip(
+  src,
+  enabled = true,
+  { onStart, onProgress, onEnd, onError } = {}
+) {
+  stopBunnyClip();
+  if (!src) {
+    onError?.('Missing bunny audio clip.');
+    return () => {};
+  }
+
+  if (!enabled) {
+    onStart?.();
+    const totalMs = 2400;
+    const startTs = Date.now();
+    const tick = setInterval(() => {
+      const elapsed = Date.now() - startTs;
+      onProgress?.(Math.min(elapsed / 1000, totalMs / 1000), totalMs / 1000);
+      if (elapsed >= totalMs) {
+        clearInterval(tick);
+        onEnd?.();
+      }
+    }, 80);
+    return () => clearInterval(tick);
+  }
+
+  if (!bunnyAudioEl) {
+    bunnyAudioEl = new Audio();
+    bunnyAudioEl.preload = 'auto';
+  }
+
+  let finished = false;
+  let safetyTimer = null;
+
+  const cleanup = () => {
+    if (safetyTimer) clearTimeout(safetyTimer);
+    if (bunnyAudioEl) {
+      bunnyAudioEl.onended = null;
+      bunnyAudioEl.onerror = null;
+      bunnyAudioEl.ontimeupdate = null;
+    }
+    duckBackgroundMusic(false);
+  };
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    cleanup();
+    onEnd?.();
+  };
+
+  const fail = () => {
+    if (finished) return;
+    finished = true;
+    cleanup();
+    onError?.('Bunny voice clip could not be played.');
+  };
+
+  bunnyAudioEl.src = src;
+  bunnyAudioEl.volume = 0.96;
+  bunnyAudioEl.onended = finish;
+  bunnyAudioEl.onerror = fail;
+  bunnyAudioEl.ontimeupdate = () => {
+    if (bunnyAudioEl && bunnyAudioEl.duration > 0) {
+      onProgress?.(bunnyAudioEl.currentTime, bunnyAudioEl.duration);
+    }
+  };
+
+  duckBackgroundMusic(true);
+  onStart?.();
+
+  const p = bunnyAudioEl.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => fail());
+  }
+
+  safetyTimer = setTimeout(finish, 8000);
+  return () => {
+    finished = true;
+    cleanup();
+    stopBunnyClip();
+  };
+}

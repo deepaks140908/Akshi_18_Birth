@@ -119,6 +119,7 @@ export function ExperienceProvider({ children }) {
   const [isKeepsakeBoxOpen, setIsKeepsakeBoxOpen] = useState(false);
   const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
   const [isMascotTalking, setIsMascotTalking] = useState(false);
+  const [bunnySpeech, setBunnySpeech] = useState(null);
   const [transitionState, setTransitionState] = useState({
     active: false,
     targetPhase: null,
@@ -176,6 +177,7 @@ export function ExperienceProvider({ children }) {
     setIsNavigatorOpen(false);
     setActiveGiftPopup(null);
     setActiveSurpriseModal(null);
+    setBunnySpeech(null);
   }, [setRabbitState, setRabbitTarget, setQueuedMemory]);
 
   const goToPhase = useCallback(
@@ -717,6 +719,8 @@ export function ExperienceProvider({ children }) {
       closeGrandFinale,
       isMascotTalking,
       setIsMascotTalking,
+      bunnySpeech,
+      setBunnySpeech,
       transitionState,
     }),
     [
@@ -835,6 +839,7 @@ export function ExperienceProvider({ children }) {
       launchGrandFinale,
       closeGrandFinale,
       isMascotTalking,
+      bunnySpeech,
       transitionState,
     ]
   );
