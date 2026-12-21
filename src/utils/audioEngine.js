@@ -523,3 +523,37 @@ export function playBunnyClip(
     stopBunnyClip();
   };
 }
+
+let teddySnoreEl = null;
+
+export function stopTeddySnore() {
+  if (teddySnoreEl) {
+    teddySnoreEl.pause();
+    teddySnoreEl.currentTime = 0;
+  }
+}
+
+export function startTeddySnore(enabled = true) {
+  if (!enabled || typeof window === 'undefined') {
+    stopTeddySnore();
+    return;
+  }
+  if (!teddySnoreEl) {
+    teddySnoreEl = new Audio('/audio/teddy-snore.wav');
+    teddySnoreEl.loop = true;
+    teddySnoreEl.preload = 'auto';
+    teddySnoreEl.volume = 0.28;
+  }
+  if (!teddySnoreEl.paused) return;
+  const p = teddySnoreEl.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {});
+  }
+}
+
+export function getTeddySnorePhaseTime() {
+  if (teddySnoreEl && !teddySnoreEl.paused && teddySnoreEl.duration > 0) {
+    return teddySnoreEl.currentTime % 3.2;
+  }
+  return null;
+}
