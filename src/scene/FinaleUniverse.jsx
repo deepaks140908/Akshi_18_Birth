@@ -7,8 +7,12 @@ import { PHASES } from '../config/phases';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
-import Envelope3D from './Envelope3D';
 import Letter3DProps from './Letter3DProps';
+import {
+  ParrotDelivery3D,
+  SenderCharacter3D,
+  WritingDesk3D,
+} from './SenderCharacter3D';
 import GalaDecor from './shared/GalaDecor';
 import RoyalMascot3D from './shared/RoyalMascot3D';
 import {
@@ -188,7 +192,8 @@ const CelebrationStage = memo(function CelebrationStage() {
  * interactive 3D envelope + parchment, and final birthday celebration stage.
  */
 export default function FinaleUniverse() {
-  const { currentPhase, finaleStage, perfSettings } = useExperience();
+  const { currentPhase, finaleStage, finishEnvelopeOpening, perfSettings } = useExperience();
+  const stageElapsedRef = useRef(0);
   const isPhaseActive = currentPhase === PHASES.FINALE;
   const isCelebration = isPhaseActive && finaleStage === 'celebration';
 
@@ -218,7 +223,22 @@ export default function FinaleUniverse() {
 
       {!isCelebration && (
         <>
-          <Envelope3D />
+          <SenderCharacter3D
+            position={[-0.68, -0.74, -116.2]}
+            finaleStage={finaleStage}
+            stageElapsedRef={stageElapsedRef}
+            isPhaseActive={isPhaseActive}
+          />
+          <WritingDesk3D
+            position={[0.45, -0.74, -116.35]}
+            droppedLettersVisible={finaleStage === 'opening' || finaleStage === 'reading'}
+          />
+          <ParrotDelivery3D
+            isPhaseActive={isPhaseActive}
+            finaleStage={finaleStage}
+            stageElapsedRef={stageElapsedRef}
+            onDeliveryComplete={finishEnvelopeOpening}
+          />
           <Letter3DProps
             isPhaseActive={isPhaseActive}
             isWriting={finaleStage === 'reading'}
