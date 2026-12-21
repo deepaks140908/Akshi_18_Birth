@@ -8,8 +8,9 @@ import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
-import PromiseLantern from './PromiseLantern';
+import PromiseBalloon from './PromiseBalloon';
 import GalaDecor from './shared/GalaDecor';
+import { useViewport } from '../hooks/useViewport';
 import { RealisticRose3D, RealisticTree3D, SculptedHeart3D } from './shared/RealisticModels';
 
 /**
@@ -130,6 +131,8 @@ export default function PromisesUniverse() {
 
   const isPhaseActive = currentPhase === PHASES.PROMISES;
   const hasSelection = isPhaseActive && selectedPromiseIndex !== null;
+  const { isMobile } = useViewport();
+  const mobileActiveIndex = selectedPromiseIndex ?? 0;
 
   const steppingStones = useMemo(
     () => [
@@ -203,19 +206,26 @@ export default function PromisesUniverse() {
         isPhaseActive={isPhaseActive}
       />
 
-      {/* Seven Interactive Promise Lanterns */}
-      {FRIENDSHIP_PROMISES.map((promise, index) => (
-        <PromiseLantern
-          key={promise.id}
-          promise={promise}
-          index={index}
-          isPhaseActive={isPhaseActive}
-          isSelected={isPhaseActive && selectedPromiseIndex === index}
-          isOpened={openedPromiseIds.includes(promise.id)}
-          isDimmed={hasSelection && selectedPromiseIndex !== index}
-          onSelect={selectPromise}
-        />
-      ))}
+      {/* Seven Floating Promise Balloons (Desktop: all 7; Mobile: 1 centered at a time, or all 7 on final celebration) */}
+      {FRIENDSHIP_PROMISES.map((promise, index) => {
+        const showOnMobile = isPromisesCompleted && !hasSelection ? true : index === mobileActiveIndex;
+        if (isMobile && !showOnMobile) return null;
+
+        return (
+          <PromiseBalloon
+            key={promise.id}
+            promise={promise}
+            index={index}
+            isPhaseActive={isPhaseActive}
+            isSelected={isPhaseActive && selectedPromiseIndex === index}
+            isOpened={openedPromiseIds.includes(promise.id)}
+            isDimmed={hasSelection && selectedPromiseIndex !== index}
+            isCelebration={isPromisesCompleted && !hasSelection}
+            isMobileSingle={isMobile && !(isPromisesCompleted && !hasSelection)}
+            onSelect={selectPromise}
+          />
+        );
+      })}
     </group>
   );
 }

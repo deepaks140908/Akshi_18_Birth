@@ -202,13 +202,16 @@ export default function CameraRig() {
     if (currentPhase === PHASES.PROMISES && selectedPromiseIndex !== null) {
       const pr = FRIENDSHIP_PROMISES[selectedPromiseIndex];
       if (pr) {
+        if (isMobile) {
+          return {
+            position: [0, 0.95, -92.6],
+            target: [0, 0.25, -97.1],
+            isFocused: true,
+          };
+        }
         return {
-          position: [
-            pr.position[0] * 0.72,
-            pr.position[1] + 0.32,
-            pr.position[2] + (isMobile ? 4.0 : 3.1),
-          ],
-          target: [pr.position[0], pr.position[1], pr.position[2]],
+          position: [pr.position[0] * 0.32, pr.position[1] + 0.15, -93.6],
+          target: [pr.position[0] * 0.36, pr.position[1] - 0.15, -97.4],
           isFocused: true,
         };
       }

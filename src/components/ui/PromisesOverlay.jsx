@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Sparkles, Volume2, VolumeX } from 'lucide
 import { FRIENDSHIP_PROMISES, PROMISES_COMPLETION_MESSAGE } from '../../data/promises';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useViewport } from '../../hooks/useViewport';
 
 /**
  * Phase 7 UI Overlay: "Our Friendship Promises"
@@ -21,30 +21,27 @@ export default function PromisesOverlay() {
     isPromisesCompleted,
   } = useExperience();
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
-  const prefersReducedMotion = useReducedMotion();
-
+  const { isMobile } = useViewport();
   const containerRef = useRef(null);
   const headerRef = useRef(null);
   const footerRef = useRef(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const duration = prefersReducedMotion ? 0.05 : 1.0;
-      const delay = prefersReducedMotion ? 0 : 0.45;
       gsap.fromTo(
         headerRef.current,
-        { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
-        { opacity: 1, y: 0, duration, delay, ease: 'power3.out' }
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.7, delay: 0.25, ease: 'power3.out' }
       );
       gsap.fromTo(
         footerRef.current,
-        { opacity: 0, y: prefersReducedMotion ? 0 : 12 },
-        { opacity: 1, y: 0, duration, delay: delay + 0.2, ease: 'power3.out' }
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.7, delay: 0.4, ease: 'power3.out' }
       );
     }, containerRef);
 
     return () => ctx.revert();
-  }, [prefersReducedMotion]);
+  }, []);
 
   return (
     <div ref={containerRef} className="journey-overlay">
@@ -93,34 +90,47 @@ export default function PromisesOverlay() {
         <p className="memories-subtitle">
           {isPromisesCompleted && selectedPromiseIndex === null
             ? PROMISES_COMPLETION_MESSAGE
-            : 'Click each floating lantern to open a promise.'}
+            : isMobile
+              ? 'Tap the balloon to unfold your promise.'
+              : 'Tap any floating balloon to unfold a promise.'}
         </p>
       </section>
 
-      {/* Bottom Lantern Selector Pills + Phase 8 CTA */}
+      {/* Bottom Balloon Selector Pills (Desktop) or Open Balloon CTA (Mobile) + Phase 8 CTA */}
       <footer
         ref={footerRef}
         className={`journey-footer ${selectedPromiseIndex !== null ? 'is-hidden' : ''}`}
       >
-        <div className="journey-pills" role="navigation" aria-label="Friendship promises">
-          {FRIENDSHIP_PROMISES.map((promise, index) => {
-            const opened = openedPromiseIds.includes(promise.id);
-            return (
-              <button
-                key={promise.id}
-                type="button"
-                className={`memory-pill ${selectedPromiseIndex === index ? 'is-active' : ''} ${
-                  opened ? 'is-opened' : ''
-                }`}
-                onClick={() => selectPromise(index)}
-              >
-                <span className="pill-num">{promise.number}</span>
-                <span>{promise.title}</span>
-                {opened && <Check size={12} className="pill-check" />}
-              </button>
-            );
-          })}
-        </div>
+        {isMobile ? (
+          <button
+            type="button"
+            className="enter-world-btn"
+            onClick={() => selectPromise(0)}
+          >
+            <span>{`Open Promise 1 of ${FRIENDSHIP_PROMISES.length}`}</span>
+            <ArrowRight size={14} strokeWidth={1.6} />
+          </button>
+        ) : (
+          <div className="journey-pills" role="navigation" aria-label="Friendship promises">
+            {FRIENDSHIP_PROMISES.map((promise, index) => {
+              const opened = openedPromiseIds.includes(promise.id);
+              return (
+                <button
+                  key={promise.id}
+                  type="button"
+                  className={`memory-pill ${selectedPromiseIndex === index ? 'is-active' : ''} ${
+                    opened ? 'is-opened' : ''
+                  }`}
+                  onClick={() => selectPromise(index)}
+                >
+                  <span className="pill-num">{promise.number}</span>
+                  <span>{promise.title}</span>
+                  {opened && <Check size={12} className="pill-check" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <button
           type="button"

@@ -427,6 +427,24 @@ export function ExperienceProvider({ children }) {
     setSelectedPromiseIndex(null);
   }, []);
 
+  const nextPromise = useCallback(() => {
+    setSelectedPromiseIndex((prev) => {
+      const next = prev === null ? 0 : Math.min(prev + 1, FRIENDSHIP_PROMISES.length - 1);
+      const id = FRIENDSHIP_PROMISES[next].id;
+      setOpenedPromiseIds((list) => (list.includes(id) ? list : [...list, id]));
+      return next;
+    });
+  }, []);
+
+  const prevPromise = useCallback(() => {
+    setSelectedPromiseIndex((prev) => {
+      const next = prev === null ? 0 : Math.max(prev - 1, 0);
+      const id = FRIENDSHIP_PROMISES[next].id;
+      setOpenedPromiseIds((list) => (list.includes(id) ? list : [...list, id]));
+      return next;
+    });
+  }, []);
+
   const isPromisesCompleted = openedPromiseIds.length === FRIENDSHIP_PROMISES.length;
 
   const openFinalLetter = useCallback(() => {
@@ -697,6 +715,8 @@ export function ExperienceProvider({ children }) {
       openedPromiseIds,
       selectPromise,
       closePromise,
+      nextPromise,
+      prevPromise,
       isPromisesCompleted,
       finaleStage,
       openFinalLetter,
@@ -829,6 +849,8 @@ export function ExperienceProvider({ children }) {
       openedPromiseIds,
       selectPromise,
       closePromise,
+      nextPromise,
+      prevPromise,
       isPromisesCompleted,
       finaleStage,
       openFinalLetter,
