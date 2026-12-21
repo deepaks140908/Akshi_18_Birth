@@ -24,6 +24,11 @@ const SLEEPY_BED_POS = new THREE.Vector3(-5.26, -0.21, -81.72);
 const PHONE_PARK_POS = new THREE.Vector3(-1.55, -0.65, -85.8);
 const PHONE_DISMOUNT_POS = new THREE.Vector3(-1.75, -0.64, -85.95);
 const PHONE_STAND_POS = new THREE.Vector3(-2.12, -0.64, -86.78);
+
+const CINEMA_PARK_POS = new THREE.Vector3(1.45, -0.65, -85.8);
+const CINEMA_DISMOUNT_POS = new THREE.Vector3(1.62, -0.64, -86.05);
+const CINEMA_SOFA_EDGE_POS = new THREE.Vector3(1.82, -0.64, -87.05);
+const CINEMA_SOFA_POS = new THREE.Vector3(2.6, -0.4, -87.05);
 // Exact sleeping orientation: local +Y (head) -> -X (pillow), local +Z (face/belly) -> +Y (ceiling), legs -> +X (foot of bed)
 const SLEEP_QUAT = new THREE.Quaternion().setFromEuler(
   new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ')
@@ -45,6 +50,8 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
   showWorldMessage,
   phoneScrollRef,
   isPhoneScrolling,
+  teddyHasPopcorn,
+  setTeddyHasPopcorn,
 }) {
   const bikeGroupRef = useRef(null);
   const teddyGroupRef = useRef(null);
@@ -63,6 +70,7 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
   const z1Ref = useRef(null);
   const z2Ref = useRef(null);
   const z3Ref = useRef(null);
+  const cinemaHeartRef = useRef(null);
 
   const prefersReducedMotion = useReducedMotion();
 
@@ -111,10 +119,15 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
     }
 
     if (activeZone?.id === 'sleepy-kingdom') {
+      setTeddyHasPopcorn?.(false);
       if (
         stageRef.current === 'RIDING' ||
         stageRef.current === 'RIDING_TO_SLEEPY' ||
-        stageRef.current.includes('PHONE')
+        stageRef.current.includes('PHONE') ||
+        stageRef.current.includes('CINEMA') ||
+        stageRef.current.includes('SOFA') ||
+        stageRef.current.includes('POPCORN') ||
+        stageRef.current === 'WATCHING_TV'
       ) {
         stageRef.current = prefersReducedMotion ? 'SLEEPING' : 'RIDING_TO_SLEEPY';
         stageTimeRef.current = 0;
@@ -128,10 +141,15 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
       stopTeddySnore();
       setIsSleepingEyes(false);
       setIsTeddyAwake(false);
+      setTeddyHasPopcorn?.(false);
       if (
         stageRef.current === 'RIDING' ||
         stageRef.current === 'SLEEPING' ||
-        stageRef.current.includes('SLEEPY')
+        stageRef.current.includes('SLEEPY') ||
+        stageRef.current.includes('CINEMA') ||
+        stageRef.current.includes('SOFA') ||
+        stageRef.current.includes('POPCORN') ||
+        stageRef.current === 'WATCHING_TV'
       ) {
         stageRef.current = prefersReducedMotion ? 'SCROLLING_PHONE' : 'RIDING_TO_PHONE';
         stageTimeRef.current = 0;
@@ -140,10 +158,29 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
           teddyPosRef.current.copy(PHONE_STAND_POS);
         }
       }
+    } else if (activeZone?.id === 'series-cinema') {
+      stopTeddySnore();
+      setIsSleepingEyes(false);
+      setIsTeddyAwake(false);
+      if (
+        stageRef.current === 'RIDING' ||
+        stageRef.current === 'SLEEPING' ||
+        stageRef.current.includes('SLEEPY') ||
+        stageRef.current.includes('PHONE')
+      ) {
+        stageRef.current = prefersReducedMotion ? 'WATCHING_TV' : 'RIDING_TO_CINEMA';
+        stageTimeRef.current = 0;
+        if (prefersReducedMotion) {
+          bikePosRef.current.copy(CINEMA_PARK_POS);
+          teddyPosRef.current.copy(CINEMA_SOFA_POS);
+          setTeddyHasPopcorn?.(true);
+        }
+      }
     } else {
       stopTeddySnore();
       setIsSleepingEyes(false);
       setIsTeddyAwake(false);
+      setTeddyHasPopcorn?.(false);
       stageRef.current = 'RIDING';
       stageTimeRef.current = 0;
     }
@@ -184,12 +221,19 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
 
     const stage = stageRef.current;
 
-    if (stage === 'RIDING' || stage === 'RIDING_TO_SLEEPY' || stage === 'RIDING_TO_PHONE') {
+    if (
+      stage === 'RIDING' ||
+      stage === 'RIDING_TO_SLEEPY' ||
+      stage === 'RIDING_TO_PHONE' ||
+      stage === 'RIDING_TO_CINEMA'
+    ) {
       let targetBikePos;
       if (stage === 'RIDING_TO_SLEEPY') {
         targetBikePos = SLEEPY_PARK_POS;
       } else if (stage === 'RIDING_TO_PHONE') {
         targetBikePos = PHONE_PARK_POS;
+      } else if (stage === 'RIDING_TO_CINEMA') {
+        targetBikePos = CINEMA_PARK_POS;
       } else if (activeZone) {
         targetBikePos = new THREE.Vector3(...activeZone.bikeParkPosition);
       } else {
@@ -251,6 +295,124 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
       ) {
         stageRef.current = 'DISMOUNTING_PHONE';
         stageTimeRef.current = 0;
+      } else if (
+        stage === 'RIDING_TO_CINEMA' &&
+        bikePosRef.current.distanceTo(CINEMA_PARK_POS) < 0.12
+      ) {
+        stageRef.current = 'DISMOUNTING_CINEMA';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'DISMOUNTING_CINEMA') {
+      bikeGroupRef.current.position.copy(CINEMA_PARK_POS);
+      const p = Math.min(st / 0.6, 1);
+      teddyPosRef.current.lerpVectors(
+        new THREE.Vector3(CINEMA_PARK_POS.x, CINEMA_PARK_POS.y + 0.44, CINEMA_PARK_POS.z),
+        CINEMA_DISMOUNT_POS,
+        p
+      );
+      teddyGroupRef.current.position.copy(teddyPosRef.current);
+      teddyGroupRef.current.rotation.set(0, Math.PI * 0.55, 0);
+      if (p >= 1) {
+        stageRef.current = 'WALKING_TO_SOFA';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'WALKING_TO_SOFA') {
+      const p = Math.min(st / 0.95, 1);
+      teddyPosRef.current.lerpVectors(CINEMA_DISMOUNT_POS, CINEMA_SOFA_EDGE_POS, p);
+      const bob = Math.abs(Math.sin(st * 9)) * 0.04;
+      teddyGroupRef.current.position.set(
+        teddyPosRef.current.x,
+        teddyPosRef.current.y + bob,
+        teddyPosRef.current.z
+      );
+      teddyGroupRef.current.rotation.set(0, Math.PI * 0.62, 0);
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = Math.sin(st * 9) * 0.32;
+        teddyLegRRef.current.rotation.x = -Math.sin(st * 9) * 0.32;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = -Math.sin(st * 9) * 0.22;
+        teddyArmRRef.current.rotation.x = Math.sin(st * 9) * 0.22;
+      }
+      if (p >= 1) {
+        stageRef.current = 'CLIMBING_SOFA';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'CLIMBING_SOFA') {
+      const p = Math.min(st / 0.8, 1);
+      teddyPosRef.current.lerpVectors(CINEMA_SOFA_EDGE_POS, CINEMA_SOFA_POS, p);
+      const arc = Math.sin(p * Math.PI) * 0.14;
+      teddyGroupRef.current.position.set(
+        teddyPosRef.current.x,
+        teddyPosRef.current.y + arc,
+        teddyPosRef.current.z
+      );
+      // Turn to face -Z (toward the television!)
+      teddyGroupRef.current.rotation.set(0, THREE.MathUtils.lerp(Math.PI * 0.62, Math.PI, p), 0);
+      if (p >= 1) {
+        stageRef.current = 'PICKING_POPCORN';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'PICKING_POPCORN') {
+      const p = Math.min(st / 0.6, 1);
+      teddyGroupRef.current.position.copy(CINEMA_SOFA_POS);
+      teddyGroupRef.current.rotation.set(0, Math.PI, 0);
+      if (teddyArmLRef.current) {
+        teddyArmLRef.current.rotation.x = -0.85;
+      }
+      if (p >= 0.5 && !teddyHasPopcorn) {
+        setTeddyHasPopcorn?.(true);
+      }
+      if (p >= 1) {
+        stageRef.current = 'WATCHING_TV';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'WATCHING_TV') {
+      bikeGroupRef.current.position.copy(CINEMA_PARK_POS);
+      // Sit comfortably on sofa facing the F4 Thailand TV (-Z)
+      const eatCycle = st % 4.0;
+      const isEating = eatCycle > 2.4 && eatCycle < 3.4;
+      const isCurious = eatCycle > 0.8 && eatCycle < 1.9;
+      const leanX = isCurious ? 0.14 : 0;
+
+      teddyGroupRef.current.position.set(
+        CINEMA_SOFA_POS.x,
+        CINEMA_SOFA_POS.y + Math.sin(t * 1.8) * 0.015,
+        CINEMA_SOFA_POS.z
+      );
+      teddyGroupRef.current.rotation.set(leanX, Math.PI, 0);
+
+      // Sitting legs extended forward toward TV
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = -1.25;
+        teddyLegRRef.current.rotation.x = -1.25;
+      }
+      // Left paw holds popcorn bucket; right paw dips in & lifts popcorn to mouth
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = -0.78;
+        const eatArmX = isEating
+          ? -0.85 - Math.sin(((eatCycle - 2.4) / 1.0) * Math.PI) * 0.95
+          : -0.55;
+        teddyArmRRef.current.rotation.x = THREE.MathUtils.lerp(
+          teddyArmRRef.current.rotation.x,
+          eatArmX,
+          0.22
+        );
+      }
+      if (teddyHeadRef.current) {
+        const chewNod = isEating ? Math.sin(t * 14) * 0.06 : 0;
+        const tilt = isCurious ? 0.1 : Math.sin(t * 0.9) * 0.05;
+        teddyHeadRef.current.rotation.x = chewNod;
+        teddyHeadRef.current.rotation.z = tilt;
+      }
+      if (cinemaHeartRef.current) {
+        const showHeart = eatCycle > 1.2 && eatCycle < 2.2;
+        cinemaHeartRef.current.visible = showHeart;
+        if (showHeart) {
+          const hp = (eatCycle - 1.2) / 1.0;
+          cinemaHeartRef.current.position.y = 0.72 + hp * 0.28;
+          cinemaHeartRef.current.fillOpacity = Math.sin(hp * Math.PI) * 0.95;
+        }
       }
     } else if (stage === 'DISMOUNTING_PHONE') {
       bikeGroupRef.current.position.copy(PHONE_PARK_POS);
@@ -502,6 +664,9 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
         if (ref.current) ref.current.visible = false;
       });
     }
+    if (stage !== 'WATCHING_TV' && cinemaHeartRef.current) {
+      cinemaHeartRef.current.visible = false;
+    }
   });
 
   const handleTeddyClick = (e) => {
@@ -611,6 +776,32 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
         <mesh ref={teddyLegRRef} position={[0.09, -0.02, 0.04]} material={materials.furMain}>
           <capsuleGeometry args={[0.052, 0.14, 4, 8]} />
         </mesh>
+
+        {/* Popcorn Bucket Held in Paws while Watching F4 Thailand */}
+        {teddyHasPopcorn && (
+          <group position={[-0.08, 0.2, 0.24]} scale={0.55}>
+            <mesh>
+              <cylinderGeometry args={[0.18, 0.13, 0.34, 12]} />
+              <meshStandardMaterial color="#E85D75" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.2, 0]}>
+              <sphereGeometry args={[0.15, 10, 10]} />
+              <meshStandardMaterial color="#FCE9C2" roughness={0.8} />
+            </mesh>
+          </group>
+        )}
+
+        {/* Cute Excited Heart Reaction while Watching F4 Thailand */}
+        <Text
+          ref={cinemaHeartRef}
+          position={[0, 0.72, 0.06]}
+          fontSize={0.14}
+          color="#E85D75"
+          anchorX="center"
+          visible={false}
+        >
+          ♡
+        </Text>
       </group>
 
       {/* Cozy Small Blanket Pulled Over Sleeping Teddy */}
@@ -699,6 +890,7 @@ export default function LittleWorldUniverse() {
 
   const phoneScrollRef = useRef(0);
   const [isPhoneScrolling, setIsPhoneScrolling] = useState(true);
+  const [teddyHasPopcorn, setTeddyHasPopcorn] = useState(false);
 
   const pathwayGeometries = useMemo(() => {
     return WORLD_ZONES.map((zone) => {
@@ -752,6 +944,7 @@ export default function LittleWorldUniverse() {
         <SeriesCinema
           position={WORLD_ZONES[2].portalPosition}
           isFocused={isPhaseActive && activeWorldZone === 'series-cinema'}
+          teddyHasPopcorn={teddyHasPopcorn}
           onSelectZone={() => enterWorldZone('series-cinema')}
         />
       )}
@@ -771,6 +964,8 @@ export default function LittleWorldUniverse() {
         showWorldMessage={showWorldMessage}
         phoneScrollRef={phoneScrollRef}
         isPhoneScrolling={isPhoneScrolling}
+        teddyHasPopcorn={teddyHasPopcorn}
+        setTeddyHasPopcorn={setTeddyHasPopcorn}
       />
 
       {/* Completion Gift Appears Only After All 4 Destinations Are Visited */}
