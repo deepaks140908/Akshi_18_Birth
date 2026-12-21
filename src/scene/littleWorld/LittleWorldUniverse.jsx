@@ -20,6 +20,10 @@ const SLEEPY_PARK_POS = new THREE.Vector3(-4.02, -0.65, -81.1);
 const SLEEPY_DISMOUNT_POS = new THREE.Vector3(-4.26, -0.64, -81.18);
 const SLEEPY_BED_EDGE_POS = new THREE.Vector3(-4.88, -0.64, -81.55);
 const SLEEPY_BED_POS = new THREE.Vector3(-5.26, -0.21, -81.72);
+
+const PHONE_PARK_POS = new THREE.Vector3(-1.55, -0.65, -85.8);
+const PHONE_DISMOUNT_POS = new THREE.Vector3(-1.75, -0.64, -85.95);
+const PHONE_STAND_POS = new THREE.Vector3(-2.12, -0.64, -86.78);
 // Exact sleeping orientation: local +Y (head) -> -X (pillow), local +Z (face/belly) -> +Y (ceiling), legs -> +X (foot of bed)
 const SLEEP_QUAT = new THREE.Quaternion().setFromEuler(
   new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ')
@@ -39,6 +43,8 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
   activeZone,
   isAudioEnabled,
   showWorldMessage,
+  phoneScrollRef,
+  isPhoneScrolling,
 }) {
   const bikeGroupRef = useRef(null);
   const teddyGroupRef = useRef(null);
@@ -107,7 +113,8 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
     if (activeZone?.id === 'sleepy-kingdom') {
       if (
         stageRef.current === 'RIDING' ||
-        stageRef.current === 'RIDING_TO_SLEEPY'
+        stageRef.current === 'RIDING_TO_SLEEPY' ||
+        stageRef.current.includes('PHONE')
       ) {
         stageRef.current = prefersReducedMotion ? 'SLEEPING' : 'RIDING_TO_SLEEPY';
         stageTimeRef.current = 0;
@@ -115,6 +122,22 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
           bikePosRef.current.copy(SLEEPY_PARK_POS);
           teddyPosRef.current.copy(SLEEPY_BED_POS);
           setIsSleepingEyes(true);
+        }
+      }
+    } else if (activeZone?.id === 'phone-world') {
+      stopTeddySnore();
+      setIsSleepingEyes(false);
+      setIsTeddyAwake(false);
+      if (
+        stageRef.current === 'RIDING' ||
+        stageRef.current === 'SLEEPING' ||
+        stageRef.current.includes('SLEEPY')
+      ) {
+        stageRef.current = prefersReducedMotion ? 'SCROLLING_PHONE' : 'RIDING_TO_PHONE';
+        stageTimeRef.current = 0;
+        if (prefersReducedMotion) {
+          bikePosRef.current.copy(PHONE_PARK_POS);
+          teddyPosRef.current.copy(PHONE_STAND_POS);
         }
       }
     } else {
@@ -161,10 +184,12 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
 
     const stage = stageRef.current;
 
-    if (stage === 'RIDING' || stage === 'RIDING_TO_SLEEPY') {
+    if (stage === 'RIDING' || stage === 'RIDING_TO_SLEEPY' || stage === 'RIDING_TO_PHONE') {
       let targetBikePos;
       if (stage === 'RIDING_TO_SLEEPY') {
         targetBikePos = SLEEPY_PARK_POS;
+      } else if (stage === 'RIDING_TO_PHONE') {
+        targetBikePos = PHONE_PARK_POS;
       } else if (activeZone) {
         targetBikePos = new THREE.Vector3(...activeZone.bikeParkPosition);
       } else {
@@ -220,6 +245,102 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
       ) {
         stageRef.current = 'DISMOUNTING';
         stageTimeRef.current = 0;
+      } else if (
+        stage === 'RIDING_TO_PHONE' &&
+        bikePosRef.current.distanceTo(PHONE_PARK_POS) < 0.12
+      ) {
+        stageRef.current = 'DISMOUNTING_PHONE';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'DISMOUNTING_PHONE') {
+      bikeGroupRef.current.position.copy(PHONE_PARK_POS);
+      const p = Math.min(st / 0.6, 1);
+      teddyPosRef.current.lerpVectors(
+        new THREE.Vector3(PHONE_PARK_POS.x, PHONE_PARK_POS.y + 0.44, PHONE_PARK_POS.z),
+        PHONE_DISMOUNT_POS,
+        p
+      );
+      teddyGroupRef.current.position.copy(teddyPosRef.current);
+      teddyGroupRef.current.rotation.set(0, -Math.PI * 0.65, 0);
+      if (p >= 1) {
+        stageRef.current = 'WALKING_TO_PHONE';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'WALKING_TO_PHONE') {
+      const p = Math.min(st / 0.95, 1);
+      teddyPosRef.current.lerpVectors(PHONE_DISMOUNT_POS, PHONE_STAND_POS, p);
+      const bob = Math.abs(Math.sin(st * 9)) * 0.04;
+      teddyGroupRef.current.position.set(
+        teddyPosRef.current.x,
+        teddyPosRef.current.y + bob,
+        teddyPosRef.current.z
+      );
+      teddyGroupRef.current.rotation.set(0, THREE.MathUtils.lerp(-Math.PI * 0.65, -Math.PI * 0.72, p), 0);
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = Math.sin(st * 9) * 0.32;
+        teddyLegRRef.current.rotation.x = -Math.sin(st * 9) * 0.32;
+      }
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = -Math.sin(st * 9) * 0.22;
+        teddyArmRRef.current.rotation.x = Math.sin(st * 9) * 0.22;
+      }
+      if (p >= 1) {
+        stageRef.current = 'SCROLLING_PHONE';
+        stageTimeRef.current = 0;
+      }
+    } else if (stage === 'SCROLLING_PHONE') {
+      bikeGroupRef.current.position.copy(PHONE_PARK_POS);
+      // Turn slightly angled so both teddy's face/paws and the phone screen are clearly visible
+      teddyGroupRef.current.rotation.set(0, -Math.PI * 0.74, 0);
+
+      const cycleLen = 2.4;
+      const cycle = st % cycleLen;
+      const swipeIdx = Math.floor(st / cycleLen);
+      const useRightPaw = swipeIdx % 2 === 0;
+      const isSwiping = isPhoneScrolling && cycle < 1.15;
+      const swipeP = isSwiping ? cycle / 1.15 : 0;
+
+      // Sync actual smartphone screen scroll strictly with the downward paw swipe
+      if (isSwiping && phoneScrollRef) {
+        phoneScrollRef.current += dt * 0.85;
+      }
+
+      // Tiny excited bounce when pausing to read interesting content
+      const bounce =
+        isPhoneScrolling && cycle > 1.5 && cycle < 2.0
+          ? Math.sin(((cycle - 1.5) / 0.5) * Math.PI) * 0.055
+          : 0;
+      teddyGroupRef.current.position.set(
+        PHONE_STAND_POS.x,
+        PHONE_STAND_POS.y + bounce,
+        PHONE_STAND_POS.z
+      );
+
+      // Alternating paw swipe gesture (-1.65 up -> -0.75 down)
+      const activeArmX = isSwiping ? THREE.MathUtils.lerp(-1.68, -0.72, swipeP) : -0.78;
+      if (teddyArmLRef.current && teddyArmRRef.current) {
+        teddyArmLRef.current.rotation.x = THREE.MathUtils.lerp(
+          teddyArmLRef.current.rotation.x,
+          !useRightPaw ? activeArmX : -0.35,
+          0.25
+        );
+        teddyArmRRef.current.rotation.x = THREE.MathUtils.lerp(
+          teddyArmRRef.current.rotation.x,
+          useRightPaw ? activeArmX : -0.35,
+          0.25
+        );
+      }
+
+      // Curious head tilt & reading gaze
+      if (teddyHeadRef.current) {
+        const tiltZ = isSwiping ? 0.05 : Math.sin(t * 1.8) * 0.12;
+        const nodX = isSwiping ? THREE.MathUtils.lerp(-0.08, 0.12, swipeP) : 0.04;
+        teddyHeadRef.current.rotation.z = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.z, tiltZ, 0.15);
+        teddyHeadRef.current.rotation.x = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.x, nodX, 0.15);
+      }
+      if (teddyLegLRef.current && teddyLegRRef.current) {
+        teddyLegLRef.current.rotation.x = 0;
+        teddyLegRRef.current.rotation.x = 0;
       }
     } else if (stage === 'DISMOUNTING') {
       // Bicycle stays parked beside the bed; teddy steps down onto the terrace
@@ -576,6 +697,9 @@ export default function LittleWorldUniverse() {
   const activeZoneObj = WORLD_ZONES.find((z) => z.id === activeWorldZone) || null;
   const allVisited = visitedWorldZones.length >= WORLD_ZONES.length;
 
+  const phoneScrollRef = useRef(0);
+  const [isPhoneScrolling, setIsPhoneScrolling] = useState(true);
+
   const pathwayGeometries = useMemo(() => {
     return WORLD_ZONES.map((zone) => {
       const end = new THREE.Vector3(zone.portalPosition[0], -0.78, zone.portalPosition[2]);
@@ -618,6 +742,9 @@ export default function LittleWorldUniverse() {
         <PhoneWorld
           position={WORLD_ZONES[1].portalPosition}
           isFocused={isPhaseActive && activeWorldZone === 'phone-world'}
+          scrollOffsetRef={phoneScrollRef}
+          isScrollingActive={isPhoneScrolling}
+          onTogglePhoneScroll={() => setIsPhoneScrolling((prev) => !prev)}
           onSelectZone={() => enterWorldZone('phone-world')}
         />
       )}
@@ -642,6 +769,8 @@ export default function LittleWorldUniverse() {
         activeZone={activeZoneObj}
         isAudioEnabled={isAudioEnabled}
         showWorldMessage={showWorldMessage}
+        phoneScrollRef={phoneScrollRef}
+        isPhoneScrolling={isPhoneScrolling}
       />
 
       {/* Completion Gift Appears Only After All 4 Destinations Are Visited */}
