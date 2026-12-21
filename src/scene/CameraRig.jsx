@@ -232,10 +232,17 @@ export default function CameraRig() {
           isFocused: true,
         };
       }
+      if (finaleStage === 'folding_to_bench') {
+        return {
+          position: [0, 1.55, -109.6 + (isMobile ? 1.5 : 0)],
+          target: [0, 0.45, -116.2],
+          isFocused: false,
+        };
+      }
       if (finaleStage === 'celebration') {
         return {
-          position: [0, 1.68, -110.0 + (isMobile ? 1.4 : 0)],
-          target: [0, 0.7, -116.5],
+          position: [0, 1.82, -108.3 + (isMobile ? 1.85 : 0)],
+          target: [0, 0.65, -116.8],
           isFocused: false,
         };
       }

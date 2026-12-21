@@ -101,7 +101,8 @@ export function ExperienceProvider({ children }) {
   const [worldMessage, setWorldMessage] = useState(null);
   const [selectedPromiseIndex, setSelectedPromiseIndex] = useState(null);
   const [openedPromiseIds, setOpenedPromiseIds] = useState([]);
-  const [finaleStage, setFinaleStage] = useState('closed'); // 'closed' | 'opening' | 'reading' | 'celebration'
+  const [finaleStage, setFinaleStage] = useState('closed'); // 'closed' | 'opening' | 'reading' | 'folding_to_bench' | 'celebration'
+  const [isForeverMessageVisible, setIsForeverMessageVisible] = useState(false);
   const [performanceMode, setPerformanceMode] = useState(PERFORMANCE_MODES.AUTO);
   const [webglContextLost, setWebglContextLost] = useState(false);
   const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
@@ -190,6 +191,7 @@ export function ExperienceProvider({ children }) {
     setWorldMessage(null);
     setSelectedPromiseIndex(null);
     setFinaleStage('closed');
+    setIsForeverMessageVisible(false);
     setIsNavigatorOpen(false);
     setActiveGiftPopup(null);
     setActiveSurpriseModal(null);
@@ -494,10 +496,20 @@ export function ExperienceProvider({ children }) {
   }, []);
 
   const completeLetterReading = useCallback(() => {
-    setFinaleStage('celebration');
+    setIsForeverMessageVisible(false);
+    setFinaleStage('folding_to_bench');
+  }, []);
+
+  const finishFoldingToBench = useCallback(() => {
+    setFinaleStage((prev) => (prev === 'folding_to_bench' ? 'celebration' : prev));
+  }, []);
+
+  const revealForeverMessage = useCallback(() => {
+    setIsForeverMessageVisible(true);
   }, []);
 
   const replayFinale = useCallback(() => {
+    setIsForeverMessageVisible(false);
     setFinaleStage('closed');
   }, []);
 
@@ -762,9 +774,12 @@ export function ExperienceProvider({ children }) {
       prevPromise,
       isPromisesCompleted,
       finaleStage,
+      isForeverMessageVisible,
       openFinalLetter,
       finishEnvelopeOpening,
       completeLetterReading,
+      finishFoldingToBench,
+      revealForeverMessage,
       replayFinale,
       performanceMode,
       setPerformanceMode,
@@ -901,9 +916,12 @@ export function ExperienceProvider({ children }) {
       prevPromise,
       isPromisesCompleted,
       finaleStage,
+      isForeverMessageVisible,
       openFinalLetter,
       finishEnvelopeOpening,
       completeLetterReading,
+      finishFoldingToBench,
+      revealForeverMessage,
       replayFinale,
       performanceMode,
       perfSettings,

@@ -8,6 +8,7 @@ import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { createSeededRandom } from '../utils/random';
 import Letter3DProps from './Letter3DProps';
+import ForeverBenchScene from './ForeverBenchScene';
 import { FinaleDeliveryDirector } from './SenderCharacter3D';
 import GalaDecor from './shared/GalaDecor';
 import RoyalMascot3D from './shared/RoyalMascot3D';
@@ -188,7 +189,14 @@ const CelebrationStage = memo(function CelebrationStage() {
  * interactive 3D envelope + parchment, and final birthday celebration stage.
  */
 export default function FinaleUniverse() {
-  const { currentPhase, finaleStage, finishEnvelopeOpening, perfSettings } = useExperience();
+  const {
+    currentPhase,
+    finaleStage,
+    finishEnvelopeOpening,
+    finishFoldingToBench,
+    revealForeverMessage,
+    perfSettings,
+  } = useExperience();
   const isPhaseActive = currentPhase === PHASES.FINALE;
   const isCelebration = isPhaseActive && finaleStage === 'celebration';
 
@@ -222,6 +230,7 @@ export default function FinaleUniverse() {
             isPhaseActive={isPhaseActive}
             finaleStage={finaleStage}
             onDeliveryComplete={finishEnvelopeOpening}
+            onFoldAndPlaceComplete={finishFoldingToBench}
           />
           <Letter3DProps
             isPhaseActive={isPhaseActive}
@@ -230,13 +239,12 @@ export default function FinaleUniverse() {
         </>
       )}
 
-      {isCelebration && <CelebrationStage />}
-      <RoyalMascot3D
-        visible={isCelebration}
-        mode="farewell"
-        position={[1.55, -0.62, -115.2]}
-        scale={0.62}
-      />
+      {isCelebration && (
+        <ForeverBenchScene
+          isActive={isCelebration}
+          onTreeGrowthComplete={revealForeverMessage}
+        />
+      )}
 
       <pointLight
         position={[0, 2.8, -114.5]}

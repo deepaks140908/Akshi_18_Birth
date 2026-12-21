@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ArrowLeft, Heart, Home, MailOpen, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
-import { FINALE_INTRO, FINALE_CELEBRATION } from '../../data/finalLetter';
+import { FINALE_INTRO } from '../../data/finalLetter';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -13,8 +13,10 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 export default function FinaleOverlay() {
   const {
     backToPromises,
+    enterMemories,
     returnToBeginning,
     finaleStage,
+    isForeverMessageVisible,
     openFinalLetter,
     replayFinale,
     openSurpriseModal,
@@ -30,28 +32,46 @@ export default function FinaleOverlay() {
   const footerRef = useRef(null);
 
   useEffect(() => {
-    if (finaleStage === 'opening' || finaleStage === 'reading') return undefined;
+    if (
+      finaleStage === 'opening' ||
+      finaleStage === 'reading' ||
+      finaleStage === 'folding_to_bench'
+    ) {
+      return undefined;
+    }
+    if (finaleStage === 'celebration' && !isForeverMessageVisible) return undefined;
 
     const ctx = gsap.context(() => {
-      const duration = prefersReducedMotion ? 0.05 : 1.0;
-      gsap.fromTo(
-        heroRef.current,
-        { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
-        { opacity: 1, y: 0, duration, ease: 'power3.out' }
-      );
-      gsap.fromTo(
-        footerRef.current,
-        { opacity: 0, y: prefersReducedMotion ? 0 : 12 },
-        { opacity: 1, y: 0, duration, delay: prefersReducedMotion ? 0 : 0.2, ease: 'power3.out' }
-      );
+      const duration = prefersReducedMotion ? 0.05 : 1.1;
+      if (heroRef.current) {
+        gsap.fromTo(
+          heroRef.current,
+          { opacity: 0, y: prefersReducedMotion ? 0 : 18 },
+          { opacity: 1, y: 0, duration, ease: 'power3.out' }
+        );
+      }
+      if (footerRef.current) {
+        gsap.fromTo(
+          footerRef.current,
+          { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
+          { opacity: 1, y: 0, duration, delay: prefersReducedMotion ? 0 : 0.25, ease: 'power3.out' }
+        );
+      }
     }, containerRef);
 
     return () => ctx.revert();
-  }, [finaleStage, prefersReducedMotion]);
+  }, [finaleStage, isForeverMessageVisible, prefersReducedMotion]);
 
-  if (finaleStage === 'opening' || finaleStage === 'reading') return null;
+  if (
+    finaleStage === 'opening' ||
+    finaleStage === 'reading' ||
+    finaleStage === 'folding_to_bench'
+  ) {
+    return null;
+  }
 
   const isCelebration = finaleStage === 'celebration';
+  const showFinalMessage = isCelebration && isForeverMessageVisible;
 
   return (
     <div ref={containerRef} className="journey-overlay">
@@ -78,100 +98,143 @@ export default function FinaleOverlay() {
         </button>
       </header>
 
-      {/* Intro or Celebration Hero */}
-      <section ref={heroRef} className="journey-hero">
-        <div className="hero-ornament is-visible">
-          <span className="ornament-line" />
-          <Sparkles size={13} strokeWidth={1.5} className="ornament-icon" />
-          <span className="ornament-line" />
-        </div>
-
-        {isCelebration ? (
-          <div className="celebration-hero-copy">
-            <h1 className="celebration-heading">{FINALE_CELEBRATION.heading}</h1>
-            <p className="memories-subtitle">{FINALE_CELEBRATION.subtext}</p>
-            <p className="celebration-signature">{FINALE_CELEBRATION.signature}</p>
-            <p className="celebration-thanks">{FINALE_CELEBRATION.thankYou}</p>
+      {/* Intro or Our Forever Bench Final Message */}
+      {(!isCelebration || showFinalMessage) && (
+        <section ref={heroRef} className="journey-hero">
+          <div className="hero-ornament is-visible">
+            <span className="ornament-line" />
+            <Sparkles size={13} strokeWidth={1.5} className="ornament-icon" />
+            <span className="ornament-line" />
           </div>
-        ) : (
-          <>
-            <h1 className="memories-title">{FINALE_INTRO.title}</h1>
-            <p className="memories-subtitle">{FINALE_INTRO.subtitle}</p>
-          </>
-        )}
-      </section>
+
+          {showFinalMessage ? (
+            <div
+              className="celebration-hero-copy"
+              style={{
+                background: 'rgba(255, 253, 247, 0.86)',
+                border: '1.5px solid rgba(201, 164, 92, 0.55)',
+                borderRadius: '18px',
+                padding: 'clamp(0.9rem, 2.4vw, 1.35rem) clamp(1.1rem, 3vw, 1.85rem)',
+                maxWidth: 'min(620px, 92vw)',
+                boxShadow: '0 14px 36px rgba(24, 68, 44, 0.14)',
+                backdropFilter: 'blur(8px)',
+              }}
+            >
+              <p
+                className="memories-subtitle"
+                style={{
+                  color: '#18442C',
+                  fontWeight: 600,
+                  fontSize: 'clamp(1rem, 2.1vw, 1.2rem)',
+                  lineHeight: 1.55,
+                  margin: 0,
+                }}
+              >
+                Some people become a beautiful part of our story. And you will always be one of
+                mine. ❤️
+              </p>
+              <p
+                className="celebration-signature"
+                style={{
+                  color: '#24573B',
+                  marginTop: '0.5rem',
+                  marginBottom: 0,
+                }}
+              >
+                Your Forever Friend ❤️
+              </p>
+            </div>
+          ) : (
+            <>
+              <h1 className="memories-title">{FINALE_INTRO.title}</h1>
+              <p className="memories-subtitle">{FINALE_INTRO.subtitle}</p>
+            </>
+          )}
+        </section>
+      )}
 
       {/* Bottom Actions */}
-      <footer ref={footerRef} className="journey-footer">
-        {isCelebration ? (
-          <div className="celebration-actions">
-            <button
-              type="button"
-              className="back-world-btn"
-              onClick={replayFinale}
-            >
-              <RotateCcw size={15} strokeWidth={1.6} />
-              <span>Replay Letter</span>
-            </button>
+      {(!isCelebration || showFinalMessage) && (
+        <footer ref={footerRef} className="journey-footer">
+          {showFinalMessage ? (
+            <div className="celebration-actions">
+              <button
+                type="button"
+                className="enter-world-btn"
+                onClick={enterMemories}
+              >
+                <Heart size={15} strokeWidth={1.6} />
+                <span>REVISIT OUR MEMORIES ❤️</span>
+              </button>
 
-            <button
-              type="button"
-              className="enter-world-btn"
-              onClick={launchGrandFinale}
-            >
-              <Sparkles size={15} strokeWidth={1.6} />
-              <span>ONE LAST SURPRISE ✨</span>
-            </button>
-
-            <button
-              type="button"
-              className="back-world-btn"
-              onClick={openKeepsakeBox}
-            >
-              <Heart size={15} strokeWidth={1.6} />
-              <span>Keepsake Box</span>
-            </button>
-
-            <button
-              type="button"
-              className="back-world-btn"
-              onClick={() => openSurpriseModal('time_capsule')}
-            >
-              <Sparkles size={15} strokeWidth={1.6} />
-              <span>Time Capsule</span>
-            </button>
-
-            {isFinalSecretUnlocked && (
               <button
                 type="button"
                 className="back-world-btn"
-                onClick={() => openSurpriseModal('final_secret')}
+                onClick={replayFinale}
+              >
+                <RotateCcw size={15} strokeWidth={1.6} />
+                <span>Replay Letter</span>
+              </button>
+
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={launchGrandFinale}
+              >
+                <Sparkles size={15} strokeWidth={1.6} />
+                <span>ONE LAST SURPRISE ✨</span>
+              </button>
+
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={openKeepsakeBox}
               >
                 <Heart size={15} strokeWidth={1.6} />
-                <span>Final Secret</span>
+                <span>Keepsake Box</span>
               </button>
-            )}
 
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={() => openSurpriseModal('time_capsule')}
+              >
+                <Sparkles size={15} strokeWidth={1.6} />
+                <span>Time Capsule</span>
+              </button>
+
+              {isFinalSecretUnlocked && (
+                <button
+                  type="button"
+                  className="back-world-btn"
+                  onClick={() => openSurpriseModal('final_secret')}
+                >
+                  <Heart size={15} strokeWidth={1.6} />
+                  <span>Final Secret</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="back-world-btn"
+                onClick={returnToBeginning}
+              >
+                <Home size={15} strokeWidth={1.6} />
+                <span>Return to Beginning</span>
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
               className="enter-world-btn"
-              onClick={returnToBeginning}
+              onClick={openFinalLetter}
             >
-              <Home size={15} strokeWidth={1.6} />
-              <span>Return to Beginning</span>
+              <MailOpen size={15} strokeWidth={1.6} />
+              <span>{FINALE_INTRO.cta}</span>
             </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="enter-world-btn"
-            onClick={openFinalLetter}
-          >
-            <MailOpen size={15} strokeWidth={1.6} />
-            <span>{FINALE_INTRO.cta}</span>
-          </button>
-        )}
-      </footer>
+          )}
+        </footer>
+      )}
     </div>
   );
 }

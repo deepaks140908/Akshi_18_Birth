@@ -133,6 +133,7 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
   isPhaseActive = false,
   finaleStage = 'closed',
   onDeliveryComplete,
+  onFoldAndPlaceComplete,
 }) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -199,6 +200,10 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
       completedRef.current = false;
     } else if (finaleStage === 'opening') {
       seqStageRef.current = 'DOOR_OPENING';
+      stageTimeRef.current = 0;
+      completedRef.current = false;
+    } else if (finaleStage === 'folding_to_bench') {
+      seqStageRef.current = 'FOLD_BACK';
       stageTimeRef.current = 0;
       completedRef.current = false;
     }
@@ -630,6 +635,86 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
       const flapAmp = isFlying ? 0.68 : 0.15;
       if (leftWingRef.current) leftWingRef.current.rotation.z = 0.22 + Math.sin(t * flapSpeed) * flapAmp;
       if (rightWingRef.current) rightWingRef.current.rotation.z = -0.22 - Math.sin(t * flapSpeed) * flapAmp;
+    } else if (finaleStage === 'folding_to_bench') {
+      if (prefersReducedMotion) {
+        if (!completedRef.current) {
+          completedRef.current = true;
+          onFoldAndPlaceComplete?.();
+        }
+        return;
+      }
+
+      stageTimeRef.current += dt;
+      const st = stageTimeRef.current;
+
+      // Sub-stage 1 (1.1s): Owner gently folds the letter back
+      if (seqStageRef.current === 'FOLD_BACK') {
+        const p = Math.min(1, st / 1.1);
+        const e = easeInOutCubic(p);
+
+        if (foldedLetterRootRef.current) {
+          foldedLetterRootRef.current.visible = true;
+          foldedLetterRootRef.current.position.set(
+            0,
+            THREE.MathUtils.lerp(0.45, OWNER_FRONT.y + 0.94, e),
+            THREE.MathUtils.lerp(-112.55, OWNER_FRONT.z + 0.34, e)
+          );
+          foldedLetterRootRef.current.rotation.set(0, 0, 0);
+        }
+        if (bottomPanelRef.current) {
+          bottomPanelRef.current.rotation.x = THREE.MathUtils.lerp(0, -Math.PI + 0.06, Math.min(1, p * 1.4));
+        }
+        if (topPanelRef.current) {
+          const tp = Math.max(0, (p - 0.25) / 0.75);
+          topPanelRef.current.rotation.x = THREE.MathUtils.lerp(0, Math.PI - 0.06, easeInOutCubic(tp));
+        }
+        if (letterGlowRef.current) {
+          letterGlowRef.current.intensity = THREE.MathUtils.lerp(1.45, 0, e);
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'PLACE_ON_DESK';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // Sub-stage 2 (1.5s): Owner walks to desk, places letter on wooden desk, camera pulls back
+      else if (seqStageRef.current === 'PLACE_ON_DESK') {
+        const p = Math.min(1, st / 1.5);
+        const e = easeInOutCubic(p);
+        const deskSide = new THREE.Vector3(-0.22, -0.74, -116.15);
+
+        ownerRef.current.position.lerpVectors(OWNER_FRONT, deskSide, Math.min(1, p / 0.72));
+        ownerRef.current.rotation.y = THREE.MathUtils.lerp(0, 2.35, Math.min(1, p / 0.72));
+
+        const walkStride = Math.sin(st * 10) * 0.38 * (p < 0.7 ? 1 : 0);
+        if (ownerLegLRef.current) ownerLegLRef.current.rotation.x = walkStride;
+        if (ownerLegRRef.current) ownerLegRRef.current.rotation.x = -walkStride;
+
+        if (foldedLetterRootRef.current) {
+          if (p < 0.72) {
+            foldedLetterRootRef.current.position.set(
+              ownerRef.current.position.x + Math.sin(ownerRef.current.rotation.y) * 0.3,
+              ownerRef.current.position.y + 0.94,
+              ownerRef.current.position.z + Math.cos(ownerRef.current.rotation.y) * 0.3
+            );
+            foldedLetterRootRef.current.rotation.set(0.35, ownerRef.current.rotation.y, 0);
+          } else {
+            const dp = easeOutCubic((p - 0.72) / 0.28);
+            foldedLetterRootRef.current.position.set(
+              THREE.MathUtils.lerp(deskSide.x + 0.2, 0.22, dp),
+              THREE.MathUtils.lerp(deskSide.y + 0.94, -0.11, dp),
+              THREE.MathUtils.lerp(deskSide.z - 0.15, -116.34, dp)
+            );
+            foldedLetterRootRef.current.rotation.set(THREE.MathUtils.lerp(0.35, -Math.PI / 2, dp), 0, 0);
+          }
+        }
+
+        if (p >= 1 && !completedRef.current) {
+          completedRef.current = true;
+          onFoldAndPlaceComplete?.();
+        }
+      }
     }
   });
 
