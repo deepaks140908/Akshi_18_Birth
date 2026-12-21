@@ -2229,6 +2229,7 @@ body,
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 1px 0 rgba(255, 249, 236, 0.92));
+  }
 }
 
 /* ============================================================
