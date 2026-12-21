@@ -86,8 +86,8 @@ export default function CameraRig() {
               ? isLandscape
                 ? [0, 1.12, 5.2]
                 : [0, 1.12, 5.65]
-              : [0.35, 1.32, 5.3],
-          target: isMobile ? [0, 0.48, 1.85] : [0.42, 0.46, 0.45],
+              : [0.55, 1.38, 6.05],
+          target: isMobile ? [0, 0.48, 1.85] : [0.52, 0.44, 0.35],
           isFocused: true,
         };
       }

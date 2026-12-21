@@ -70,7 +70,7 @@ export default function BirthdayOpeningScene() {
           isBirthdayDance
             ? isMobile
               ? [0, -0.45, 1.85]
-              : [1.18, -0.45, 0.85]
+              : [1.72, -0.52, 0.95]
             : [0, -0.35, 1.45]
         }
         scale={
@@ -81,7 +81,7 @@ export default function BirthdayOpeningScene() {
                 ? isLandscape
                   ? 0.68
                   : 0.78
-                : 0.76
+                : 0.8
             : isSmallPhone
               ? 0.76
               : 0.92
