@@ -19,7 +19,12 @@ const HUB_POS = new THREE.Vector3(0, -0.82, -83.5);
 const SLEEPY_PARK_POS = new THREE.Vector3(-4.02, -0.65, -81.1);
 const SLEEPY_DISMOUNT_POS = new THREE.Vector3(-4.26, -0.64, -81.18);
 const SLEEPY_BED_EDGE_POS = new THREE.Vector3(-4.88, -0.64, -81.55);
-const SLEEPY_BED_POS = new THREE.Vector3(-5.36, -0.27, -81.72);
+const SLEEPY_BED_POS = new THREE.Vector3(-5.26, -0.21, -81.72);
+// Exact sleeping orientation: local +Y (head) -> -X (pillow), local +Z (face/belly) -> +Y (ceiling), legs -> +X (foot of bed)
+const SLEEP_QUAT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ')
+);
+const UPRIGHT_QUAT = new THREE.Quaternion();
 
 /**
  * Single Shared Teddy Bear + Vintage Bicycle Character in Akshi's Little World.
@@ -278,15 +283,15 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
     } else if (stage === 'LYING_DOWN') {
       const p = Math.min(st / 0.75, 1);
       teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
-      // Lie down comfortably on its back so head rests on the pillow on the left (-X)
-      teddyGroupRef.current.rotation.set(0, 0, THREE.MathUtils.lerp(0, -Math.PI / 2, p));
+      // Smoothly slerp from upright to lying straight on its back (head on pillow, face/belly up, legs to foot of bed)
+      teddyGroupRef.current.quaternion.copy(UPRIGHT_QUAT).slerp(SLEEP_QUAT, p);
       if (teddyLegLRef.current && teddyLegRRef.current) {
         teddyLegLRef.current.rotation.x = 0;
         teddyLegRRef.current.rotation.x = 0;
       }
       if (teddyArmLRef.current && teddyArmRRef.current) {
-        teddyArmLRef.current.rotation.x = 0.2;
-        teddyArmRRef.current.rotation.x = 0.2;
+        teddyArmLRef.current.rotation.x = 0.08;
+        teddyArmRRef.current.rotation.x = 0.08;
       }
       if (p >= 1) {
         stageRef.current = 'PULLING_BLANKET';
@@ -295,13 +300,13 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
     } else if (stage === 'PULLING_BLANKET') {
       const p = Math.min(st / 0.7, 1);
       teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
-      teddyGroupRef.current.rotation.set(0, 0, -Math.PI / 2);
+      teddyGroupRef.current.quaternion.copy(SLEEP_QUAT);
       if (blanketRef.current) {
         blanketRef.current.visible = true;
-        // Blanket slides gently from foot of bed up over the teddy's body, keeping face visible
+        // Blanket slides gently from foot of bed (+X) up over the teddy's belly, keeping face & ears visible
         blanketRef.current.position.set(
-          SLEEPY_BED_POS.x + 0.14 + (1 - p) * 0.22,
-          SLEEPY_BED_POS.y + 0.03,
+          SLEEPY_BED_POS.x + 0.08 + (1 - p) * 0.25,
+          SLEEPY_BED_POS.y + 0.045,
           SLEEPY_BED_POS.z
         );
       }
@@ -313,7 +318,7 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
     } else if (stage === 'SLEEPING') {
       bikeGroupRef.current.position.copy(SLEEPY_PARK_POS);
       teddyGroupRef.current.position.copy(SLEEPY_BED_POS);
-      teddyGroupRef.current.rotation.set(0, 0, -Math.PI / 2);
+      teddyGroupRef.current.quaternion.copy(SLEEP_QUAT);
 
       // Synced 3.2s "Khrrrr... Phew..." breathing & snoring
       const audioPhase = getTeddySnorePhaseTime();
@@ -335,8 +340,8 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
       if (blanketRef.current) {
         blanketRef.current.visible = true;
         blanketRef.current.position.set(
-          SLEEPY_BED_POS.x + 0.14,
-          SLEEPY_BED_POS.y + 0.03 + breath * 0.16,
+          SLEEPY_BED_POS.x + 0.08,
+          SLEEPY_BED_POS.y + 0.045 + breath * 0.16,
           SLEEPY_BED_POS.z
         );
         blanketRef.current.scale.y = 1 + breath * 0.55;
@@ -351,7 +356,7 @@ const AdventureTeddyBike = memo(function AdventureTeddyBike({
       }
       if (teddyHeadRef.current) {
         const look = isTeddyAwake ? Math.sin(t * 2.4) * 0.25 : 0;
-        const lift = isTeddyAwake ? 0.2 : 0;
+        const lift = isTeddyAwake ? 0.25 : 0;
         teddyHeadRef.current.rotation.y = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.y, look, 0.14);
         teddyHeadRef.current.rotation.x = THREE.MathUtils.lerp(teddyHeadRef.current.rotation.x, lift, 0.14);
       }
