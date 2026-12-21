@@ -898,8 +898,8 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
 
     if (!isActive) {
       if (sisHeadRef.current) sisHeadRef.current.rotation.set(0, 0.2, 0);
-      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.75, 0, 0.14);
-      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.75, 0, -0.14);
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.82, 0, 0.08);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.82, 0, -0.08);
 
       if (broRef.current) {
         broRef.current.position.set(0.48, 0, 0.04);
@@ -912,7 +912,7 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       if (broArmRRef.current) broArmRRef.current.rotation.set(0.05, 0, -0.1);
 
       if (giftBoxRef.current) {
-        giftBoxRef.current.position.set(-0.18, 0.34, 0.18);
+        giftBoxRef.current.position.set(-0.21, 0.25, 0.18);
         giftBoxRef.current.rotation.set(0, 0.22, 0);
       }
       if (giftLidRef.current) giftLidRef.current.rotation.x = 0;
@@ -926,8 +926,11 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
 
     if (prefersReducedMotion) {
       if (broRef.current) broRef.current.position.set(0.22, 0, 0.04);
-      if (giftBoxRef.current) giftBoxRef.current.position.set(0.14, 0.34, 0.18);
-      if (giftLidRef.current) giftLidRef.current.rotation.x = -2.1;
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(0.19, 0.25, 0.18);
+        giftBoxRef.current.rotation.set(0, -0.25, 0);
+      }
+      if (giftLidRef.current) giftLidRef.current.rotation.x = -2.15;
       if (starRef.current) {
         starRef.current.visible = true;
         starRef.current.position.set(0, 0.56, 0.18);
@@ -949,7 +952,12 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       const stride = Math.sin(st * 9) * 0.35 * (1 - p);
       if (broLegLRef.current) broLegLRef.current.rotation.x = stride;
       if (broLegRRef.current) broLegRRef.current.rotation.x = -stride;
-      if (giftBoxRef.current) giftBoxRef.current.position.set(-0.18, 0.34, 0.18);
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.82, 0, 0.08);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.82, 0, -0.08);
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(-0.21, 0.25, 0.18);
+        giftBoxRef.current.rotation.set(0, 0.22, 0);
+      }
       if (giftLidRef.current) giftLidRef.current.rotation.x = 0;
       if (starRef.current) starRef.current.visible = false;
     }
@@ -959,14 +967,14 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       if (broLegLRef.current) broLegLRef.current.rotation.x = 0;
       if (broLegRRef.current) broLegRRef.current.rotation.x = 0;
 
-      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.75 - p * 0.18, 0, 0.14);
-      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.75 - p * 0.18, 0, -0.14);
-      if (broArmLRef.current) broArmLRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, 0.12);
-      if (broArmRRef.current) broArmRRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, -0.12);
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.82 - p * 0.16, 0, 0.08);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.82 - p * 0.16, 0, -0.08);
+      if (broArmLRef.current) broArmLRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, 0.1);
+      if (broArmRRef.current) broArmRRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, -0.1);
 
       if (giftBoxRef.current) {
-        giftBoxRef.current.position.set(THREE.MathUtils.lerp(-0.18, 0.12, p), 0.34, 0.19);
-        giftBoxRef.current.rotation.set(0, THREE.MathUtils.lerp(0.22, -0.18, p), 0);
+        giftBoxRef.current.position.set(THREE.MathUtils.lerp(-0.21, 0.19, p), 0.25, 0.18);
+        giftBoxRef.current.rotation.set(0, THREE.MathUtils.lerp(0.22, -0.25, p), 0);
       }
     }
     // Steps 5-6 (2.3..3.9s): Brother looks happily at box & opens ribbon/lid
@@ -974,13 +982,13 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       const lookP = Math.min(1, (st - 2.3) / 0.6);
       const openP = easeInOutCubic(Math.max(0, (st - 2.9) / 1.0));
 
-      if (sisArmLRef.current) sisArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.93, 0.05, lookP), 0, 0.14);
-      if (sisArmRRef.current) sisArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.93, 0.05, lookP), 0, -0.14);
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.98, 0.05, lookP), 0, 0.12);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.98, 0.05, lookP), 0, -0.12);
       if (broHeadRef.current) broHeadRef.current.rotation.set(0.2 * easeInOutCubic(lookP), -0.12, 0);
 
       if (giftBoxRef.current) {
-        giftBoxRef.current.position.set(0.12, 0.34, 0.19);
-        giftBoxRef.current.rotation.set(0, -0.18, 0);
+        giftBoxRef.current.position.set(0.19, 0.25, 0.18);
+        giftBoxRef.current.rotation.set(0, -0.25, 0);
       }
       if (giftLidRef.current) {
         giftLidRef.current.rotation.x = -2.15 * openP;
@@ -996,9 +1004,9 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       if (starRef.current) {
         starRef.current.visible = true;
         starRef.current.position.set(
-          THREE.MathUtils.lerp(0.12, 0.0, p),
-          THREE.MathUtils.lerp(0.35, 0.56, p),
-          0.19
+          THREE.MathUtils.lerp(0.19, 0.0, p),
+          THREE.MathUtils.lerp(0.27, 0.56, p),
+          THREE.MathUtils.lerp(0.18, 0.19, p)
         );
         starRef.current.scale.setScalar(THREE.MathUtils.lerp(0.35, 1.0, p));
         starRef.current.rotation.y += dt * 1.1;
@@ -1009,6 +1017,7 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
     else if (st < 6.7) {
       const p = (st - 5.2) / 1.5;
       const hf = p < 0.45 ? easeInOutCubic(p / 0.45) : 1 - easeInOutCubic((p - 0.45) / 0.55);
+      const boxShift = easeInOutCubic(Math.min(1, (st - 5.2) / 0.5));
 
       if (sisHeadRef.current) sisHeadRef.current.rotation.set(0, 0.35, 0);
       if (broHeadRef.current) broHeadRef.current.rotation.set(-0.04, -0.42, 0);
@@ -1021,12 +1030,17 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
         broArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.82, -1.55, hf), 0, 0.35 * hf);
       }
       if (broArmRRef.current) {
-        broArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.82, -0.55, hf), 0, -0.1);
+        broArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.82, -0.65, boxShift), 0, -0.1);
       }
 
-      // Box rests gently in Brother's right hand/table height
+      // Box shifts smoothly into Brother's right hand without snapping
       if (giftBoxRef.current) {
-        giftBoxRef.current.position.set(0.18, 0.28, 0.16);
+        giftBoxRef.current.position.set(
+          THREE.MathUtils.lerp(0.19, 0.28, boxShift),
+          THREE.MathUtils.lerp(0.25, 0.23, boxShift),
+          THREE.MathUtils.lerp(0.18, 0.14, boxShift)
+        );
+        giftBoxRef.current.rotation.set(0, -0.25, 0);
       }
 
       if (starRef.current) {
@@ -1040,6 +1054,10 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
     else {
       if (sisArmRRef.current) sisArmRRef.current.rotation.x = THREE.MathUtils.lerp(sisArmRRef.current.rotation.x, 0.05, smooth);
       if (broArmLRef.current) broArmLRef.current.rotation.x = THREE.MathUtils.lerp(broArmLRef.current.rotation.x, 0.05, smooth);
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(0.28, 0.23, 0.14);
+        giftBoxRef.current.rotation.set(0, -0.25, 0);
+      }
       if (starRef.current) {
         starRef.current.visible = true;
         starRef.current.position.set(0.0, 0.58 + Math.sin(t * 1.8) * 0.02, 0.19);
@@ -1236,7 +1254,7 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
       </group>
 
       {/* Wrapped 3D Gift Box with Attached Ribbon & Hinged Lid */}
-      <group ref={giftBoxRef} position={[-0.18, 0.34, 0.18]}>
+      <group ref={giftBoxRef} position={[-0.21, 0.25, 0.18]} rotation={[0, 0.22, 0]}>
         <RoundedBox args={[0.14, 0.09, 0.14]} radius={0.008}>
           <meshStandardMaterial color="#1F6A5B" roughness={0.45} />
         </RoundedBox>
