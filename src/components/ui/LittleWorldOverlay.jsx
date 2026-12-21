@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowLeft, ArrowRight, Compass, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Compass, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { WORLD_ZONES } from '../../data/littleWorld';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
@@ -16,6 +16,7 @@ export default function LittleWorldOverlay() {
     backToBook,
     enterPromises,
     activeWorldZone,
+    visitedWorldZones,
     enterWorldZone,
     exitWorldZone,
     worldMessage,
@@ -64,7 +65,7 @@ export default function LittleWorldOverlay() {
           </button>
 
           <span className="world-nav-indicator">
-            {currentZone ? `${currentZone.number} / 04` : 'ISLAND'}
+            {currentZone ? `${currentZone.number} / 04` : `${visitedWorldZones.length} / 4 EXPLORED`}
           </span>
         </div>
 
@@ -134,17 +135,23 @@ export default function LittleWorldOverlay() {
       {/* Bottom 4-Zone Navigation Pills + Phase 7 CTA */}
       <footer ref={footerRef} className="journey-footer">
         <div className="journey-pills" role="navigation" aria-label="Little World areas">
-          {WORLD_ZONES.map((zone) => (
-            <button
-              key={zone.id}
-              type="button"
-              className={`memory-pill ${activeWorldZone === zone.id ? 'is-active' : ''}`}
-              onClick={() => enterWorldZone(zone.id)}
-            >
-              <span className="pill-num">{zone.number}</span>
-              <span>{zone.title}</span>
-            </button>
-          ))}
+          {WORLD_ZONES.map((zone) => {
+            const visited = visitedWorldZones.includes(zone.id);
+            return (
+              <button
+                key={zone.id}
+                type="button"
+                className={`memory-pill ${activeWorldZone === zone.id ? 'is-active' : ''} ${
+                  visited ? 'is-opened' : ''
+                }`}
+                onClick={() => enterWorldZone(zone.id)}
+              >
+                <span className="pill-num">{zone.number}</span>
+                <span>{zone.title}</span>
+                {visited && <Check size={12} className="pill-check" />}
+              </button>
+            );
+          })}
         </div>
 
         <button

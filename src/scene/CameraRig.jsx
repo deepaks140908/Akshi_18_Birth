@@ -190,8 +190,8 @@ export default function CameraRig() {
         return {
           position: [
             z.cameraPosition[0],
-            z.cameraPosition[1],
-            z.cameraPosition[2] + (isMobile ? 1.6 : 0),
+            z.cameraPosition[1] + (isMobile ? 0.25 : 0),
+            z.cameraPosition[2] + (isMobile ? 1.85 : 0),
           ],
           target: z.cameraTarget,
           isFocused: true,

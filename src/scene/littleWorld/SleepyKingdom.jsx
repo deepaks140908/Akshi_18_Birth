@@ -13,15 +13,21 @@ import { RealisticTeddy3D, Star5Point3D } from '../shared/RealisticModels';
  * Zone 1: Sleepy Kingdom — Dreamy nighttime island with floating bed,
  * clickable pillow, sleeping character, glowing moon, clouds, stars, and fireflies.
  */
-const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
+const SleepyKingdom = memo(function SleepyKingdom({
+  position = [-5.2, -0.82, -82.0],
+  isFocused = true,
+  onSelectZone,
+}) {
   const { showWorldMessage } = useExperience();
   const prefersReducedMotion = useReducedMotion();
 
   const [dreamyNight, setDreamyNight] = useState(false);
   const [pillowFloating, setPillowFloating] = useState(false);
+  const [rabbitOnBed, setRabbitOnBed] = useState(false);
   const [msgIdx, setMsgIdx] = useState(0);
 
   const pillowRef = useRef();
+  const bedRabbitRef = useRef();
   const cloudsRef = useRef();
   const firefliesRef = useRef();
   const woodTex = useMemo(() => getWoodTexture(), []);
@@ -42,7 +48,7 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
   }, []);
 
   useFrame(({ clock }, delta) => {
-    if (prefersReducedMotion) return;
+    if (!isFocused || prefersReducedMotion) return;
     const t = clock.getElapsedTime();
 
     if (pillowRef.current) {
@@ -52,6 +58,13 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
         targetY,
         1 - Math.exp(-5 * delta)
       );
+    }
+    if (bedRabbitRef.current) {
+      const targetPos = rabbitOnBed ? [-0.25, 0.34, 0] : [0.95, 0.14, 0.55];
+      const smooth = 1 - Math.exp(-5 * delta);
+      bedRabbitRef.current.position.x = THREE.MathUtils.lerp(bedRabbitRef.current.position.x, targetPos[0], smooth);
+      bedRabbitRef.current.position.y = THREE.MathUtils.lerp(bedRabbitRef.current.position.y, targetPos[1], smooth);
+      bedRabbitRef.current.position.z = THREE.MathUtils.lerp(bedRabbitRef.current.position.z, targetPos[2], smooth);
     }
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y = Math.sin(t * 0.25) * 0.06;
@@ -91,15 +104,89 @@ const SleepyKingdom = memo(function SleepyKingdom({ position = [0, 0, -84] }) {
   };
 
   return (
-    <group position={position}>
-      {/* Island Base */}
-      <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[2.3, 2.0, 0.28, 32]} />
-        <meshStandardMaterial color="#15141A" roughness={0.45} metalness={0.25} />
+    <group
+      position={position}
+      onClick={(e) => {
+        if (!isFocused && onSelectZone) {
+          e.stopPropagation();
+          onSelectZone();
+        }
+      }}
+    >
+      {/* Meadow Stone & Wood Terrace Base */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[2.15, 2.25, 0.18, 28]} />
+        <meshStandardMaterial color="#A5CF85" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.12, 0.03, 6, 36]} />
+        <meshStandardMaterial color="#916544" roughness={0.7} />
       </mesh>
 
+      {/* Cosy Bedroom Wall Window with Moon & Stars */}
+      <group position={[0, 1.05, -1.35]}>
+        <RoundedBox args={[1.3, 0.95, 0.08]} radius={0.03} position={[0, 0, 0]}>
+          <meshStandardMaterial map={woodTex} color="#916544" roughness={0.68} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.045]}>
+          <planeGeometry args={[1.08, 0.74]} />
+          <meshBasicMaterial color={dreamyNight ? '#1E2D45' : '#365B43'} />
+        </mesh>
+        <Star5Point3D position={[-0.32, 0.18, 0.06]} scale={0.22} color="#F5C85C" />
+        <Star5Point3D position={[0.3, -0.14, 0.06]} scale={0.18} color="#FFF9EC" />
+      </group>
+
+      {/* Bedside Table with Warm Lamp */}
+      <group position={[-1.25, 0.34, -0.45]}>
+        <RoundedBox args={[0.42, 0.36, 0.42]} radius={0.02}>
+          <meshStandardMaterial map={woodTex} color="#916544" roughness={0.65} />
+        </RoundedBox>
+        <mesh position={[0, 0.28, 0]}>
+          <cylinderGeometry args={[0.04, 0.06, 0.18, 8]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 0.4, 0]}>
+          <coneGeometry args={[0.14, 0.16, 12]} />
+          <meshStandardMaterial color="#FFF9EC" emissive="#F7D88A" emissiveIntensity={0.35} />
+        </mesh>
+      </group>
+
+      {/* Cute Sleepy Rabbit that hops onto the bed when clicked */}
+      <group
+        ref={bedRabbitRef}
+        position={[0.95, 0.14, 0.55]}
+        scale={0.58}
+        onClick={(e) => {
+          e.stopPropagation();
+          setRabbitOnBed((prev) => !prev);
+          handleCharacterClick(e);
+        }}
+      >
+        <mesh position={[0, 0.28, 0]} material={undefined}>
+          <sphereGeometry args={[0.24, 14, 12]} />
+          <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
+        </mesh>
+        <mesh position={[0, 0.62, 0.04]}>
+          <sphereGeometry args={[0.22, 14, 12]} />
+          <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
+        </mesh>
+        {[-0.09, 0.09].map((ex, idx) => (
+          <mesh key={idx} position={[ex, 0.92, 0]} rotation={[0, 0, idx === 0 ? 0.2 : -0.2]}>
+            <capsuleGeometry args={[0.045, 0.22, 4, 8]} />
+            <meshStandardMaterial color="#FFFDF8" roughness={0.78} />
+          </mesh>
+        ))}
+      </group>
+
       {/* Realistic Floating Bed with Wooden Headboard, Mattress, Duvet & Mini Teddy */}
-      <group position={[0, 0.05, 0]}>
+      <group
+        position={[0, 0.28, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          setRabbitOnBed(true);
+          handleCharacterClick(e);
+        }}
+      >
         {/* Wooden Bed Frame & Headboard */}
         <RoundedBox args={[1.76, 0.14, 1.32]} radius={0.04} position={[0, -0.02, 0]} castShadow>
           <meshStandardMaterial map={woodTex} color="#5c402c" roughness={0.65} />

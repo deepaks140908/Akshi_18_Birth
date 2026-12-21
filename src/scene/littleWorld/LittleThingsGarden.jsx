@@ -14,27 +14,45 @@ import {
  * Zone 4: Little Things She Loves — Realistic 3D collectible garden with
  * sculpted teddy bear, roses, ribboned gift box, 5-point star, stationery, and heart.
  */
-const LittleThingsGarden = memo(function LittleThingsGarden({ position = [0, 0, -84] }) {
+const LittleThingsGarden = memo(function LittleThingsGarden({
+  position = [5.2, -0.82, -82.0],
+  isFocused = true,
+  onSelectZone,
+}) {
   const { showWorldMessage } = useExperience();
   const [hoveredId, setHoveredId] = useState(null);
+  const [activatedId, setActivatedId] = useState(null);
 
   const handleSelect = (item, e) => {
     e.stopPropagation();
+    setActivatedId(item.id);
     showWorldMessage(item.title, item.message, item.color);
   };
 
   return (
-    <group position={position}>
-      {/* Charcoal Garden Island */}
-      <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[2.35, 2.05, 0.26, 32]} />
-        <meshStandardMaterial color="#15141A" roughness={0.4} metalness={0.28} />
+    <group
+      position={position}
+      onClick={(e) => {
+        if (!isFocused && onSelectZone) {
+          e.stopPropagation();
+          onSelectZone();
+        }
+      }}
+    >
+      {/* Meadow Stone & Wood Garden Terrace */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[2.15, 2.25, 0.18, 28]} />
+        <meshStandardMaterial color="#A5CF85" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.12, 0.03, 6, 36]} />
+        <meshStandardMaterial color="#916544" roughness={0.7} />
       </mesh>
 
       {/* 1. Realistic Teddy Bear */}
       <group
-        position={[-1.1, -0.18, 0.35]}
-        scale={hoveredId === 'teddy' ? 1.08 : 1}
+        position={[-1.05, 0.22, 0.35]}
+        scale={activatedId === 'teddy' ? 1.14 : hoveredId === 'teddy' ? 1.08 : 1}
         onPointerOver={() => setHoveredId('teddy')}
         onPointerOut={() => setHoveredId(null)}
         onClick={(e) => handleSelect(LITTLE_THINGS_ITEMS[0], e)}

@@ -94,6 +94,7 @@ export function ExperienceProvider({ children }) {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [activeWorldZone, setActiveWorldZone] = useState(null);
+  const [visitedWorldZones, setVisitedWorldZones] = useState([]);
   const [worldMessage, setWorldMessage] = useState(null);
   const [selectedPromiseIndex, setSelectedPromiseIndex] = useState(null);
   const [openedPromiseIds, setOpenedPromiseIds] = useState([]);
@@ -399,6 +400,7 @@ export function ExperienceProvider({ children }) {
     if (WORLD_ZONES.some((z) => z.id === zoneId)) {
       setWorldMessage(null);
       setActiveWorldZone(zoneId);
+      setVisitedWorldZones((prev) => (prev.includes(zoneId) ? prev : [...prev, zoneId]));
     }
   }, []);
 
@@ -706,6 +708,7 @@ export function ExperienceProvider({ children }) {
       prevBookPage,
       goToBookPage,
       activeWorldZone,
+      visitedWorldZones,
       enterWorldZone,
       exitWorldZone,
       worldMessage,
@@ -840,6 +843,7 @@ export function ExperienceProvider({ children }) {
       prevBookPage,
       goToBookPage,
       activeWorldZone,
+      visitedWorldZones,
       enterWorldZone,
       exitWorldZone,
       worldMessage,

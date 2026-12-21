@@ -9,24 +9,29 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * Zone 2: Her Phone World — Large floating 3D smartphone with lock/unlock screen,
  * clickable floating app icons, notification bubbles, and cute charging pulse.
  */
-const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
+const PhoneWorld = memo(function PhoneWorld({
+  position = [-2.6, -0.82, -87.6],
+  isFocused = true,
+  onSelectZone,
+}) {
   const { showWorldMessage } = useExperience();
   const prefersReducedMotion = useReducedMotion();
 
   const [unlocked, setUnlocked] = useState(true);
   const [charging, setCharging] = useState(true);
+  const [activeAppId, setActiveAppId] = useState(null);
 
   const phoneRef = useRef();
   const appsRef = useRef();
 
   useFrame(({ clock }) => {
-    if (prefersReducedMotion) return;
+    if (!isFocused || prefersReducedMotion) return;
     const t = clock.getElapsedTime();
     if (phoneRef.current) {
-      phoneRef.current.position.y = 0.72 + Math.sin(t * 1.1) * 0.05;
+      phoneRef.current.position.y = 0.92 + Math.sin(t * 1.1) * 0.05;
     }
     if (appsRef.current) {
-      appsRef.current.position.y = Math.sin(t * 1.3) * 0.04;
+      appsRef.current.position.y = 0.2 + Math.sin(t * 1.3) * 0.04;
     }
   });
 
@@ -63,11 +68,23 @@ const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
   ];
 
   return (
-    <group position={position}>
-      {/* Reflective Platform */}
-      <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[2.25, 1.95, 0.26, 32]} />
-        <meshStandardMaterial color="#15141A" roughness={0.35} metalness={0.4} />
+    <group
+      position={position}
+      onClick={(e) => {
+        if (!isFocused && onSelectZone) {
+          e.stopPropagation();
+          onSelectZone();
+        }
+      }}
+    >
+      {/* Meadow Stone Platform */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[2.15, 2.25, 0.18, 28]} />
+        <meshStandardMaterial color="#A5CF85" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.12, 0.03, 6, 36]} />
+        <meshStandardMaterial color="#916544" roughness={0.7} />
       </mesh>
 
       {/* Large 3D Smartphone */}
@@ -108,28 +125,33 @@ const PhoneWorld = memo(function PhoneWorld({ position = [0, 0, -84] }) {
 
       {/* Floating App Icons */}
       <group ref={appsRef}>
-        {PHONE_APPS.map((app, idx) => (
-          <group
-            key={app.id}
-            position={appPositions[idx]}
-            onClick={(e) => {
-              e.stopPropagation();
-              showWorldMessage(app.label, app.message, app.color);
-            }}
-          >
-            <RoundedBox args={[0.38, 0.38, 0.1]} radius={0.08} castShadow>
-              <meshStandardMaterial
-                color={app.color}
-                emissive={app.color}
-                emissiveIntensity={0.35}
-                roughness={0.25}
-              />
-            </RoundedBox>
-            <Text position={[0, -0.28, 0]} fontSize={0.075} color="#F3EDE2" anchorX="center">
-              {app.label}
-            </Text>
-          </group>
-        ))}
+        {PHONE_APPS.map((app, idx) => {
+          const isPopped = activeAppId === app.id;
+          return (
+            <group
+              key={app.id}
+              position={appPositions[idx]}
+              scale={isPopped ? 1.22 : 1}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveAppId(app.id);
+                showWorldMessage(app.label, app.message, app.color);
+              }}
+            >
+              <RoundedBox args={[0.38, 0.38, 0.1]} radius={0.08}>
+                <meshStandardMaterial
+                  color={app.color}
+                  emissive={app.color}
+                  emissiveIntensity={isPopped ? 0.65 : 0.35}
+                  roughness={0.25}
+                />
+              </RoundedBox>
+              <Text position={[0, -0.28, 0]} fontSize={0.075} color="#365B43" anchorX="center">
+                {app.label}
+              </Text>
+            </group>
+          );
+        })}
       </group>
 
       <pointLight position={[0, 1.8, 1.4]} color="#548CCB" intensity={1.5} distance={8} decay={2} />

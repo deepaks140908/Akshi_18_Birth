@@ -9,7 +9,11 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * Zone 3: Series Addiction Cinema — Cozy miniature 3D cinema with TV screen,
  * sofa, popcorn bucket, headphones, and floating movie tickets.
  */
-const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
+const SeriesCinema = memo(function SeriesCinema({
+  position = [2.6, -0.82, -87.6],
+  isFocused = true,
+  onSelectZone,
+}) {
   const { showWorldMessage } = useExperience();
   const prefersReducedMotion = useReducedMotion();
 
@@ -21,7 +25,7 @@ const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
   const ticketsRef = useRef();
 
   useFrame(({ clock }, delta) => {
-    if (prefersReducedMotion) return;
+    if (!isFocused || prefersReducedMotion) return;
     const t = clock.getElapsedTime();
 
     if (screenMatRef.current && isPlaying) {
@@ -44,11 +48,23 @@ const SeriesCinema = memo(function SeriesCinema({ position = [0, 0, -84] }) {
   });
 
   return (
-    <group position={position}>
-      {/* Cinema Platform */}
-      <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[2.3, 2.0, 0.26, 32]} />
-        <meshStandardMaterial color="#15141A" roughness={0.45} metalness={0.3} />
+    <group
+      position={position}
+      onClick={(e) => {
+        if (!isFocused && onSelectZone) {
+          e.stopPropagation();
+          onSelectZone();
+        }
+      }}
+    >
+      {/* Meadow Stone Cinema Terrace */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[2.15, 2.25, 0.18, 28]} />
+        <meshStandardMaterial color="#A5CF85" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.12, 0.03, 6, 36]} />
+        <meshStandardMaterial color="#916544" roughness={0.7} />
       </mesh>
 
       {/* Large Television Screen */}
