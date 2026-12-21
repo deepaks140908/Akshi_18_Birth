@@ -14,6 +14,7 @@ import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useViewport } from '../hooks/useViewport';
 import SpecialDisplayObject from './SpecialDisplays';
+import MuseumExteriorLights from './MuseumExteriorLights';
 import { SculptedHeart3D } from './shared/RealisticModels';
 
 function easeInOutCubic(p) {
@@ -248,8 +249,8 @@ export default function SpecialUniverse() {
     if (!isActive) return;
     const dt = Math.min(delta, 0.05);
 
-    const extZ = isMobile ? -43.5 : -44.8;
-    const extY = isMobile ? 1.45 : 1.55;
+    const extZ = isMobile ? -42.5 : -44.8;
+    const extY = isMobile ? 1.48 : 1.55;
     const doorStopZ = -47.55;
     const thresholdZ = -52.4;
 
@@ -456,54 +457,104 @@ export default function SpecialUniverse() {
         <meshStandardMaterial color="#E6D5B8" roughness={0.82} />
       </mesh>
 
-      {/* ENCLOSED MUSEUM FRONT ENTRANCE (Closed Doors & Nameboard) */}
+      {/* ENCLOSED MUSEUM FRONT ENTRANCE (Illuminated Royal Facade, Signboard & Closed Doors) */}
       <group position={[0, -0.65, -49.5]}>
+        {/* Left & Right Warm Ivory Exterior Walls + Deep Royal Green Windows */}
         {[-2.85, 2.85].map((px) => (
           <group key={px} position={[px, 1.1, 0]}>
             <RoundedBox args={[3.66, 2.2, 0.24]} radius={0.02}>
-              <meshStandardMaterial color="#FFF6E5" roughness={0.72} />
+              <meshStandardMaterial color="#FFF4DF" roughness={0.68} />
             </RoundedBox>
-            <mesh position={[0, 0.08, 0.125]}>
-              <boxGeometry args={[0.85, 1.0, 0.02]} />
-              <meshStandardMaterial color="#F3E5C8" roughness={0.45} />
+            {/* Champagne Gold Window Frame */}
+            <mesh position={[0, 0.06, 0.125]}>
+              <boxGeometry args={[1.04, 1.12, 0.022]} />
+              <meshStandardMaterial color="#D8B56D" metalness={0.55} roughness={0.32} />
+            </mesh>
+            {/* Deep Royal Green Recessed Window Panel */}
+            <mesh position={[0, 0.06, 0.138]}>
+              <boxGeometry args={[0.92, 0.98, 0.018]} />
+              <meshStandardMaterial color="#294B3A" roughness={0.48} />
+            </mesh>
+            {/* Soft Cream Window Sill */}
+            <mesh position={[0, -0.52, 0.145]}>
+              <boxGeometry args={[1.12, 0.06, 0.06]} />
+              <meshStandardMaterial color="#FFF9EF" roughness={0.55} />
             </mesh>
           </group>
         ))}
 
-        <RoundedBox args={[2.1, 0.64, 0.24]} radius={0.02} position={[0, 1.88, 0]}>
-          <meshStandardMaterial color="#FFF6E5" roughness={0.72} />
-        </RoundedBox>
+        {/* Decorative Classical Pilasters Flanking Entrance & Facade */}
+        {[-4.5, -3.55, -2.15, -1.22, 1.22, 2.15, 3.55, 4.5].map((cx) => (
+          <group key={cx} position={[cx, 1.1, 0.13]}>
+            <mesh>
+              <boxGeometry args={[0.16, 2.16, 0.07]} />
+              <meshStandardMaterial color="#FFF9EF" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 1.06, 0.01]}>
+              <boxGeometry args={[0.21, 0.07, 0.09]} />
+              <meshStandardMaterial color="#D8B56D" metalness={0.6} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, -1.06, 0.01]}>
+              <boxGeometry args={[0.21, 0.07, 0.09]} />
+              <meshStandardMaterial color="#D8B56D" metalness={0.6} roughness={0.3} />
+            </mesh>
+          </group>
+        ))}
 
-        {/* Clear 3D Museum Nameboard Above Entrance */}
-        <group position={[0, 2.52, 0.12]}>
-          <mesh position={[0, 0.21, 0]}>
-            <boxGeometry args={[3.16, 0.05, 0.07]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.62} />
+        {/* Upper Entrance Lintel & Continuous Roof Cornice */}
+        <RoundedBox args={[2.24, 0.64, 0.24]} radius={0.02} position={[0, 1.88, 0]}>
+          <meshStandardMaterial color="#FFF4DF" roughness={0.68} />
+        </RoundedBox>
+        <mesh position={[0, 2.24, 0.05]}>
+          <boxGeometry args={[9.52, 0.14, 0.34]} />
+          <meshStandardMaterial color="#FFF9EF" roughness={0.56} />
+        </mesh>
+        <mesh position={[0, 2.16, 0.16]}>
+          <boxGeometry args={[9.54, 0.04, 0.12]} />
+          <meshStandardMaterial color="#D8B56D" metalness={0.65} roughness={0.28} />
+        </mesh>
+
+        {/* Entrance Doorway Champagne Gold Frame & Marble Step */}
+        <mesh position={[0, 1.6, 0.12]}>
+          <boxGeometry args={[2.22, 0.08, 0.08]} />
+          <meshStandardMaterial color="#D8B56D" metalness={0.62} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, -0.02, 0.18]}>
+          <boxGeometry args={[2.5, 0.08, 0.36]} />
+          <meshStandardMaterial color="#FFF9EF" roughness={0.52} />
+        </mesh>
+
+        {/* Premium Aligned Museum Signboard Mounted on Roof Cornice */}
+        <group position={[0, 2.58, 0.14]}>
+          {/* Champagne Gold Mounting Brackets Connecting Signboard to Roof Cornice */}
+          {[-1.18, 1.18].map((bx) => (
+            <mesh key={bx} position={[bx, -0.25, -0.02]}>
+              <boxGeometry args={[0.07, 0.14, 0.06]} />
+              <meshStandardMaterial color="#D8B56D" metalness={0.7} roughness={0.28} />
+            </mesh>
+          ))}
+          {/* Outer Champagne Gold Frame */}
+          <RoundedBox args={[3.72, 0.5, 0.07]} radius={0.015}>
+            <meshStandardMaterial color="#D8B56D" metalness={0.65} roughness={0.28} />
+          </RoundedBox>
+          {/* Deep Royal Green Inner Border */}
+          <mesh position={[0, 0, 0.022]}>
+            <boxGeometry args={[3.58, 0.41, 0.036]} />
+            <meshStandardMaterial color="#294B3A" roughness={0.5} />
           </mesh>
-          <mesh position={[0, -0.21, 0]}>
-            <boxGeometry args={[3.16, 0.05, 0.07]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.62} />
-          </mesh>
-          <mesh position={[-1.555, 0, 0]}>
-            <boxGeometry args={[0.05, 0.47, 0.07]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.62} />
-          </mesh>
-          <mesh position={[1.555, 0, 0]}>
-            <boxGeometry args={[0.05, 0.47, 0.07]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.62} />
-          </mesh>
-          <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[3.06, 0.37, 0.03]} />
-            <meshStandardMaterial color="#FFF9EC" roughness={0.54} />
+          {/* Soft Cream Signboard Face */}
+          <mesh position={[0, 0, 0.034]}>
+            <boxGeometry args={[3.46, 0.33, 0.022]} />
+            <meshStandardMaterial color="#FFF9EF" roughness={0.48} />
           </mesh>
           <Text
-            position={[0, 0, 0.03]}
-            fontSize={0.145}
+            position={[0, 0, 0.052]}
+            fontSize={0.135}
             fontWeight={700}
-            letterSpacing={0.03}
-            maxWidth={5.5}
+            letterSpacing={0.025}
+            maxWidth={3.3}
             textAlign="center"
-            color="#18442C"
+            color="#294B3A"
             anchorX="center"
             anchorY="middle"
           >
@@ -511,25 +562,44 @@ export default function SpecialUniverse() {
           </Text>
         </group>
 
-        {/* Completely Closed Main Entrance Wooden Double Doors */}
+        {/* Completely Closed Main Entrance Wooden & Royal Green Double Doors */}
         <group ref={leftDoorRef} position={[-1.02, 0.78, 0.02]}>
           <RoundedBox args={[1.02, 1.56, 0.07]} radius={0.015} position={[0.51, 0, 0]}>
-            <meshStandardMaterial color="#7C5234" roughness={0.65} />
+            <meshStandardMaterial color="#294B3A" roughness={0.52} />
           </RoundedBox>
-          <mesh position={[0.88, 0, 0.05]}>
-            <sphereGeometry args={[0.034, 8, 8]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.8} roughness={0.25} />
+          <mesh position={[0.51, 0, 0.038]}>
+            <boxGeometry args={[0.78, 1.28, 0.014]} />
+            <meshStandardMaterial color="#D8B56D" metalness={0.6} roughness={0.32} />
+          </mesh>
+          <mesh position={[0.51, 0, 0.044]}>
+            <boxGeometry args={[0.7, 1.2, 0.012]} />
+            <meshStandardMaterial color="#294B3A" roughness={0.52} />
+          </mesh>
+          <mesh position={[0.88, 0, 0.058]}>
+            <sphereGeometry args={[0.036, 8, 8]} />
+            <meshStandardMaterial color="#D8B56D" metalness={0.85} roughness={0.22} />
           </mesh>
         </group>
         <group ref={rightDoorRef} position={[1.02, 0.78, 0.02]}>
           <RoundedBox args={[1.02, 1.56, 0.07]} radius={0.015} position={[-0.51, 0, 0]}>
-            <meshStandardMaterial color="#7C5234" roughness={0.65} />
+            <meshStandardMaterial color="#294B3A" roughness={0.52} />
           </RoundedBox>
-          <mesh position={[-0.88, 0, 0.05]}>
-            <sphereGeometry args={[0.034, 8, 8]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.8} roughness={0.25} />
+          <mesh position={[-0.51, 0, 0.038]}>
+            <boxGeometry args={[0.78, 1.28, 0.014]} />
+            <meshStandardMaterial color="#D8B56D" metalness={0.6} roughness={0.32} />
+          </mesh>
+          <mesh position={[-0.51, 0, 0.044]}>
+            <boxGeometry args={[0.7, 1.2, 0.012]} />
+            <meshStandardMaterial color="#294B3A" roughness={0.52} />
+          </mesh>
+          <mesh position={[-0.88, 0, 0.058]}>
+            <sphereGeometry args={[0.036, 8, 8]} />
+            <meshStandardMaterial color="#D8B56D" metalness={0.85} roughness={0.22} />
           </mesh>
         </group>
+
+        {/* Coordinated Festive Exterior Serial Lights */}
+        <MuseumExteriorLights isActive={isActive} reducedMotion={prefersReducedMotion} />
       </group>
 
       {/* CIRCULAR MUSEUM INTERIOR (Hidden when doors are closed) */}
@@ -586,8 +656,10 @@ export default function SpecialUniverse() {
         <pointLight position={[0, 1.35, MUSEUM_CENTER[2]]} color="#FFF4DC" intensity={1.7} distance={14} decay={2} />
       </group>
 
-      {/* Warm Exterior Meadow Sunlight */}
+      {/* Warm Amber Exterior Entrance & Facade Illumination */}
       <pointLight position={[0, 3.0, -45.5]} color="#FFF5DF" intensity={1.5} distance={18} decay={2} />
+      <pointLight position={[-1.8, 1.45, -48.1]} color="#FFD78A" intensity={1.25} distance={8} decay={2} />
+      <pointLight position={[1.8, 1.45, -48.1]} color="#FFD78A" intensity={1.25} distance={8} decay={2} />
     </group>
   );
 }
