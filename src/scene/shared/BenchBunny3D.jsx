@@ -26,6 +26,8 @@ const BUNNY_DIALOGUES = [
 const BenchBunny3D = memo(function BenchBunny3D() {
   const {
     currentPhase,
+    activeWorldZone,
+    worldMessage,
     isAudioEnabled,
     setBunnySpeech,
     discoveredSurprises,
@@ -64,6 +66,8 @@ const BenchBunny3D = memo(function BenchBunny3D() {
   const jumpTimeRef = useRef(-1);
   const waveTimeRef = useRef(-1);
   const surpriseTimeRef = useRef(-1);
+  const lookTargetYRef = useRef(0);
+  const lookTimerRef = useRef(0);
   const prevSurpriseCountRef = useRef(
     discoveredSurprises.length + foundStarIds.length + openedGiftIds.length
   );
@@ -92,8 +96,15 @@ const BenchBunny3D = memo(function BenchBunny3D() {
         scale: isSmallPhone ? 0.62 : isMobile ? 0.68 : 0.74,
       };
     }
+    if (currentPhase === PHASES.LITTLE_WORLD && activeWorldZone === 'little-things') {
+      return {
+        position: isMobile ? [3.85, -0.64, -81.0] : [3.55, -0.64, -81.15],
+        rotationY: 0.65,
+        scale: isSmallPhone ? 0.56 : isMobile ? 0.62 : 0.68,
+      };
+    }
     return null;
-  }, [currentPhase, isMobile, isSmallPhone]);
+  }, [currentPhase, activeWorldZone, isMobile, isSmallPhone]);
 
   const isVisible =
     Boolean(placement) &&
@@ -176,6 +187,25 @@ const BenchBunny3D = memo(function BenchBunny3D() {
     }
     prevSurpriseCountRef.current = total;
   }, [discoveredSurprises.length, foundStarIds.length, openedGiftIds.length]);
+
+  // Look toward and react to clicked tabletop objects in "Little Things She Loves"
+  useEffect(() => {
+    if (currentPhase !== PHASES.LITTLE_WORLD || activeWorldZone !== 'little-things') return;
+    if (!worldMessage?.title) return;
+    const lookMap = {
+      'Cute Teddy': 0.36,
+      'Mini Smartphone': 0.16,
+      'Flower Pot': 0,
+      'Mini Diary': -0.18,
+      'Surprise Gift Box': -0.36,
+    };
+    if (Object.prototype.hasOwnProperty.call(lookMap, worldMessage.title)) {
+      lookTargetYRef.current = lookMap[worldMessage.title];
+      lookTimerRef.current = 2.8;
+      jumpTimeRef.current = 0;
+      waveTimeRef.current = 0;
+    }
+  }, [currentPhase, activeWorldZone, worldMessage]);
 
   // Clean up speech when leaving visible phase
   useEffect(() => {
@@ -314,16 +344,25 @@ const BenchBunny3D = memo(function BenchBunny3D() {
       bodyRef.current.rotation.x = THREE.MathUtils.lerp(bodyRef.current.rotation.x, pitch, 0.12);
     }
 
-    // Head follows pointer gently when awake, tilts sleepily when idle
+    // Head follows pointer gently when awake, or looks at clicked tabletop item
+    if (lookTimerRef.current > 0) {
+      lookTimerRef.current = Math.max(0, lookTimerRef.current - dt);
+    }
     if (headRef.current) {
-      const lookY = isSleepy
-        ? Math.sin(t * 0.4) * 0.08
-        : isSpeakingRef.current
-          ? Math.sin(t * 3.5) * 0.08
-          : THREE.MathUtils.clamp(pointer.x * 0.28, -0.3, 0.3) + Math.sin(t * 0.55) * 0.09;
-      const lookX = isSleepy
-        ? 0.12
-        : THREE.MathUtils.clamp(-pointer.y * 0.14, -0.15, 0.15);
+      const lookY =
+        lookTimerRef.current > 0
+          ? lookTargetYRef.current
+          : isSleepy
+            ? Math.sin(t * 0.4) * 0.08
+            : isSpeakingRef.current
+              ? Math.sin(t * 3.5) * 0.08
+              : THREE.MathUtils.clamp(pointer.x * 0.28, -0.3, 0.3) + Math.sin(t * 0.55) * 0.09;
+      const lookX =
+        lookTimerRef.current > 0
+          ? 0.08
+          : isSleepy
+            ? 0.12
+            : THREE.MathUtils.clamp(-pointer.y * 0.14, -0.15, 0.15);
       headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, lookY, 0.12);
       headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, lookX, 0.12);
     }
