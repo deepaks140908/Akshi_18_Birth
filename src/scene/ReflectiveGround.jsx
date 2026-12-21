@@ -13,10 +13,10 @@ export default function ReflectiveGround() {
   return (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, -0.82, 0]}
+      position={[0, -0.82, -55]}
       receiveShadow={perfSettings.shadows}
     >
-      <circleGeometry args={[48, 64]} />
+      <circleGeometry args={[125, 64]} />
       <meshStandardMaterial
         map={grassTex}
         color={THEME.colors.freshGrass}

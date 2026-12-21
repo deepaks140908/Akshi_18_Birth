@@ -56,9 +56,9 @@ export const PHASE_CONFIG = {
     id: PHASES.JOURNEY,
     chapter: 'CHAPTER III',
     label: 'Our Friendship Journey',
-    cameraPosition: [0, 3.4, -18.2],
-    cameraTarget: [0, 0.25, -31.0],
-    fov: 45,
+    cameraPosition: [0, 2.75, -17.0],
+    cameraTarget: [0, -0.05, -30.5],
+    fov: 46,
   },
   [PHASES.SPECIAL]: {
     id: PHASES.SPECIAL,

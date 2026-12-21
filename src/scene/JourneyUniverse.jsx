@@ -52,27 +52,27 @@ const MilestonePlatform = memo(function MilestonePlatform({
         onSelect(index);
       }}
     >
-      {/* Faceted floating emerald stone underside */}
-      <mesh position={[0, -0.32, 0]} rotation={[Math.PI, index * 0.9, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.82, 0.72, 7]} />
-        <meshStandardMaterial color={THEME.colors.bgSecondary} roughness={0.55} metalness={0.25} />
+      {/* Faceted stone base above terrain */}
+      <mesh position={[0, -0.14, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.16, 1.24, 0.16, 24]} />
+        <meshStandardMaterial color={THEME.colors.bgSecondary} roughness={0.58} metalness={0.18} />
       </mesh>
 
-      {/* Reflective emerald stepping stone surface */}
-      <mesh position={[0, 0.04, 0]} receiveShadow>
-        <cylinderGeometry args={[0.86, 0.82, 0.1, 24]} />
+      {/* Reflective emerald-meadow stepping stone terrace */}
+      <mesh position={[0, 0.0, 0]} receiveShadow>
+        <cylinderGeometry args={[1.18, 1.16, 0.12, 24]} />
         <meshStandardMaterial
           color={THEME.colors.deepEmerald}
-          roughness={0.24}
-          metalness={0.45}
+          roughness={0.28}
+          metalness={0.35}
           emissive={active ? THEME.colors.emeraldHighlight : '#000000'}
           emissiveIntensity={active ? 0.25 : 0}
         />
       </mesh>
 
       {/* Champagne-gold halo ring */}
-      <mesh position={[0, 0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.84, active ? 0.018 : 0.011, 8, 48]} />
+      <mesh position={[0, 0.068, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.16, active ? 0.022 : 0.014, 8, 48]} />
         <meshStandardMaterial
           color={THEME.colors.champagneGold}
           emissive={THEME.colors.champagneGold}
@@ -98,15 +98,15 @@ const MilestonePlatform = memo(function MilestonePlatform({
       {/* Minimal Floating Milestone Number + Title (hidden when selected so panel shows it cleanly) */}
       {!isSelected && (
         <Text
-          position={[0, -0.52, 0.96]}
-          fontSize={0.105}
-          maxWidth={1.65}
+          position={[0, -0.26, 1.28]}
+          fontSize={0.13}
+          maxWidth={2.0}
           lineHeight={1.18}
           textAlign="center"
           color={THEME.colors.champagneGold}
           anchorX="center"
           anchorY="middle"
-          fillOpacity={isDimmed ? 0.22 : 0.92}
+          fillOpacity={isDimmed ? 0.22 : 0.95}
         >
           {`${milestone.number} · ${milestone.title}`}
         </Text>

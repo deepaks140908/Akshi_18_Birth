@@ -204,11 +204,11 @@ const FriendshipMeadow = memo(function FriendshipMeadow() {
       <ShadyMeadowTree position={[-3.55, -0.82, -4.45]} scale={1.08} />
       <ShadyMeadowTree position={[5.6, -0.82, -10.2]} scale={0.92} />
 
-      {/* Distant Rolling Green Hills */}
+      {/* Distant Rolling Green Hills (kept far beyond all chapter coordinates so they never bury objects) */}
       {[
-        { pos: [-14, -2.2, -24], scale: [14, 4.2, 8], color: '#78AD62' },
-        { pos: [12, -2.0, -26], scale: [16, 4.6, 9], color: '#8CC072' },
-        { pos: [0, -2.6, -34], scale: [24, 5.2, 10], color: '#9AC980' },
+        { pos: [-34, -1.8, -58], scale: [18, 4.2, 12], color: '#78AD62' },
+        { pos: [34, -1.6, -62], scale: [20, 4.6, 13], color: '#8CC072' },
+        { pos: [0, -2.2, -138], scale: [46, 7.5, 16], color: '#9AC980' },
       ].map((hill, idx) => (
         <mesh key={idx} position={hill.pos} scale={hill.scale}>
           <sphereGeometry args={[1, 20, 12]} />
