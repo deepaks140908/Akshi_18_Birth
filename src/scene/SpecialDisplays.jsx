@@ -1,9 +1,371 @@
-import { memo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { SculptedHeart3D } from './shared/RealisticModels';
+
+function easeInOutCubic(p) {
+  const c = THREE.MathUtils.clamp(p, 0, 1);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+/**
+ * Exhibition 1: "A BEAUTIFUL HEART"
+ * Stylized 3D human character standing behind a dark-wood & gold rotating pedestal,
+ * symbolically bringing out a crystalline red glitter heart from a soft chest glow,
+ * placing it on the pedestal, and rotating it smoothly through 360 degrees.
+ */
+const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, isSceneActive }) {
+  const prefersReducedMotion = useReducedMotion();
+
+  const armLRef = useRef(null);
+  const armRRef = useRef(null);
+  const lidLRef = useRef(null);
+  const lidRRef = useRef(null);
+  const chestGlowRef = useRef(null);
+
+  const standRotRef = useRef(null);
+  const heartRootRef = useRef(null);
+  const heartSpinRef = useRef(null);
+  const heartLightRef = useRef(null);
+  const glitterRefs = useRef([]);
+
+  const revealTimeRef = useRef(0);
+
+  // Stylized anatomical-inspired crystalline heart geometry (zero graphic/bloody elements)
+  const heartCoreGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.11);
+    shape.bezierCurveTo(-0.075, -0.06, -0.125, 0.025, -0.09, 0.085);
+    shape.bezierCurveTo(-0.055, 0.135, 0.005, 0.115, 0.015, 0.065);
+    shape.bezierCurveTo(0.03, 0.125, 0.095, 0.135, 0.115, 0.075);
+    shape.bezierCurveTo(0.135, 0.01, 0.075, -0.065, 0, -0.11);
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.065,
+      bevelEnabled: true,
+      bevelThickness: 0.026,
+      bevelSize: 0.022,
+      bevelSegments: 3,
+      curveSegments: 16,
+    });
+    geo.center();
+    return geo;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      heartCoreGeo.dispose();
+    };
+  }, [heartCoreGeo]);
+
+  useEffect(() => {
+    if (!isActive) {
+      revealTimeRef.current = 0;
+    }
+  }, [isActive]);
+
+  useFrame(({ clock }, delta) => {
+    if (!isSceneActive) return;
+    const t = clock.getElapsedTime();
+    const dt = Math.min(delta, 0.05);
+    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-6 * dt);
+
+    // Subtle eye blinking for character
+    const blinkCycle = t % 4.2;
+    const blinkScale = !prefersReducedMotion && blinkCycle > 4.06 ? 1.0 : 0.08;
+    if (lidLRef.current) lidLRef.current.scale.y = blinkScale;
+    if (lidRRef.current) lidRRef.current.scale.y = blinkScale;
+
+    if (!isActive) {
+      // Relaxed initial state: arms down, heart hidden, stand stopped
+      if (armLRef.current) {
+        armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, 0.05, smooth);
+        armLRef.current.rotation.z = THREE.MathUtils.lerp(armLRef.current.rotation.z, 0.12, smooth);
+      }
+      if (armRRef.current) {
+        armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, 0.05, smooth);
+        armRRef.current.rotation.z = THREE.MathUtils.lerp(armRRef.current.rotation.z, -0.12, smooth);
+      }
+      if (chestGlowRef.current) chestGlowRef.current.visible = false;
+      if (heartRootRef.current) heartRootRef.current.visible = false;
+      if (heartLightRef.current) heartLightRef.current.intensity = 0;
+      glitterRefs.current.forEach((g) => {
+        if (g) g.visible = false;
+      });
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      if (chestGlowRef.current) chestGlowRef.current.visible = false;
+      if (heartRootRef.current) {
+        heartRootRef.current.visible = true;
+        heartRootRef.current.position.set(0, 0.44, 0.24);
+        heartRootRef.current.scale.setScalar(1);
+      }
+      if (heartLightRef.current) heartLightRef.current.intensity = 1.2;
+      return;
+    }
+
+    revealTimeRef.current += dt;
+    const rt = revealTimeRef.current;
+
+    // Stage 1 (0..1.0s): Raise right hand to chest + soft reddish glow appears
+    if (rt < 1.0) {
+      const p = easeInOutCubic(rt / 1.0);
+      if (armRRef.current) {
+        armRRef.current.rotation.x = THREE.MathUtils.lerp(0.05, -1.15, p);
+        armRRef.current.rotation.z = THREE.MathUtils.lerp(-0.12, 0.38, p);
+      }
+      if (armLRef.current) {
+        armLRef.current.rotation.x = THREE.MathUtils.lerp(0.05, -0.35, p);
+        armLRef.current.rotation.z = 0.12;
+      }
+      if (chestGlowRef.current) {
+        chestGlowRef.current.visible = true;
+        chestGlowRef.current.scale.setScalar(0.4 + p * 0.8);
+      }
+      if (heartRootRef.current) heartRootRef.current.visible = false;
+      if (heartLightRef.current) heartLightRef.current.intensity = p * 0.5;
+    }
+    // Stage 2 (1.0..2.2s): Heart emerges magically & lifted forward with both hands
+    else if (rt < 2.2) {
+      const p = easeInOutCubic((rt - 1.0) / 1.2);
+      if (armLRef.current) {
+        armLRef.current.rotation.x = THREE.MathUtils.lerp(-0.35, -1.02, p);
+        armLRef.current.rotation.z = THREE.MathUtils.lerp(0.12, -0.18, p);
+      }
+      if (armRRef.current) {
+        armRRef.current.rotation.x = THREE.MathUtils.lerp(-1.15, -1.02, p);
+        armRRef.current.rotation.z = THREE.MathUtils.lerp(0.38, 0.18, p);
+      }
+      if (chestGlowRef.current) {
+        chestGlowRef.current.visible = p < 0.7;
+        chestGlowRef.current.scale.setScalar(1.2 * (1 - p));
+      }
+      if (heartRootRef.current) {
+        heartRootRef.current.visible = true;
+        heartRootRef.current.position.set(
+          0,
+          THREE.MathUtils.lerp(0.62, 0.56, p),
+          THREE.MathUtils.lerp(-0.18, 0.12, p)
+        );
+        heartRootRef.current.scale.setScalar(THREE.MathUtils.lerp(0.2, 1.0, p));
+      }
+      if (heartLightRef.current) heartLightRef.current.intensity = 0.5 + p * 0.8;
+    }
+    // Stage 3 (2.2..3.3s): Character places heart onto the rotating circular pedestal
+    else if (rt < 3.3) {
+      const p = easeInOutCubic((rt - 2.2) / 1.1);
+      if (armLRef.current) {
+        armLRef.current.rotation.x = THREE.MathUtils.lerp(-1.02, 0.05, p);
+        armLRef.current.rotation.z = THREE.MathUtils.lerp(-0.18, 0.12, p);
+      }
+      if (armRRef.current) {
+        armRRef.current.rotation.x = THREE.MathUtils.lerp(-1.02, 0.05, p);
+        armRRef.current.rotation.z = THREE.MathUtils.lerp(0.18, -0.12, p);
+      }
+      if (chestGlowRef.current) chestGlowRef.current.visible = false;
+      if (heartRootRef.current) {
+        heartRootRef.current.visible = true;
+        heartRootRef.current.position.set(
+          0,
+          THREE.MathUtils.lerp(0.56, 0.44, p),
+          THREE.MathUtils.lerp(0.12, 0.24, p)
+        );
+        heartRootRef.current.scale.setScalar(1);
+      }
+      if (heartLightRef.current) heartLightRef.current.intensity = 1.3;
+    }
+    // Stage 4 (3.3s+): Pedestal & heart rotate smoothly through 360° with twinkling glitter
+    else {
+      if (chestGlowRef.current) chestGlowRef.current.visible = false;
+      if (heartRootRef.current) {
+        heartRootRef.current.visible = true;
+        heartRootRef.current.position.set(0, 0.44 + Math.sin(t * 2.1) * 0.015, 0.24);
+      }
+      if (standRotRef.current) {
+        standRotRef.current.rotation.y += dt * 0.55;
+      }
+      if (heartSpinRef.current) {
+        heartSpinRef.current.rotation.y += dt * 0.55;
+      }
+      if (heartLightRef.current) {
+        heartLightRef.current.intensity = 1.35 + Math.sin(t * 2.5) * 0.15;
+      }
+    }
+
+    // Natural twinkling glitter particles around heart once emerged
+    const showGlitter = rt >= 1.1;
+    glitterRefs.current.forEach((g, idx) => {
+      if (!g) return;
+      g.visible = showGlitter;
+      if (showGlitter) {
+        const angle = idx * 0.52 + t * 0.9;
+        const radius = 0.18 + (idx % 3) * 0.05;
+        g.position.set(
+          Math.cos(angle) * radius,
+          ((idx % 4) - 1.5) * 0.07 + Math.sin(t * 2.4 + idx) * 0.04,
+          Math.sin(angle) * radius
+        );
+        const pulse = Math.max(0.15, (Math.sin(t * 4.5 + idx * 1.4) + 1) * 0.55);
+        g.scale.setScalar(pulse);
+      }
+    });
+  });
+
+  return (
+    <group position={[0, 0.08, 0]}>
+      {/* Stylized 3D Human Character Standing Behind Display Stand */}
+      <group position={[0, 0, -0.34]} scale={0.68}>
+        {/* Legs & Shoes */}
+        {[-0.09, 0.09].map((lx) => (
+          <mesh key={lx} position={[lx, 0.28, 0]}>
+            <capsuleGeometry args={[0.065, 0.44, 4, 8]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+        ))}
+        {/* Elegant Forest-Green & Ivory Tunic */}
+        <RoundedBox args={[0.34, 0.44, 0.19]} radius={0.06} position={[0, 0.78, 0]}>
+          <meshStandardMaterial color="#24573B" roughness={0.72} />
+        </RoundedBox>
+        <mesh position={[0, 0.65, 0]}>
+          <boxGeometry args={[0.35, 0.035, 0.2]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
+        </mesh>
+        {/* Neck */}
+        <mesh position={[0, 1.05, 0]}>
+          <cylinderGeometry args={[0.055, 0.062, 0.1, 10]} />
+          <meshStandardMaterial color="#D9A782" roughness={0.68} />
+        </mesh>
+        {/* Head, Hair & Blinking Eyes */}
+        <group position={[0, 1.24, 0.01]}>
+          <mesh>
+            <sphereGeometry args={[0.145, 14, 12]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.04, -0.015]} scale={[1.04, 0.96, 1.04]}>
+            <sphereGeometry args={[0.148, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+            <meshStandardMaterial color="#241D1A" roughness={0.82} />
+          </mesh>
+          {[-0.048, 0.048].map((ex, idx) => (
+            <group key={idx} position={[ex, 0.015, 0.13]}>
+              <mesh>
+                <sphereGeometry args={[0.016, 8, 8]} />
+                <meshBasicMaterial color="#181210" />
+              </mesh>
+              <mesh
+                ref={idx === 0 ? lidLRef : lidRRef}
+                position={[0, 0.002, 0.004]}
+                scale={[1, 0.08, 1]}
+              >
+                <sphereGeometry args={[0.017, 8, 8]} />
+                <meshStandardMaterial color="#D9A782" roughness={0.68} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.045, 0.134]} rotation={[0.1, 0, Math.PI]}>
+            <torusGeometry args={[0.025, 0.005, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#7A463B" roughness={0.6} />
+          </mesh>
+        </group>
+
+        {/* Left Arm */}
+        <group ref={armLRef} position={[-0.22, 0.95, 0]}>
+          <mesh position={[0, -0.13, 0]}>
+            <capsuleGeometry args={[0.05, 0.22, 4, 8]} />
+            <meshStandardMaterial color="#24573B" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.31, 0.02]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Right Arm */}
+        <group ref={armRRef} position={[0.22, 0.95, 0]}>
+          <mesh position={[0, -0.13, 0]}>
+            <capsuleGeometry args={[0.05, 0.22, 4, 8]} />
+            <meshStandardMaterial color="#24573B" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.31, 0.02]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Soft Magical Reddish Chest Glow */}
+        <mesh ref={chestGlowRef} position={[0, 0.84, 0.12]} visible={false}>
+          <sphereGeometry args={[0.14, 12, 10]} />
+          <meshBasicMaterial color="#FF5D6C" transparent opacity={0.45} />
+        </mesh>
+      </group>
+
+      {/* Circular Rotating Display Stand (Dark Wood + Gold Details) */}
+      <group position={[0, 0, 0.24]}>
+        <mesh position={[0, 0.1, 0]}>
+          <cylinderGeometry args={[0.24, 0.28, 0.2, 24]} />
+          <meshStandardMaterial color="#4D301D" roughness={0.62} />
+        </mesh>
+        <group ref={standRotRef} position={[0, 0.22, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.26, 0.25, 0.045, 24]} />
+            <meshStandardMaterial color="#5E3924" roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0.024, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.255, 0.01, 8, 32]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 0.024, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.12, 0.006, 6, 24]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.25} />
+          </mesh>
+        </group>
+        {/* Subtle Red Light Beneath Heart */}
+        <pointLight ref={heartLightRef} position={[0, 0.32, 0]} color="#E84A5F" intensity={0} distance={2.5} />
+      </group>
+
+      {/* Crystalline Stylized Red Glitter Heart */}
+      <group ref={heartRootRef} position={[0, 0.44, 0.24]} visible={false}>
+        <group ref={heartSpinRef}>
+          <mesh geometry={heartCoreGeo}>
+            <meshPhysicalMaterial
+              color="#B81D33"
+              emissive="#8F1629"
+              emissiveIntensity={0.45}
+              roughness={0.18}
+              metalness={0.15}
+              clearcoat={0.85}
+            />
+          </mesh>
+          {/* Stylized Golden-Crimson Crown Vessels */}
+          <mesh position={[-0.035, 0.13, 0]} rotation={[0, 0, 0.22]}>
+            <cylinderGeometry args={[0.014, 0.018, 0.06, 8]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.28} />
+          </mesh>
+          <mesh position={[0.025, 0.14, -0.01]} rotation={[0, 0, -0.18]}>
+            <cylinderGeometry args={[0.016, 0.02, 0.075, 8]} />
+            <meshStandardMaterial color="#D62839" roughness={0.35} />
+          </mesh>
+        </group>
+
+        {/* 12 Twinkling Glitter Particles */}
+        {Array.from({ length: 12 }).map((_, idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              glitterRefs.current[idx] = el;
+            }}
+            visible={false}
+          >
+            <octahedronGeometry args={[0.014, 0]} />
+            <meshBasicMaterial color={idx % 2 === 0 ? '#FF6B7A' : '#FFE29A'} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+});
 
 /**
  * Five distinct 3D Museum Exhibitions for "THE MAGICAL FRIENDSHIP MUSEUM".
@@ -41,17 +403,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
     const dt = Math.min(delta, 0.05);
     const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-3.8 * dt);
 
-    // 1. A BEAUTIFUL HEART: Flowers gradually bloom around heart sculpture
+    // 1. A BEAUTIFUL HEART: Handled by BeautifulHeartExhibit
     if (type === 'emeraldFlower') {
-      const targetS = isActive ? 1.25 : 0.42;
-      heartFlowersRef.current.forEach((f, idx) => {
-        if (!f) return;
-        const s = THREE.MathUtils.lerp(f.scale.x, targetS, smooth);
-        f.scale.setScalar(s);
-        if (isActive && !prefersReducedMotion) {
-          f.rotation.y = t * 0.6 + idx;
-        }
-      });
+      return;
     }
 
     // 2. MY SECOND MOTHER: Warm cottage window lights gradually turn on
@@ -137,51 +491,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
   });
 
   switch (type) {
-    /* Exhibition 1: A BEAUTIFUL HEART — Glass display case + flowering heart */
+    /* Exhibition 1: A BEAUTIFUL HEART — Stylized character + rotating red glitter heart */
     case 'emeraldFlower':
-      return (
-        <group position={[0, 0.12, 0]}>
-          {/* Glass Display Case */}
-          <mesh position={[0, 0.34, 0]}>
-            <boxGeometry args={[0.76, 0.68, 0.62]} />
-            <meshPhysicalMaterial
-              color="#FFFDF8"
-              transparent
-              opacity={0.22}
-              roughness={0.12}
-              metalness={0.05}
-              transmission={0.6}
-            />
-          </mesh>
-          {/* Brass Display Frame Top & Base Trim */}
-          <mesh position={[0, 0.68, 0]}>
-            <boxGeometry args={[0.78, 0.025, 0.64]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} />
-          </mesh>
-          {/* Heart-Shaped Sculpture Inside */}
-          <SculptedHeart3D position={[0, 0.34, 0]} scale={0.72} color="#3B8256" />
-          {/* Gradually Blooming Flowers Around Sculpture */}
-          {[
-            [-0.22, 0.14, 0.14, '#F4A6B8'],
-            [0.22, 0.14, 0.14, '#F5C85C'],
-            [-0.18, 0.44, 0.1, '#FFF5E1'],
-            [0.18, 0.44, 0.1, '#EFA58F'],
-            [0, 0.16, 0.2, '#F4A6B8'],
-          ].map(([fx, fy, fz, fc], idx) => (
-            <mesh
-              key={idx}
-              ref={(el) => {
-                heartFlowersRef.current[idx] = el;
-              }}
-              position={[fx, fy, fz]}
-              scale={0.42}
-            >
-              <dodecahedronGeometry args={[0.065, 0]} />
-              <meshStandardMaterial color={fc} roughness={0.5} />
-            </mesh>
-          ))}
-        </group>
-      );
+      return <BeautifulHeartExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
     /* Exhibition 2: MY SECOND MOTHER — Cozy Cottage Diorama */
     case 'protectiveLight':
