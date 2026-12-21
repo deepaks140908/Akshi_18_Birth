@@ -27,6 +27,7 @@ import MiniMusicPlayer from './components/ui/MiniMusicPlayer';
 import TouchOfMagicLayer from './components/ui/TouchOfMagicLayer';
 import SectionTransitionOverlay from './components/ui/SectionTransitionOverlay';
 import BunnySpeechBubble from './components/ui/BunnySpeechBubble';
+import PaperPlaneUI from './components/ui/PaperPlaneUI';
 import WebGLFallback from './components/ui/WebGLFallback';
 
 function ExperienceStage() {
@@ -61,6 +62,7 @@ function ExperienceStage() {
       <TouchOfMagicLayer />
       <MiniMusicPlayer />
       <BunnySpeechBubble />
+      <PaperPlaneUI />
       <SectionTransitionOverlay />
       <SectionNavigator />
     </div>

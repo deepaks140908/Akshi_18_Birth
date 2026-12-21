@@ -9,6 +9,7 @@ import { AZ_BOOK_PAGES } from '../data/azBook';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { HIDDEN_STARS, SURPRISE_EXPERIENCE_IDS } from '../data/surprises';
+import { PAPER_PLANE_MESSAGES } from '../data/paperPlaneMessages';
 import { playRibbonAndSeal, playStarChime } from '../utils/soundEffects';
 import { stopDanceInstrumental } from '../utils/audioEngine';
 
@@ -120,6 +121,14 @@ export function ExperienceProvider({ children }) {
   const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
   const [isMascotTalking, setIsMascotTalking] = useState(false);
   const [bunnySpeech, setBunnySpeech] = useState(null);
+  const [paperPlaneStage, setPaperPlaneStageRaw] = useState('ARRIVING');
+  const [paperPlaneIndex, setPaperPlaneIndex] = useState(0);
+  const paperPlaneStageRef = useRef('ARRIVING');
+
+  const setPaperPlaneStage = useCallback((next) => {
+    paperPlaneStageRef.current = next;
+    setPaperPlaneStageRaw(next);
+  }, []);
   const [transitionState, setTransitionState] = useState({
     active: false,
     targetPhase: null,
@@ -312,6 +321,51 @@ export function ExperienceProvider({ children }) {
     setQueuedMemory(target);
     setRabbitState('RETURNING_CURRENT_PHOTO');
   }, [selectedMemoryIndex, setRabbitState, setQueuedMemory]);
+
+  const clickPaperPlane = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'HOVERING') return;
+    setPaperPlaneStage('FLYING_TO_PRESENT');
+  }, [setPaperPlaneStage]);
+
+  const completePaperPlaneArrival = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'ARRIVING') return;
+    setPaperPlaneStage('HOVERING');
+  }, [setPaperPlaneStage]);
+
+  const completePaperPlanePresent = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'FLYING_TO_PRESENT') return;
+    setPaperPlaneStage('LETTER_OPEN');
+  }, [setPaperPlaneStage]);
+
+  const closePaperPlaneLetter = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'LETTER_OPEN') return;
+    if (paperPlaneIndex >= PAPER_PLANE_MESSAGES.length - 1) {
+      setPaperPlaneStage('FINAL_FLIGHT');
+    } else {
+      setPaperPlaneStage('READY_FOR_NEXT');
+    }
+  }, [paperPlaneIndex, setPaperPlaneStage]);
+
+  const sendNextPaperPlane = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'READY_FOR_NEXT') return;
+    setPaperPlaneIndex((prev) => Math.min(prev + 1, PAPER_PLANE_MESSAGES.length - 1));
+    setPaperPlaneStage('FLYING_AWAY');
+  }, [setPaperPlaneStage]);
+
+  const completePaperPlaneFlyAway = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'FLYING_AWAY') return;
+    setPaperPlaneStage('ARRIVING');
+  }, [setPaperPlaneStage]);
+
+  const completePaperPlaneFinalFlight = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'FINAL_FLIGHT') return;
+    setPaperPlaneStage('FINAL_MESSAGE');
+  }, [setPaperPlaneStage]);
+
+  const dismissPaperPlaneFinal = useCallback(() => {
+    if (paperPlaneStageRef.current !== 'FINAL_MESSAGE') return;
+    setPaperPlaneStage('DONE');
+  }, [setPaperPlaneStage]);
 
   const selectMilestone = useCallback((index) => {
     if (index >= 0 && index < JOURNEY_MILESTONES.length) setSelectedMilestoneIndex(index);
@@ -721,6 +775,16 @@ export function ExperienceProvider({ children }) {
       setIsMascotTalking,
       bunnySpeech,
       setBunnySpeech,
+      paperPlaneStage,
+      paperPlaneIndex,
+      clickPaperPlane,
+      completePaperPlaneArrival,
+      completePaperPlanePresent,
+      closePaperPlaneLetter,
+      sendNextPaperPlane,
+      completePaperPlaneFlyAway,
+      completePaperPlaneFinalFlight,
+      dismissPaperPlaneFinal,
       transitionState,
     }),
     [
@@ -840,6 +904,16 @@ export function ExperienceProvider({ children }) {
       closeGrandFinale,
       isMascotTalking,
       bunnySpeech,
+      paperPlaneStage,
+      paperPlaneIndex,
+      clickPaperPlane,
+      completePaperPlaneArrival,
+      completePaperPlanePresent,
+      closePaperPlaneLetter,
+      sendNextPaperPlane,
+      completePaperPlaneFlyAway,
+      completePaperPlaneFinalFlight,
+      dismissPaperPlaneFinal,
       transitionState,
     ]
   );

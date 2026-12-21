@@ -4204,6 +4204,138 @@ body,
   font-size: 1rem;
 }
 
+/* Our Little Paper Plane Adventure */
+.paper-plane-pill-wrap {
+  position: fixed;
+  top: max(4.35rem, calc(env(safe-area-inset-top) + 3.75rem));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 33;
+  pointer-events: none;
+}
+
+.paper-plane-hint,
+.paper-plane-next-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(145, 101, 68, 0.4);
+  background: rgba(255, 249, 236, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 22px rgba(54, 91, 67, 0.14);
+}
+
+.paper-plane-next-btn {
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.paper-plane-next-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--champagne-gold);
+}
+
+.paper-letter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background: rgba(54, 91, 67, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+@keyframes paperUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-38deg) scaleY(0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) scaleY(1);
+  }
+}
+
+.paper-letter-card {
+  width: min(440px, 100%);
+  padding: clamp(1.15rem, 3vw, 1.65rem);
+  border-radius: 16px;
+  border: 1px solid rgba(145, 101, 68, 0.36);
+  background: linear-gradient(180deg, #fffdf8 0%, #fff7ea 100%);
+  box-shadow: 0 22px 54px rgba(54, 91, 67, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  transform-origin: top center;
+  animation: paperUnfold 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.paper-letter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.paper-letter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
+.paper-letter-fold-crease {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgba(145, 101, 68, 0.28), transparent);
+}
+
+.paper-letter-text {
+  font-family: var(--font-serif);
+  font-size: clamp(1.18rem, 2.6vw, 1.42rem);
+  line-height: 1.5;
+  color: var(--text-main);
+  text-align: center;
+  min-height: 3.2em;
+  padding: 0.25rem 0.2rem;
+}
+
+.paper-letter-caret {
+  opacity: 0.7;
+  margin-left: 1px;
+}
+
+.paper-letter-actions {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .paper-plane-pill-wrap {
+    top: auto;
+    bottom: max(5.2rem, calc(env(safe-area-inset-bottom) + 4.7rem));
+    right: 50%;
+    transform: translateX(50%);
+    max-width: calc(100vw - 1.5rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
