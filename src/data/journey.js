@@ -79,6 +79,7 @@ export const JOURNEY_MILESTONES = [
 ];
 
 let cachedCurve = null;
+let cachedStationUs = null;
 
 /**
  * Shared CatmullRomCurve3 connecting all 7 stations cleanly without overlap.
@@ -97,13 +98,39 @@ export function getJourneyRailwayCurve() {
 }
 
 /**
+ * Exact arc-length u parameter [0..1] along getJourneyRailwayCurve() for each station.
+ * Ensures the train stops precisely at every station's 3D coordinates.
+ */
+export function getStationCurveUs() {
+  if (cachedStationUs) return cachedStationUs;
+  const curve = getJourneyRailwayCurve();
+  const samples = 800;
+  cachedStationUs = JOURNEY_MILESTONES.map((m) => {
+    const target = new THREE.Vector3(...m.position);
+    let bestU = m.trackT;
+    let bestDist = Infinity;
+    for (let i = 0; i <= samples; i += 1) {
+      const u = i / samples;
+      const pt = curve.getPointAt(u);
+      const d = pt.distanceToSquared(target);
+      if (d < bestDist) {
+        bestDist = d;
+        bestU = u;
+      }
+    }
+    return bestU;
+  });
+  return cachedStationUs;
+}
+
+/**
  * Zero-rerender shared train transform for smooth CameraRig third-person tracking.
  */
 export const journeyTrainState = {
   isTravelling: false,
   stationIndex: 0,
   targetIndex: 0,
-  t: JOURNEY_MILESTONES[0].trackT,
+  t: 0.08,
   worldPos: new THREE.Vector3(...JOURNEY_MILESTONES[0].position),
   tangent: new THREE.Vector3(0.4, 0, -0.9).normalize(),
 };

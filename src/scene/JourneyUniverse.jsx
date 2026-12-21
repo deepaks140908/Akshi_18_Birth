@@ -6,13 +6,42 @@ import { PHASES } from '../config/phases';
 import {
   JOURNEY_MILESTONES,
   getJourneyRailwayCurve,
+  getStationCurveUs,
   journeyTrainState,
 } from '../data/journey';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
-const WHEEL_RADIUS = 0.11;
+const RAIL_HALF_GAUGE = 0.165;
+const RAIL_RADIUS = 0.016;
+const SLEEPER_TOP_OFFSET = 0.025;
+const RAIL_TOP_OFFSET = SLEEPER_TOP_OFFSET + RAIL_RADIUS * 2; // 0.057 above curve centerline
+
+const WHEEL_RADIUS_MAIN = 0.1;
+const WHEEL_RADIUS_PILOT = 0.075;
+const WHEEL_RADIUS_COACH = 0.08;
+
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Three-stage C1-continuous motion profile:
+ * - Departure (0..0.25): smooth quadratic acceleration from 0
+ * - Journey (0.25..0.75): constant cruise speed along arc-length curve
+ * - Arrival (0.75..1.0): smooth quadratic deceleration to 0
+ */
+function smoothThreeStageProgress(p) {
+  const r = 0.25;
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  if (p < r) {
+    return (p * p) / (2 * r * (1 - r));
+  }
+  if (p <= 1 - r) {
+    return r / (2 * (1 - r)) + (p - r) / (1 - r);
+  }
+  const rem = 1 - p;
+  return 1 - (rem * rem) / (2 * r * (1 - r));
+}
 
 /**
  * Reusable wooden railway sign at each station.
@@ -48,8 +77,35 @@ const RailwaySign = memo(function RailwaySign({ position, rotationY = 0, number,
 });
 
 /**
+ * Single flanged railway wheel so the rail sits cleanly under the tread
+ * and remains outside the inner wheel flange.
+ */
+const FlangedWheel = memo(function FlangedWheel({ wheelRef, position, radius, sideSign }) {
+  return (
+    <group ref={wheelRef} position={position}>
+      {/* Main wheel tread resting on rail top */}
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[radius, radius, 0.032, 16]} />
+        <meshStandardMaterial color="#3A2820" roughness={0.48} metalness={0.38} />
+      </mesh>
+      {/* Inner wheel flange (inside rail gauge) */}
+      <mesh position={[-sideSign * 0.02, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[radius + 0.012, radius + 0.012, 0.008, 16]} />
+        <meshStandardMaterial color="#271C17" roughness={0.42} metalness={0.5} />
+      </mesh>
+      {/* Brass hub cap */}
+      <mesh position={[sideSign * 0.017, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[radius * 0.34, radius * 0.34, 0.006, 10]} />
+        <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.28} />
+      </mesh>
+    </group>
+  );
+});
+
+/**
  * Detailed Miniature Wooden Steam Train with locomotive, brass trim,
- * 10 rotating wheels, chimney steam puffs, and a cozy passenger coach.
+ * 10 flanged rotating wheels, chimney steam puffs, and a cozy passenger coach.
+ * Origin y = 0 corresponds strictly to the rail top surface.
  */
 const WoodenSteamTrain = memo(function WoodenSteamTrain({
   isActive,
@@ -65,27 +121,30 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
   const wheelRefs = useRef([]);
   const steamRefs = useRef([]);
 
-  const tRef = useRef(JOURNEY_MILESTONES[0].trackT);
-  const startTRef = useRef(JOURNEY_MILESTONES[0].trackT);
-  const goalTRef = useRef(JOURNEY_MILESTONES[0].trackT);
+  const curve = useMemo(() => getJourneyRailwayCurve(), []);
+  const curveLength = useMemo(() => curve.getLength(), [curve]);
+  const stationUs = useMemo(() => getStationCurveUs(), []);
+
+  const tRef = useRef(stationUs[0]);
+  const startTRef = useRef(stationUs[0]);
+  const goalTRef = useRef(stationUs[0]);
   const travelProgressRef = useRef(1);
   const wheelAngleRef = useRef(0);
   const wasTravellingRef = useRef(false);
 
-  const curve = useMemo(() => getJourneyRailwayCurve(), []);
-  const curveLength = useMemo(() => curve.getLength(), [curve]);
-
+  // Reusable math objects (zero allocations inside useFrame)
   const posVec = useMemo(() => new THREE.Vector3(), []);
   const tanVec = useMemo(() => new THREE.Vector3(), []);
-  const lookVec = useMemo(() => new THREE.Vector3(), []);
+  const rightVec = useMemo(() => new THREE.Vector3(), []);
+  const upVec = useMemo(() => new THREE.Vector3(), []);
+  const rotMat = useMemo(() => new THREE.Matrix4(), []);
   const coachPosVec = useMemo(() => new THREE.Vector3(), []);
-  const coachLookVec = useMemo(() => new THREE.Vector3(), []);
 
   // Sync train start/goal when a new station is requested
   useEffect(() => {
     if (isTrainTravelling && !wasTravellingRef.current) {
       startTRef.current = tRef.current;
-      goalTRef.current = JOURNEY_MILESTONES[journeyTargetIndex]?.trackT ?? 0.04;
+      goalTRef.current = stationUs[journeyTargetIndex] ?? stationUs[0];
       travelProgressRef.current = 0;
       wasTravellingRef.current = true;
       journeyTrainState.isTravelling = true;
@@ -93,17 +152,17 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
       wasTravellingRef.current = false;
       journeyTrainState.isTravelling = false;
     }
-  }, [isTrainTravelling, journeyTargetIndex]);
+  }, [isTrainTravelling, journeyTargetIndex, stationUs]);
 
   // Reset cleanly to Station 1 when entering Phase 3
   useEffect(() => {
     if (!isActive) return;
     if (!isTrainTravelling && journeyStationIndex === 0 && travelProgressRef.current >= 1) {
-      tRef.current = JOURNEY_MILESTONES[0].trackT;
-      startTRef.current = tRef.current;
-      goalTRef.current = tRef.current;
+      tRef.current = stationUs[0];
+      startTRef.current = stationUs[0];
+      goalTRef.current = stationUs[0];
     }
-  }, [isActive, isTrainTravelling, journeyStationIndex]);
+  }, [isActive, isTrainTravelling, journeyStationIndex, stationUs]);
 
   useFrame(({ clock }, delta) => {
     if (!isActive || !locoRef.current) return;
@@ -112,19 +171,17 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
     const elapsed = clock.getElapsedTime();
 
     if (isTrainTravelling && travelProgressRef.current < 1) {
-      const span = Math.abs(goalTRef.current - startTRef.current);
-      // Smooth travel duration proportional to distance (1.8s per station hop, capped nicely)
-      const duration = prefersReducedMotion ? 0.08 : Math.max(1.5, Math.min(4.2, span * 10.5));
+      const spanDist = Math.abs(goalTRef.current - startTRef.current) * curveLength;
+      // Constant cruise speed ~2.45 units/sec with smooth departure/arrival ramps
+      const duration = prefersReducedMotion ? 0.08 : Math.max(1.65, spanDist / 2.2);
       travelProgressRef.current = Math.min(1, travelProgressRef.current + dt / duration);
 
-      // Smooth cubic ease-in-out so train accelerates gently and slows down precisely at station
-      const p = travelProgressRef.current;
-      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const eased = smoothThreeStageProgress(travelProgressRef.current);
       const prevT = tRef.current;
       tRef.current = THREE.MathUtils.lerp(startTRef.current, goalTRef.current, eased);
 
       const deltaDist = (tRef.current - prevT) * curveLength;
-      wheelAngleRef.current += deltaDist / WHEEL_RADIUS;
+      wheelAngleRef.current += deltaDist / WHEEL_RADIUS_MAIN;
 
       if (travelProgressRef.current >= 1) {
         tRef.current = goalTRef.current;
@@ -134,37 +191,54 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
       }
     }
 
-    const currentT = THREE.MathUtils.clamp(tRef.current, 0.01, 1);
+    const currentT = THREE.MathUtils.clamp(tRef.current, 0.005, 1);
     curve.getPointAt(currentT, posVec);
     curve.getTangentAt(currentT, tanVec).normalize();
 
-    locoRef.current.position.set(posVec.x, posVec.y + 0.14, posVec.z);
-    lookVec.copy(posVec).add(tanVec);
-    lookVec.y = posVec.y + 0.14 + tanVec.y * 0.4;
-    locoRef.current.lookAt(lookVec);
+    // Place train origin strictly on rail top surface (y = posVec.y + RAIL_TOP_OFFSET)
+    locoRef.current.position.set(posVec.x, posVec.y + RAIL_TOP_OFFSET, posVec.z);
+
+    // Build orthonormal basis with consistent UP_AXIS so train never rolls or tilts sideways
+    rightVec.crossVectors(UP_AXIS, tanVec).normalize();
+    upVec.crossVectors(tanVec, rightVec).normalize();
+    rotMat.makeBasis(rightVec, upVec, tanVec);
+    locoRef.current.quaternion.setFromRotationMatrix(rotMat);
 
     // Update shared CameraRig tracking state
     journeyTrainState.t = currentT;
     journeyTrainState.worldPos.copy(locoRef.current.position);
     journeyTrainState.tangent.copy(tanVec);
 
-    // Position coupled passenger coach slightly behind locomotive along the curve
+    // Position coupled passenger coach behind locomotive along the exact arc-length curve
     if (coachRef.current) {
-      const coachOffsetT = Math.max(0.002, currentT - 0.85 / curveLength);
-      curve.getPointAt(coachOffsetT, coachPosVec);
-      curve.getTangentAt(coachOffsetT, tanVec).normalize();
-      coachRef.current.position.set(coachPosVec.x, coachPosVec.y + 0.14, coachPosVec.z);
-      coachLookVec.copy(coachPosVec).add(tanVec);
-      coachLookVec.y = coachPosVec.y + 0.14 + tanVec.y * 0.4;
-      coachRef.current.lookAt(coachLookVec);
+      const coachOffsetU = Math.max(0.001, currentT - 0.88 / curveLength);
+      curve.getPointAt(coachOffsetU, coachPosVec);
+      curve.getTangentAt(coachOffsetU, tanVec).normalize();
+
+      coachRef.current.position.set(
+        coachPosVec.x,
+        coachPosVec.y + RAIL_TOP_OFFSET,
+        coachPosVec.z
+      );
+      rightVec.crossVectors(UP_AXIS, tanVec).normalize();
+      upVec.crossVectors(tanVec, rightVec).normalize();
+      rotMat.makeBasis(rightVec, upVec, tanVec);
+      coachRef.current.quaternion.setFromRotationMatrix(rotMat);
     }
 
-    // Spin all wheels proportionally to actual train movement
-    wheelRefs.current.forEach((w) => {
-      if (w) w.rotation.x = wheelAngleRef.current;
+    // Spin wheels proportionally to actual distance travelled
+    wheelRefs.current.forEach((w, idx) => {
+      if (!w) return;
+      const ratio =
+        idx < 2
+          ? WHEEL_RADIUS_MAIN / WHEEL_RADIUS_PILOT
+          : idx >= 6
+            ? WHEEL_RADIUS_MAIN / WHEEL_RADIUS_COACH
+            : 1;
+      w.rotation.x = wheelAngleRef.current * ratio;
     });
 
-    // Chimney steam puffs (gentle upward drift, stronger when travelling)
+    // Independent gentle chimney steam puffs
     steamRefs.current.forEach((puff, idx) => {
       if (!puff) return;
       if (prefersReducedMotion) {
@@ -172,15 +246,14 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
         return;
       }
       puff.visible = true;
-      const speed = isTrainTravelling ? 1.55 : 0.65;
+      const speed = isTrainTravelling ? 1.45 : 0.6;
       const cycle = (elapsed * speed + idx * 0.18) % 1;
       puff.position.set(
-        Math.sin(elapsed * 2 + idx) * 0.03,
-        0.58 + cycle * 0.52,
-        0.24 - cycle * (isTrainTravelling ? 0.46 : 0.14)
+        Math.sin(elapsed * 2 + idx) * 0.025,
+        0.66 + cycle * 0.52,
+        0.24 - cycle * (isTrainTravelling ? 0.42 : 0.12)
       );
-      const s = 0.45 + cycle * 1.15;
-      puff.scale.setScalar(s);
+      puff.scale.setScalar(0.45 + cycle * 1.1);
       if (puff.material) {
         puff.material.opacity = (1 - cycle) * (isTrainTravelling ? 0.72 : 0.42);
       }
@@ -189,35 +262,35 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
 
   return (
     <group>
-      {/* Wooden Steam Locomotive */}
+      {/* Wooden Steam Locomotive (y = 0 is rail top surface) */}
       <group ref={locoRef}>
-        {/* Chassis Frame */}
-        <RoundedBox args={[0.38, 0.08, 0.74]} radius={0.02} position={[0, 0.12, 0]}>
+        {/* Chassis Frame (bottom at y = 0.135, clear above wheels) */}
+        <RoundedBox args={[0.38, 0.07, 0.76]} radius={0.02} position={[0, 0.17, 0]}>
           <meshStandardMaterial color="#4A2F20" roughness={0.68} />
         </RoundedBox>
         {/* Brass Cowcatcher */}
-        <mesh position={[0, 0.1, 0.41]} rotation={[0.45, 0, 0]}>
-          <coneGeometry args={[0.16, 0.16, 4]} />
+        <mesh position={[0, 0.14, 0.42]} rotation={[0.45, 0, 0]}>
+          <coneGeometry args={[0.15, 0.15, 4]} />
           <meshStandardMaterial color="#D6B779" metalness={0.7} roughness={0.3} />
         </mesh>
         {/* Warm Mahogany Cylindrical Boiler */}
-        <mesh position={[0, 0.28, 0.11]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.34, 0.11]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.145, 0.145, 0.44, 16]} />
           <meshStandardMaterial color="#8F4E32" roughness={0.52} />
         </mesh>
         {/* Brass Boiler Bands */}
         {[-0.02, 0.12, 0.26].map((z, i) => (
-          <mesh key={i} position={[0, 0.28, z]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh key={i} position={[0, 0.34, z]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.148, 0.01, 6, 20]} />
             <meshStandardMaterial color="#E7CC91" metalness={0.78} roughness={0.26} />
           </mesh>
         ))}
         {/* Smokebox Front & Glowing Headlamp */}
-        <mesh position={[0, 0.28, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.34, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.14, 0.14, 0.04, 16]} />
           <meshStandardMaterial color="#2C2421" roughness={0.45} metalness={0.4} />
         </mesh>
-        <mesh position={[0, 0.34, 0.37]}>
+        <mesh position={[0, 0.4, 0.37]}>
           <sphereGeometry args={[0.04, 10, 10]} />
           <meshStandardMaterial
             color="#FFF5D6"
@@ -227,49 +300,46 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
           />
         </mesh>
         {/* Tall Funnel Chimney */}
-        <mesh position={[0, 0.47, 0.24]}>
+        <mesh position={[0, 0.53, 0.24]}>
           <cylinderGeometry args={[0.055, 0.04, 0.19, 12]} />
           <meshStandardMaterial color="#2B2320" roughness={0.5} />
         </mesh>
-        <mesh position={[0, 0.56, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.62, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.055, 0.012, 6, 14]} />
           <meshStandardMaterial color="#E7CC91" metalness={0.8} roughness={0.25} />
         </mesh>
         {/* Wooden Cab + Windows + Roof */}
-        <RoundedBox args={[0.36, 0.28, 0.28]} radius={0.02} position={[0, 0.3, -0.2]}>
+        <RoundedBox args={[0.36, 0.28, 0.28]} radius={0.02} position={[0, 0.35, -0.2]}>
           <meshStandardMaterial color="#A8653E" roughness={0.58} />
         </RoundedBox>
-        {/* Warm Lit Cab Windows */}
         {[-0.182, 0.182].map((x, i) => (
-          <mesh key={i} position={[x, 0.34, -0.2]}>
+          <mesh key={i} position={[x, 0.39, -0.2]}>
             <boxGeometry args={[0.01, 0.11, 0.14]} />
             <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.65} />
           </mesh>
         ))}
-        <RoundedBox args={[0.42, 0.04, 0.34]} radius={0.015} position={[0, 0.46, -0.2]}>
+        <RoundedBox args={[0.42, 0.04, 0.34]} radius={0.015} position={[0, 0.51, -0.2]}>
           <meshStandardMaterial color="#5E3924" roughness={0.65} />
         </RoundedBox>
 
-        {/* 6 Rotating Locomotive Wheels */}
+        {/* 6 Flanged Locomotive Wheels Touching Rail Top (y = 0) */}
         {[
-          [-0.19, 0.08, 0.22],
-          [0.19, 0.08, 0.22],
-          [-0.19, 0.1, 0.0],
-          [0.19, 0.1, 0.0],
-          [-0.19, 0.1, -0.22],
-          [0.19, 0.1, -0.22],
-        ].map((pos, idx) => (
-          <mesh
+          [-RAIL_HALF_GAUGE, WHEEL_RADIUS_PILOT, 0.24, WHEEL_RADIUS_PILOT, -1],
+          [RAIL_HALF_GAUGE, WHEEL_RADIUS_PILOT, 0.24, WHEEL_RADIUS_PILOT, 1],
+          [-RAIL_HALF_GAUGE, WHEEL_RADIUS_MAIN, 0.0, WHEEL_RADIUS_MAIN, -1],
+          [RAIL_HALF_GAUGE, WHEEL_RADIUS_MAIN, 0.0, WHEEL_RADIUS_MAIN, 1],
+          [-RAIL_HALF_GAUGE, WHEEL_RADIUS_MAIN, -0.24, WHEEL_RADIUS_MAIN, -1],
+          [RAIL_HALF_GAUGE, WHEEL_RADIUS_MAIN, -0.24, WHEEL_RADIUS_MAIN, 1],
+        ].map(([wx, wy, wz, wr, sideSign], idx) => (
+          <FlangedWheel
             key={idx}
-            ref={(el) => {
+            wheelRef={(el) => {
               wheelRefs.current[idx] = el;
             }}
-            position={pos}
-            rotation={[0, 0, Math.PI / 2]}
-          >
-            <cylinderGeometry args={[idx < 2 ? 0.08 : WHEEL_RADIUS, idx < 2 ? 0.08 : WHEEL_RADIUS, 0.035, 14]} />
-            <meshStandardMaterial color="#3A2820" roughness={0.5} metalness={0.35} />
-          </mesh>
+            position={[wx, wy, wz]}
+            radius={wr}
+            sideSign={sideSign}
+          />
         ))}
 
         {/* Moving Chimney Steam Puffs */}
@@ -279,7 +349,7 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
             ref={(el) => {
               steamRefs.current[idx] = el;
             }}
-            position={[0, 0.62, 0.24]}
+            position={[0, 0.68, 0.24]}
           >
             <sphereGeometry args={[0.055, 8, 8]} />
             <meshBasicMaterial color="#FFFDF8" transparent opacity={0.55} />
@@ -289,46 +359,43 @@ const WoodenSteamTrain = memo(function WoodenSteamTrain({
 
       {/* Coupled Cozy Wooden Passenger Coach */}
       <group ref={coachRef}>
-        <RoundedBox args={[0.35, 0.07, 0.62]} radius={0.02} position={[0, 0.11, 0]}>
+        <RoundedBox args={[0.35, 0.06, 0.62]} radius={0.02} position={[0, 0.145, 0]}>
           <meshStandardMaterial color="#4A2F20" roughness={0.68} />
         </RoundedBox>
-        <RoundedBox args={[0.34, 0.24, 0.56]} radius={0.025} position={[0, 0.26, 0]}>
+        <RoundedBox args={[0.34, 0.24, 0.56]} radius={0.025} position={[0, 0.295, 0]}>
           <meshStandardMaterial color="#C88755" roughness={0.58} />
         </RoundedBox>
-        <RoundedBox args={[0.39, 0.045, 0.62]} radius={0.02} position={[0, 0.4, 0]}>
+        <RoundedBox args={[0.39, 0.045, 0.62]} radius={0.02} position={[0, 0.435, 0]}>
           <meshStandardMaterial color="#6C412A" roughness={0.65} />
         </RoundedBox>
-        {/* Coach Windows */}
         {[-0.16, 0, 0.16].map((z, i) => (
           <group key={i}>
-            <mesh position={[-0.172, 0.28, z]}>
+            <mesh position={[-0.172, 0.315, z]}>
               <boxGeometry args={[0.01, 0.09, 0.09]} />
               <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.55} />
             </mesh>
-            <mesh position={[0.172, 0.28, z]}>
+            <mesh position={[0.172, 0.315, z]}>
               <boxGeometry args={[0.01, 0.09, 0.09]} />
               <meshStandardMaterial color="#FFF3D2" emissive="#F5C85C" emissiveIntensity={0.55} />
             </mesh>
           </group>
         ))}
-        {/* 4 Rotating Coach Wheels */}
+        {/* 4 Flanged Coach Wheels Touching Rail Top (y = 0) */}
         {[
-          [-0.18, 0.08, 0.18],
-          [0.18, 0.08, 0.18],
-          [-0.18, 0.08, -0.18],
-          [0.18, 0.08, -0.18],
-        ].map((pos, idx) => (
-          <mesh
+          [-RAIL_HALF_GAUGE, WHEEL_RADIUS_COACH, 0.18, -1],
+          [RAIL_HALF_GAUGE, WHEEL_RADIUS_COACH, 0.18, 1],
+          [-RAIL_HALF_GAUGE, WHEEL_RADIUS_COACH, -0.18, -1],
+          [RAIL_HALF_GAUGE, WHEEL_RADIUS_COACH, -0.18, 1],
+        ].map(([wx, wy, wz, sideSign], idx) => (
+          <FlangedWheel
             key={idx}
-            ref={(el) => {
+            wheelRef={(el) => {
               wheelRefs.current[6 + idx] = el;
             }}
-            position={pos}
-            rotation={[0, 0, Math.PI / 2]}
-          >
-            <cylinderGeometry args={[0.085, 0.085, 0.032, 12]} />
-            <meshStandardMaterial color="#3A2820" roughness={0.5} metalness={0.35} />
-          </mesh>
+            position={[wx, wy, wz]}
+            radius={WHEEL_RADIUS_COACH}
+            sideSign={sideSign}
+          />
         ))}
       </group>
     </group>
@@ -361,35 +428,58 @@ export default function JourneyUniverse() {
   const meadowFlowersRef = useRef(null);
 
   const curve = useMemo(() => getJourneyRailwayCurve(), []);
+  const stationUs = useMemo(() => getStationCurveUs(), []);
 
-  // Build railway ballast bed and twin metallic rails along the shared curve
+  // Compute exact track tangent angles at Station 2 (flower tunnel) and Station 3 (bridge)
+  const { tunnelRotY, bridgeRotY } = useMemo(() => {
+    const t2 = curve.getTangentAt(stationUs[1]);
+    const t3 = curve.getTangentAt(stationUs[2]);
+    return {
+      tunnelRotY: Math.atan2(t2.x, t2.z),
+      bridgeRotY: Math.atan2(t3.x, t3.z),
+    };
+  }, [curve, stationUs]);
+
+  // Build railway ballast bed (strictly below sleepers) and twin parallel metallic rails
   const { ballastGeo, leftRailGeo, rightRailGeo, sleeperTransforms } = useMemo(() => {
-    const samples = 110;
+    const samples = 130;
+    const ballastPts = [];
     const leftPts = [];
     const rightPts = [];
     const sleepers = [];
 
     for (let i = 0; i <= samples; i += 1) {
-      const t = i / samples;
-      const pt = curve.getPointAt(t);
-      const tan = curve.getTangentAt(t).normalize();
-      const side = new THREE.Vector3().crossVectors(tan, UP_AXIS).normalize();
+      const u = i / samples;
+      const pt = curve.getPointAt(u);
+      const tan = curve.getTangentAt(u).normalize();
+      const side = new THREE.Vector3().crossVectors(UP_AXIS, tan).normalize();
 
-      leftPts.push(pt.clone().addScaledVector(side, -0.14).add(new THREE.Vector3(0, 0.055, 0)));
-      rightPts.push(pt.clone().addScaledVector(side, 0.14).add(new THREE.Vector3(0, 0.055, 0)));
+      // Ballast sits strictly beneath the sleepers (center at pt.y - 0.035, radius 0.04)
+      ballastPts.push(new THREE.Vector3(pt.x, pt.y - 0.035, pt.z));
 
-      if (i % 1 === 0) {
-        sleepers.push({ pos: pt.clone().add(new THREE.Vector3(0, 0.03, 0)), tan: tan.clone() });
-      }
+      // Rails sit cleanly on top of the sleepers (center at pt.y + SLEEPER_TOP_OFFSET + RAIL_RADIUS)
+      const railY = pt.y + SLEEPER_TOP_OFFSET + RAIL_RADIUS;
+      leftPts.push(
+        new THREE.Vector3(pt.x - side.x * RAIL_HALF_GAUGE, railY, pt.z - side.z * RAIL_HALF_GAUGE)
+      );
+      rightPts.push(
+        new THREE.Vector3(pt.x + side.x * RAIL_HALF_GAUGE, railY, pt.z + side.z * RAIL_HALF_GAUGE)
+      );
+
+      sleepers.push({
+        pos: new THREE.Vector3(pt.x, pt.y + SLEEPER_TOP_OFFSET * 0.5, pt.z),
+        tan: tan.clone(),
+      });
     }
 
+    const ballastCurve = new THREE.CatmullRomCurve3(ballastPts);
     const leftCurve = new THREE.CatmullRomCurve3(leftPts);
     const rightCurve = new THREE.CatmullRomCurve3(rightPts);
 
     return {
-      ballastGeo: new THREE.TubeGeometry(curve, 110, 0.24, 6, false),
-      leftRailGeo: new THREE.TubeGeometry(leftCurve, 110, 0.016, 6, false),
-      rightRailGeo: new THREE.TubeGeometry(rightCurve, 110, 0.016, 6, false),
+      ballastGeo: new THREE.TubeGeometry(ballastCurve, 130, 0.04, 6, false),
+      leftRailGeo: new THREE.TubeGeometry(leftCurve, 130, RAIL_RADIUS, 8, false),
+      rightRailGeo: new THREE.TubeGeometry(rightCurve, 130, RAIL_RADIUS, 8, false),
       sleeperTransforms: sleepers,
     };
   }, [curve]);
@@ -447,13 +537,13 @@ export default function JourneyUniverse() {
         new THREE.Color('#EFA58F'),
       ];
       let fIdx = 0;
-      for (let i = 2; i < 106 && fIdx < 60; i += 2) {
-        const t = i / 110;
-        const pt = curve.getPointAt(t);
-        const tan = curve.getTangentAt(t).normalize();
-        const side = new THREE.Vector3().crossVectors(tan, UP_AXIS).normalize();
+      for (let i = 2; i < 126 && fIdx < 60; i += 2) {
+        const u = i / 130;
+        const pt = curve.getPointAt(u);
+        const tan = curve.getTangentAt(u).normalize();
+        const side = new THREE.Vector3().crossVectors(UP_AXIS, tan).normalize();
         const sign = fIdx % 2 === 0 ? 1 : -1;
-        const dist = 0.48 + (fIdx % 3) * 0.16;
+        const dist = 0.52 + (fIdx % 3) * 0.16;
         dummy.position.set(
           pt.x + side.x * sign * dist,
           pt.y + 0.04,
@@ -488,7 +578,7 @@ export default function JourneyUniverse() {
     const t = clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
 
-    const nearStation2 = Math.abs(journeyTrainState.t - JOURNEY_MILESTONES[1].trackT) < 0.09;
+    const nearStation2 = Math.abs(journeyTrainState.t - stationUs[1]) < 0.09;
     flowerArchRefs.current.forEach((f, idx) => {
       if (!f) return;
       const targetS = nearStation2 ? 1.28 : 0.92;
@@ -500,7 +590,7 @@ export default function JourneyUniverse() {
       if (!bf) return;
       const phase = t * 2.5 + idx * 2.1;
       bf.position.x = Math.cos(phase) * (0.45 + idx * 0.15);
-      bf.position.y = 0.65 + Math.sin(phase * 1.6) * 0.14;
+      bf.position.y = 0.72 + Math.sin(phase * 1.6) * 0.14;
       bf.position.z = Math.sin(phase) * 0.45;
       bf.rotation.y = -phase;
     });
@@ -534,19 +624,19 @@ export default function JourneyUniverse() {
         </mesh>
       ))}
 
-      {/* Railway Track Ballast, Wooden Sleepers & Metallic Rails */}
-      <mesh geometry={ballastGeo} scale={[1, 0.25, 1]}>
+      {/* Railway Track Ballast (below sleepers), Wooden Sleepers & Parallel Steel Rails */}
+      <mesh geometry={ballastGeo}>
         <meshStandardMaterial color="#B5A492" roughness={0.9} />
       </mesh>
       <instancedMesh ref={sleepersMeshRef} args={[null, null, sleeperTransforms.length]}>
-        <boxGeometry args={[0.42, 0.025, 0.075]} />
+        <boxGeometry args={[0.44, SLEEPER_TOP_OFFSET, 0.075]} />
         <meshStandardMaterial color="#7C5234" roughness={0.82} />
       </instancedMesh>
       <mesh geometry={leftRailGeo}>
-        <meshStandardMaterial color="#B9B2A8" metalness={0.72} roughness={0.32} />
+        <meshStandardMaterial color="#C8C2B8" metalness={0.78} roughness={0.28} />
       </mesh>
       <mesh geometry={rightRailGeo}>
-        <meshStandardMaterial color="#B9B2A8" metalness={0.72} roughness={0.32} />
+        <meshStandardMaterial color="#C8C2B8" metalness={0.78} roughness={0.28} />
       </mesh>
 
       {/* Instanced Meadow Trees & Trackside Wildflowers */}
@@ -574,7 +664,6 @@ export default function JourneyUniverse() {
         <RoundedBox args={[1.1, 0.1, 1.45]} radius={0.02} position={[0, 0.05, 0]}>
           <meshStandardMaterial color="#A6744C" roughness={0.75} />
         </RoundedBox>
-        {/* Meaningful Wooden Bench */}
         <group position={[-0.1, 0.1, 0]} rotation={[0, 0.55, 0]}>
           <RoundedBox args={[0.68, 0.045, 0.28]} radius={0.01} position={[0, 0.18, 0]}>
             <meshStandardMaterial color="#8F5C38" roughness={0.72} />
@@ -606,29 +695,31 @@ export default function JourneyUniverse() {
           selectMilestone(1);
         }}
       >
-        {[-0.55, 0, 0.55].map((zOff, idx) => (
-          <group key={idx} position={[0, 0.02, zOff]} rotation={[0, 0.5, 0]}>
-            <mesh position={[0, 0.35, 0]}>
-              <torusGeometry args={[0.56, 0.045, 8, 20, Math.PI]} />
-              <meshStandardMaterial color="#5F944C" roughness={0.75} />
-            </mesh>
-            {[-0.48, -0.25, 0, 0.25, 0.48].map((xF, fIdx) => (
-              <mesh
-                key={fIdx}
-                ref={(el) => {
-                  flowerArchRefs.current[idx * 5 + fIdx] = el;
-                }}
-                position={[xF, 0.35 + Math.sqrt(Math.max(0, 0.56 * 0.56 - xF * xF)), 0]}
-              >
-                <sphereGeometry args={[0.075, 8, 8]} />
-                <meshStandardMaterial
-                  color={fIdx % 2 === 0 ? '#F4A6B8' : '#F5C85C'}
-                  roughness={0.55}
-                />
+        <group rotation={[0, tunnelRotY, 0]}>
+          {[-0.55, 0, 0.55].map((zOff, idx) => (
+            <group key={idx} position={[0, 0.02, zOff]}>
+              <mesh position={[0, 0.38, 0]}>
+                <torusGeometry args={[0.62, 0.045, 8, 20, Math.PI]} />
+                <meshStandardMaterial color="#5F944C" roughness={0.75} />
               </mesh>
-            ))}
-          </group>
-        ))}
+              {[-0.52, -0.26, 0, 0.26, 0.52].map((xF, fIdx) => (
+                <mesh
+                  key={fIdx}
+                  ref={(el) => {
+                    flowerArchRefs.current[idx * 5 + fIdx] = el;
+                  }}
+                  position={[xF, 0.38 + Math.sqrt(Math.max(0, 0.62 * 0.62 - xF * xF)), 0]}
+                >
+                  <sphereGeometry args={[0.075, 8, 8]} />
+                  <meshStandardMaterial
+                    color={fIdx % 2 === 0 ? '#F4A6B8' : '#F5C85C'}
+                    roughness={0.55}
+                  />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
         {[0, 1].map((idx) => (
           <group
             key={idx}
@@ -663,19 +754,18 @@ export default function JourneyUniverse() {
           selectMilestone(2);
         }}
       >
-        {/* Wooden Bridge Deck & Railings */}
-        <group rotation={[0, -0.58, 0]}>
-          <RoundedBox args={[0.72, 0.08, 1.9]} radius={0.02} position={[0, -0.02, 0]}>
+        <group rotation={[0, bridgeRotY, 0]}>
+          <RoundedBox args={[0.74, 0.08, 1.9]} radius={0.02} position={[0, -0.06, 0]}>
             <meshStandardMaterial color="#8E5B38" roughness={0.75} />
           </RoundedBox>
-          {[-0.34, 0.34].map((x) => (
+          {[-0.35, 0.35].map((x) => (
             <group key={x}>
-              <mesh position={[x, 0.14, 0]}>
+              <mesh position={[x, 0.1, 0]}>
                 <boxGeometry args={[0.04, 0.04, 1.88]} />
                 <meshStandardMaterial color="#6F4428" roughness={0.75} />
               </mesh>
               {[-0.7, 0, 0.7].map((z) => (
-                <mesh key={z} position={[x, -0.22, z]}>
+                <mesh key={z} position={[x, -0.26, z]}>
                   <cylinderGeometry args={[0.04, 0.045, 0.65, 8]} />
                   <meshStandardMaterial color="#5E3A22" roughness={0.8} />
                 </mesh>
@@ -683,8 +773,7 @@ export default function JourneyUniverse() {
             </group>
           ))}
         </group>
-        {/* Sparkling Blue Stream Below Bridge */}
-        <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0.8]}>
+        <mesh position={[0, -0.46, 0]} rotation={[-Math.PI / 2, 0, bridgeRotY + Math.PI / 2]}>
           <planeGeometry args={[1.2, 3.4]} />
           <meshStandardMaterial color="#7EC8E3" roughness={0.18} metalness={0.15} />
         </mesh>
@@ -708,7 +797,6 @@ export default function JourneyUniverse() {
         <RoundedBox args={[1.05, 0.1, 1.35]} radius={0.02} position={[0, 0.05, 0]}>
           <meshStandardMaterial color="#A6744C" roughness={0.75} />
         </RoundedBox>
-        {/* Cute Companion Character */}
         <group position={[-0.08, 0.1, 0]} rotation={[0, -0.75, 0]}>
           <mesh position={[0, 0.16, 0]}>
             <sphereGeometry args={[0.14, 12, 10]} />
@@ -822,7 +910,6 @@ export default function JourneyUniverse() {
           selectMilestone(6);
         }}
       >
-        {/* Grand Friendship Tree positioned just behind final track stop */}
         <group position={[0, 0, -0.95]}>
           <mesh position={[0, 0.75, 0]}>
             <cylinderGeometry args={[0.24, 0.38, 1.5, 12]} />
@@ -839,7 +926,6 @@ export default function JourneyUniverse() {
               <meshStandardMaterial color={c} roughness={0.8} />
             </mesh>
           ))}
-          {/* Warm Glowing Fairy Lights */}
           {[
             [-0.65, 1.35, 0.72],
             [0.65, 1.35, 0.72],
