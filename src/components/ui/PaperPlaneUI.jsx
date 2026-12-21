@@ -27,7 +27,7 @@ const PaperPlaneUI = memo(function PaperPlaneUI() {
   const [typedCount, setTypedCount] = useState(0);
 
   const isLetterOpen =
-    currentPhase === PHASES.WELCOME &&
+    currentPhase !== PHASES.OPENING &&
     !isNavigatorOpen &&
     (paperPlaneStage === 'LETTER_OPEN' || paperPlaneStage === 'FINAL_MESSAGE');
 
@@ -61,17 +61,11 @@ const PaperPlaneUI = memo(function PaperPlaneUI() {
     };
   }, [isLetterOpen, activeMessage, prefersReducedMotion]);
 
-  if (currentPhase !== PHASES.WELCOME || isNavigatorOpen) return null;
+  if (currentPhase === PHASES.OPENING || isNavigatorOpen) return null;
 
   return (
     <>
-      {/* Subtle Prompt / Send Another Pill */}
-      {paperPlaneStage === 'HOVERING' && (
-        <div className="paper-plane-pill-wrap">
-          <span className="paper-plane-hint">Tap the paper plane ✈️</span>
-        </div>
-      )}
-
+      {/* Send Another Pill */}
       {paperPlaneStage === 'READY_FOR_NEXT' && (
         <div className="paper-plane-pill-wrap">
           <button

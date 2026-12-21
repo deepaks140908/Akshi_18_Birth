@@ -121,9 +121,9 @@ export function ExperienceProvider({ children }) {
   const [isGrandFinaleOpen, setIsGrandFinaleOpen] = useState(false);
   const [isMascotTalking, setIsMascotTalking] = useState(false);
   const [bunnySpeech, setBunnySpeech] = useState(null);
-  const [paperPlaneStage, setPaperPlaneStageRaw] = useState('ARRIVING');
+  const [paperPlaneStage, setPaperPlaneStageRaw] = useState('FLYING');
   const [paperPlaneIndex, setPaperPlaneIndex] = useState(0);
-  const paperPlaneStageRef = useRef('ARRIVING');
+  const paperPlaneStageRef = useRef('FLYING');
 
   const setPaperPlaneStage = useCallback((next) => {
     paperPlaneStageRef.current = next;
@@ -323,24 +323,20 @@ export function ExperienceProvider({ children }) {
   }, [selectedMemoryIndex, setRabbitState, setQueuedMemory]);
 
   const clickPaperPlane = useCallback(() => {
-    if (paperPlaneStageRef.current !== 'HOVERING') return;
-    setPaperPlaneStage('FLYING_TO_PRESENT');
-  }, [setPaperPlaneStage]);
-
-  const completePaperPlaneArrival = useCallback(() => {
-    if (paperPlaneStageRef.current !== 'ARRIVING') return;
-    setPaperPlaneStage('HOVERING');
-  }, [setPaperPlaneStage]);
-
-  const completePaperPlanePresent = useCallback(() => {
-    if (paperPlaneStageRef.current !== 'FLYING_TO_PRESENT') return;
+    if (
+      paperPlaneStageRef.current === 'LETTER_OPEN' ||
+      paperPlaneStageRef.current === 'FINAL_MESSAGE' ||
+      paperPlaneStageRef.current === 'DONE'
+    ) {
+      return;
+    }
     setPaperPlaneStage('LETTER_OPEN');
   }, [setPaperPlaneStage]);
 
   const closePaperPlaneLetter = useCallback(() => {
     if (paperPlaneStageRef.current !== 'LETTER_OPEN') return;
     if (paperPlaneIndex >= PAPER_PLANE_MESSAGES.length - 1) {
-      setPaperPlaneStage('FINAL_FLIGHT');
+      setPaperPlaneStage('FINAL_MESSAGE');
     } else {
       setPaperPlaneStage('READY_FOR_NEXT');
     }
@@ -349,17 +345,7 @@ export function ExperienceProvider({ children }) {
   const sendNextPaperPlane = useCallback(() => {
     if (paperPlaneStageRef.current !== 'READY_FOR_NEXT') return;
     setPaperPlaneIndex((prev) => Math.min(prev + 1, PAPER_PLANE_MESSAGES.length - 1));
-    setPaperPlaneStage('FLYING_AWAY');
-  }, [setPaperPlaneStage]);
-
-  const completePaperPlaneFlyAway = useCallback(() => {
-    if (paperPlaneStageRef.current !== 'FLYING_AWAY') return;
-    setPaperPlaneStage('ARRIVING');
-  }, [setPaperPlaneStage]);
-
-  const completePaperPlaneFinalFlight = useCallback(() => {
-    if (paperPlaneStageRef.current !== 'FINAL_FLIGHT') return;
-    setPaperPlaneStage('FINAL_MESSAGE');
+    setPaperPlaneStage('FLYING');
   }, [setPaperPlaneStage]);
 
   const dismissPaperPlaneFinal = useCallback(() => {
@@ -778,12 +764,8 @@ export function ExperienceProvider({ children }) {
       paperPlaneStage,
       paperPlaneIndex,
       clickPaperPlane,
-      completePaperPlaneArrival,
-      completePaperPlanePresent,
       closePaperPlaneLetter,
       sendNextPaperPlane,
-      completePaperPlaneFlyAway,
-      completePaperPlaneFinalFlight,
       dismissPaperPlaneFinal,
       transitionState,
     }),
@@ -907,12 +889,8 @@ export function ExperienceProvider({ children }) {
       paperPlaneStage,
       paperPlaneIndex,
       clickPaperPlane,
-      completePaperPlaneArrival,
-      completePaperPlanePresent,
       closePaperPlaneLetter,
       sendNextPaperPlane,
-      completePaperPlaneFlyAway,
-      completePaperPlaneFinalFlight,
       dismissPaperPlaneFinal,
       transitionState,
     ]
