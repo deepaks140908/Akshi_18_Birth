@@ -145,23 +145,38 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
   const specialFlapRef = useRef(null);
   const sealLeftRef = useRef(null);
   const sealRightRef = useRef(null);
-  const unfoldedPaperRef = useRef(null);
+  const foldedLetterRootRef = useRef(null);
+  const topPanelRef = useRef(null);
+  const bottomPanelRef = useRef(null);
   const letterGlowRef = useRef(null);
 
-  const { envelopeTex, letterTex } = useMemo(
-    () => ({
-      envelopeTex: createStorybookEnvelopeTexture(),
-      letterTex: createStorybookLetterTexture(),
-    }),
-    []
-  );
+  const { envelopeTex, letterTex, topTex, midTex, botTex } = useMemo(() => {
+    const env = createStorybookEnvelopeTexture();
+    const baseLetter = createStorybookLetterTexture();
+    const top = baseLetter.clone();
+    top.repeat.set(1, 1 / 3);
+    top.offset.set(0, 2 / 3);
+    top.needsUpdate = true;
+    const mid = baseLetter.clone();
+    mid.repeat.set(1, 1 / 3);
+    mid.offset.set(0, 1 / 3);
+    mid.needsUpdate = true;
+    const bot = baseLetter.clone();
+    bot.repeat.set(1, 1 / 3);
+    bot.offset.set(0, 0);
+    bot.needsUpdate = true;
+    return { envelopeTex: env, letterTex: baseLetter, topTex: top, midTex: mid, botTex: bot };
+  }, []);
 
   useEffect(() => {
     return () => {
       envelopeTex.dispose();
       letterTex.dispose();
+      topTex.dispose();
+      midTex.dispose();
+      botTex.dispose();
     };
-  }, [envelopeTex, letterTex]);
+  }, [envelopeTex, letterTex, topTex, midTex, botTex]);
 
   const ownerRef = useRef(null);
   const ownerHeadRef = useRef(null);
@@ -224,9 +239,17 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
 
       for (let i = 0; i < 4; i += 1) attachLetterToBeak(i);
       if (specialFlapRef.current) specialFlapRef.current.rotation.x = 0;
-      if (sealLeftRef.current) sealLeftRef.current.position.set(0, 0.014, 0);
-      if (sealRightRef.current) sealRightRef.current.position.set(0, 0.014, 0);
-      if (unfoldedPaperRef.current) unfoldedPaperRef.current.visible = false;
+      if (sealLeftRef.current) {
+        sealLeftRef.current.position.set(0, 0.015, 0);
+        sealLeftRef.current.rotation.set(0, 0, 0);
+      }
+      if (sealRightRef.current) {
+        sealRightRef.current.position.set(0, 0.015, 0);
+        sealRightRef.current.rotation.set(0, 0, 0);
+      }
+      if (foldedLetterRootRef.current) foldedLetterRootRef.current.visible = false;
+      if (topPanelRef.current) topPanelRef.current.rotation.x = Math.PI - 0.06;
+      if (bottomPanelRef.current) bottomPanelRef.current.rotation.x = -Math.PI + 0.06;
       if (letterGlowRef.current) letterGlowRef.current.intensity = 0;
 
       ownerRef.current.position.copy(OWNER_START);
@@ -413,56 +436,187 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
         }
 
         if (p >= 1) {
-          seqStageRef.current = 'OPEN_AND_UNFOLD';
+          seqStageRef.current = 'ENV_CLOSEUP_SEAL';
           stageTimeRef.current = 0;
         }
       }
 
-      // STAGE 7: Owner opens the special card & unfolds the letter toward camera (1.4s)
-      else if (seqStageRef.current === 'OPEN_AND_UNFOLD') {
-        const p = Math.min(1, st / 1.4);
-        const e = easeOutCubic(p);
+      // STAGE 7A (1.0s): Close-up of envelope + forest-green wax seal cracks & separates
+      else if (seqStageRef.current === 'ENV_CLOSEUP_SEAL') {
+        const p = Math.min(1, st / 1.0);
+        const e = easeInOutCubic(p);
 
         if (ownerLegLRef.current) ownerLegLRef.current.rotation.x = 0;
         if (ownerLegRRef.current) ownerLegRRef.current.rotation.x = 0;
         ownerRef.current.position.copy(OWNER_FRONT);
+        if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.95, -1.08, e), 0, 0.08);
+        if (ownerArmRRef.current) ownerArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.95, -1.08, e), 0, -0.08);
 
         const m = letterRefs.current[3];
         if (m) {
-          m.position.set(0, OWNER_FRONT.y + 0.98 + e * 0.12, OWNER_FRONT.z + 0.36 + e * 0.32);
-          m.rotation.set(THREE.MathUtils.lerp(0.35, 1.35, e), 0, 0);
-          m.visible = p < 0.72;
+          m.visible = true;
+          m.position.set(
+            0,
+            THREE.MathUtils.lerp(OWNER_FRONT.y + 0.94, 0.28, e),
+            THREE.MathUtils.lerp(OWNER_FRONT.z + 0.34, -113.45, e)
+          );
+          m.rotation.set(THREE.MathUtils.lerp(0.35, 1.48, e), 0, 0);
         }
-        if (specialFlapRef.current) {
-          specialFlapRef.current.rotation.x = -2.2 * Math.min(1, p * 2.1);
-        }
-        // Wax seal breaks apart cleanly as flap opens
-        const sealSplit = Math.min(1, p * 2.6);
+        if (specialFlapRef.current) specialFlapRef.current.rotation.x = 0;
+
+        // Wax seal cracks cleanly after brief presentation pause
+        const sealP = Math.max(0, (p - 0.35) / 0.65);
+        const sealE = easeOutCubic(sealP);
         if (sealLeftRef.current) {
-          sealLeftRef.current.position.set(-0.014 * sealSplit, 0.014 + 0.01 * sealSplit, 0);
-          sealLeftRef.current.rotation.z = 0.45 * sealSplit;
+          sealLeftRef.current.position.set(-0.016 * sealE, 0.015 + 0.01 * sealE, 0);
+          sealLeftRef.current.rotation.z = 0.48 * sealE;
         }
         if (sealRightRef.current) {
-          sealRightRef.current.position.set(0.014 * sealSplit, 0.014 + 0.01 * sealSplit, 0);
-          sealRightRef.current.rotation.z = -0.45 * sealSplit;
+          sealRightRef.current.position.set(0.016 * sealE, 0.015 + 0.01 * sealE, 0);
+          sealRightRef.current.rotation.z = -0.48 * sealE;
         }
-        if (unfoldedPaperRef.current) {
-          const up = Math.max(0, (p - 0.32) / 0.68);
-          const ue = easeOutCubic(up);
-          unfoldedPaperRef.current.visible = up > 0;
-          unfoldedPaperRef.current.position.set(
+        if (foldedLetterRootRef.current) foldedLetterRootRef.current.visible = false;
+
+        if (p >= 1) {
+          seqStageRef.current = 'ENV_FLAP_OPEN';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7B (1.0s): Envelope back flap rotates open around its physical hinge
+      else if (seqStageRef.current === 'ENV_FLAP_OPEN') {
+        const p = Math.min(1, st / 1.0);
+        const e = easeInOutCubic(p);
+
+        const m = letterRefs.current[3];
+        if (m) {
+          m.visible = true;
+          m.position.set(0, 0.28, -113.45);
+          m.rotation.set(1.48, 0, 0);
+        }
+        if (specialFlapRef.current) {
+          specialFlapRef.current.rotation.x = -2.35 * e;
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'PULL_LETTER_OUT';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7C (1.5s): Left hand holds envelope steady, right hand pulls folded letter out
+      else if (seqStageRef.current === 'PULL_LETTER_OUT') {
+        const p = Math.min(1, st / 1.5);
+        const pullE = easeInOutCubic(Math.min(1, p / 0.78));
+        const settleE = easeInOutCubic(Math.max(0, (p - 0.75) / 0.25));
+
+        if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(-1.05, 0, 0.14);
+        if (ownerArmRRef.current) {
+          ownerArmRRef.current.rotation.set(
+            THREE.MathUtils.lerp(-1.05, -1.28, pullE) + settleE * 0.22,
             0,
-            THREE.MathUtils.lerp(OWNER_FRONT.y + 1.05, 0.45, ue),
-            THREE.MathUtils.lerp(OWNER_FRONT.z + 0.45, -113.45, ue)
+            -0.12
           );
-          unfoldedPaperRef.current.scale.set(
-            THREE.MathUtils.lerp(0.28, 1.0, ue),
-            THREE.MathUtils.lerp(0.18, 1.0, ue),
-            1
+        }
+
+        const m = letterRefs.current[3];
+        if (m) {
+          m.visible = p < 0.96;
+          m.position.set(
+            THREE.MathUtils.lerp(0, -0.05, pullE),
+            0.28 - settleE * 0.22,
+            -113.45
           );
-          if (letterGlowRef.current) {
-            letterGlowRef.current.intensity = ue * 1.45;
-          }
+          m.rotation.set(1.48, 0, 0.06 * pullE);
+        }
+
+        if (foldedLetterRootRef.current) {
+          foldedLetterRootRef.current.visible = true;
+          foldedLetterRootRef.current.position.set(
+            THREE.MathUtils.lerp(0, -0.05 * (1 - settleE), pullE),
+            THREE.MathUtils.lerp(0.27, 0.45, pullE) - settleE * 0.1,
+            THREE.MathUtils.lerp(-113.455, -113.4, pullE)
+          );
+          foldedLetterRootRef.current.rotation.set(0, 0, 0);
+        }
+        if (topPanelRef.current) topPanelRef.current.rotation.x = Math.PI - 0.06;
+        if (bottomPanelRef.current) bottomPanelRef.current.rotation.x = -Math.PI + 0.06;
+
+        if (p >= 1) {
+          seqStageRef.current = 'UNFOLD_FIRST';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7D (1.0s): First fold opens slowly around top crease
+      else if (seqStageRef.current === 'UNFOLD_FIRST') {
+        const p = Math.min(1, st / 1.0);
+        const e = easeInOutCubic(p);
+
+        const m = letterRefs.current[3];
+        if (m) m.visible = false;
+
+        if (ownerArmLRef.current) ownerArmLRef.current.rotation.set(-1.02, 0, 0.16);
+        if (ownerArmRRef.current) ownerArmRRef.current.rotation.set(-1.02, 0, -0.16);
+
+        if (foldedLetterRootRef.current) {
+          foldedLetterRootRef.current.visible = true;
+          foldedLetterRootRef.current.position.set(0, 0.35, -113.4);
+          foldedLetterRootRef.current.rotation.set(-0.08 * Math.sin(p * Math.PI), 0, 0);
+        }
+        if (topPanelRef.current) {
+          topPanelRef.current.rotation.x = THREE.MathUtils.lerp(Math.PI - 0.06, 0, e);
+        }
+        if (bottomPanelRef.current) {
+          bottomPanelRef.current.rotation.x = -Math.PI + 0.06;
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'UNFOLD_SECOND';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7E (1.0s): Second fold opens slowly around bottom crease
+      else if (seqStageRef.current === 'UNFOLD_SECOND') {
+        const p = Math.min(1, st / 1.0);
+        const e = easeInOutCubic(p);
+
+        if (foldedLetterRootRef.current) {
+          foldedLetterRootRef.current.visible = true;
+          foldedLetterRootRef.current.position.set(0, 0.35 + e * 0.04, -113.4);
+          foldedLetterRootRef.current.rotation.set(0.06 * Math.sin(p * Math.PI), 0, 0);
+        }
+        if (topPanelRef.current) topPanelRef.current.rotation.x = 0;
+        if (bottomPanelRef.current) {
+          bottomPanelRef.current.rotation.x = THREE.MathUtils.lerp(-Math.PI + 0.06, 0, e);
+        }
+        if (letterGlowRef.current) {
+          letterGlowRef.current.intensity = e * 0.85;
+        }
+
+        if (p >= 1) {
+          seqStageRef.current = 'FINAL_PRESENT';
+          stageTimeRef.current = 0;
+        }
+      }
+
+      // STAGE 7F (1.0s): Owner holds unfolded letter with both hands & moves it closer to camera
+      else if (seqStageRef.current === 'FINAL_PRESENT') {
+        const p = Math.min(1, st / 1.0);
+        const e = easeOutCubic(p);
+
+        if (foldedLetterRootRef.current) {
+          foldedLetterRootRef.current.visible = true;
+          foldedLetterRootRef.current.position.set(
+            0,
+            THREE.MathUtils.lerp(0.39, 0.45, e),
+            THREE.MathUtils.lerp(-113.4, -112.55, e)
+          );
+          foldedLetterRootRef.current.rotation.set(0, 0, 0);
+        }
+        if (letterGlowRef.current) {
+          letterGlowRef.current.intensity = THREE.MathUtils.lerp(0.85, 1.45, e);
         }
 
         if (p >= 1 && !completedRef.current) {
@@ -556,31 +710,31 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
         >
           {idx === 3 ? (
             <>
-              <RoundedBox args={[0.21, 0.02, 0.145]} radius={0.004}>
+              <RoundedBox args={[0.25, 0.022, 0.165]} radius={0.004}>
                 <meshStandardMaterial map={envelopeTex} roughness={0.58} />
               </RoundedBox>
               {/* Gold Trim Edge */}
-              <mesh position={[0, 0.011, 0]}>
-                <boxGeometry args={[0.205, 0.002, 0.14]} />
+              <mesh position={[0, 0.012, 0]}>
+                <boxGeometry args={[0.244, 0.002, 0.16]} />
                 <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
               </mesh>
               {/* Hinged Ivory Envelope Flap */}
-              <group ref={specialFlapRef} position={[0, 0.012, -0.07]}>
-                <mesh position={[0, 0, 0.042]}>
-                  <boxGeometry args={[0.195, 0.006, 0.082]} />
+              <group ref={specialFlapRef} position={[0, 0.013, -0.08]}>
+                <mesh position={[0, 0, 0.046]}>
+                  <boxGeometry args={[0.23, 0.006, 0.092]} />
                   <meshStandardMaterial color="#FAF0DC" roughness={0.55} />
                 </mesh>
               </group>
               {/* Deep Forest-Green Wax Seal with Golden Emblem (cracks open) */}
-              <group ref={sealLeftRef} position={[0, 0.014, 0]}>
+              <group ref={sealLeftRef} position={[0, 0.015, 0]}>
                 <mesh position={[-0.006, 0, 0]}>
-                  <cylinderGeometry args={[0.022, 0.022, 0.009, 12, 1, false, Math.PI / 2, Math.PI]} />
+                  <cylinderGeometry args={[0.024, 0.024, 0.009, 12, 1, false, Math.PI / 2, Math.PI]} />
                   <meshStandardMaterial color="#18442C" roughness={0.4} />
                 </mesh>
               </group>
-              <group ref={sealRightRef} position={[0, 0.014, 0]}>
+              <group ref={sealRightRef} position={[0, 0.015, 0]}>
                 <mesh position={[0.006, 0, 0]}>
-                  <cylinderGeometry args={[0.022, 0.022, 0.009, 12, 1, false, -Math.PI / 2, Math.PI]} />
+                  <cylinderGeometry args={[0.024, 0.024, 0.009, 12, 1, false, -Math.PI / 2, Math.PI]} />
                   <meshStandardMaterial color="#18442C" roughness={0.4} />
                 </mesh>
                 <mesh position={[0, 0.006, 0]}>
@@ -597,11 +751,42 @@ export const FinaleDeliveryDirector = memo(function FinaleDeliveryDirector({
         </group>
       ))}
 
-      {/* 4. UNFOLDED STORYBOOK LETTER PRESENTED TO VIEWER */}
-      <group ref={unfoldedPaperRef} visible={false}>
-        <RoundedBox args={[0.72, 0.92, 0.022]} radius={0.012}>
-          <meshStandardMaterial map={letterTex} roughness={0.68} />
-        </RoundedBox>
+      {/* 4. REALISTIC 3-PANEL HINGED FOLDING STORYBOOK LETTER */}
+      <group ref={foldedLetterRootRef} visible={false}>
+        {/* Center Panel (Front = midTex, Back = cream) */}
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[0.21, 0.135, 0.004]} />
+          <meshStandardMaterial color="#FAF0DC" roughness={0.72} />
+        </mesh>
+        <mesh position={[0, 0, 0.0025]}>
+          <planeGeometry args={[0.21, 0.135]} />
+          <meshStandardMaterial map={midTex} roughness={0.68} />
+        </mesh>
+
+        {/* Top Folded Panel (hinged at top crease y = +0.0675) */}
+        <group ref={topPanelRef} position={[0, 0.0675, 0.003]}>
+          <mesh position={[0, 0.0675, 0]}>
+            <boxGeometry args={[0.21, 0.135, 0.004]} />
+            <meshStandardMaterial color="#FAF0DC" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.0675, 0.0025]}>
+            <planeGeometry args={[0.21, 0.135]} />
+            <meshStandardMaterial map={topTex} roughness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Bottom Folded Panel (hinged at bottom crease y = -0.0675) */}
+        <group ref={bottomPanelRef} position={[0, -0.0675, -0.003]}>
+          <mesh position={[0, -0.0675, 0]}>
+            <boxGeometry args={[0.21, 0.135, 0.004]} />
+            <meshStandardMaterial color="#FAF0DC" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.0675, 0.0025]}>
+            <planeGeometry args={[0.21, 0.135]} />
+            <meshStandardMaterial map={botTex} roughness={0.68} />
+          </mesh>
+        </group>
+
         <pointLight
           ref={letterGlowRef}
           position={[0, 0, -0.35]}
