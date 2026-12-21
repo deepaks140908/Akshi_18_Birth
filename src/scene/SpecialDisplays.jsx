@@ -389,6 +389,429 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
 });
 
 /**
+ * Exhibition 2: "MY SECOND MOTHER" — A Mother's Care ❤️
+ * Warm sunlit dining corner with Mother in traditional Indian attire & Son in casual wear.
+ * Sequence: Mother sits -> Son walks in & sits -> Mother picks up serving bowl ->
+ * serves food onto Son's plate -> Son smiles -> Mother gently pats Son's head -> both sit warmly.
+ */
+const SecondMotherExhibit = memo(function SecondMotherExhibit({ isActive, isSceneActive }) {
+  const prefersReducedMotion = useReducedMotion();
+
+  const motherHeadRef = useRef(null);
+  const mArmLRef = useRef(null);
+  const mArmRRef = useRef(null);
+  const mLidLRef = useRef(null);
+  const mLidRRef = useRef(null);
+
+  const sonRef = useRef(null);
+  const sonHeadRef = useRef(null);
+  const sArmLRef = useRef(null);
+  const sArmRRef = useRef(null);
+  const sLegLRef = useRef(null);
+  const sLegRRef = useRef(null);
+  const sLidLRef = useRef(null);
+  const sLidRRef = useRef(null);
+
+  const bowlRef = useRef(null);
+  const foodOnPlateRef = useRef(null);
+
+  const seqTimeRef = useRef(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      seqTimeRef.current = 0;
+    }
+  }, [isActive]);
+
+  useFrame(({ clock }, delta) => {
+    if (!isSceneActive) return;
+    const t = clock.getElapsedTime();
+    const dt = Math.min(delta, 0.05);
+    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-6 * dt);
+
+    // Subtle blinking for both characters
+    const blinkM = !prefersReducedMotion && t % 4.1 > 3.96 ? 1.0 : 0.08;
+    const blinkS = !prefersReducedMotion && (t + 1.5) % 4.4 > 4.26 ? 1.0 : 0.08;
+    if (mLidLRef.current) mLidLRef.current.scale.y = blinkM;
+    if (mLidRRef.current) mLidRRef.current.scale.y = blinkM;
+    if (sLidLRef.current) sLidLRef.current.scale.y = blinkS;
+    if (sLidRRef.current) sLidRRef.current.scale.y = blinkS;
+
+    if (!isActive) {
+      // Initial state: Mother seated calmly, Son standing to the right, bowl on table
+      if (motherHeadRef.current) {
+        motherHeadRef.current.rotation.set(0, 0.25, 0);
+      }
+      if (mArmLRef.current) mArmLRef.current.rotation.set(-0.35, 0, 0.15);
+      if (mArmRRef.current) mArmRRef.current.rotation.set(-0.35, 0, -0.15);
+      if (sonRef.current) {
+        sonRef.current.position.set(0.56, 0, 0.02);
+        sonRef.current.rotation.y = -0.55;
+      }
+      if (sonHeadRef.current) sonHeadRef.current.rotation.set(0, -0.15, 0);
+      if (sLegLRef.current) sLegLRef.current.rotation.x = 0;
+      if (sLegRRef.current) sLegRRef.current.rotation.x = 0;
+      if (sArmLRef.current) sArmLRef.current.rotation.set(0.05, 0, 0.1);
+      if (sArmRRef.current) sArmRRef.current.rotation.set(0.05, 0, -0.1);
+      if (bowlRef.current) {
+        bowlRef.current.position.set(-0.1, 0.31, 0.06);
+        bowlRef.current.rotation.set(0, 0, 0);
+      }
+      if (foodOnPlateRef.current) foodOnPlateRef.current.scale.setScalar(0.001);
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      if (sonRef.current) {
+        sonRef.current.position.set(0.3, -0.02, -0.02);
+        sonRef.current.rotation.y = -0.35;
+      }
+      if (sLegLRef.current) sLegLRef.current.rotation.x = -1.35;
+      if (sLegRRef.current) sLegRRef.current.rotation.x = -1.35;
+      if (foodOnPlateRef.current) foodOnPlateRef.current.scale.setScalar(1);
+      return;
+    }
+
+    seqTimeRef.current += dt;
+    const st = seqTimeRef.current;
+
+    // Step 1-2 (0..1.4s): Son walks gently toward chair beside Mother
+    if (st < 1.4) {
+      const p = easeInOutCubic(st / 1.4);
+      if (sonRef.current) {
+        sonRef.current.position.set(
+          THREE.MathUtils.lerp(0.56, 0.31, p),
+          0,
+          THREE.MathUtils.lerp(0.02, -0.02, p)
+        );
+        sonRef.current.rotation.y = THREE.MathUtils.lerp(-0.55, -0.38, p);
+      }
+      const stride = Math.sin(st * 9) * 0.35 * (1 - p);
+      if (sLegLRef.current) sLegLRef.current.rotation.x = stride;
+      if (sLegRRef.current) sLegRRef.current.rotation.x = -stride;
+      if (foodOnPlateRef.current) foodOnPlateRef.current.scale.setScalar(0.001);
+    }
+    // Step 3 (1.4..2.2s): Son sits naturally onto his chair
+    else if (st < 2.2) {
+      const p = easeInOutCubic((st - 1.4) / 0.8);
+      if (sonRef.current) {
+        sonRef.current.position.set(0.3, THREE.MathUtils.lerp(0, -0.03, p), -0.02);
+        sonRef.current.rotation.y = -0.38;
+      }
+      if (sLegLRef.current) sLegLRef.current.rotation.x = -1.35 * p;
+      if (sLegRRef.current) sLegRRef.current.rotation.x = -1.35 * p;
+      if (sArmLRef.current) sArmLRef.current.rotation.set(-0.35 * p, 0, 0.1);
+      if (sArmRRef.current) sArmRRef.current.rotation.set(-0.35 * p, 0, -0.1);
+    }
+    // Step 4-5-6 (2.2..4.4s): Mother picks up serving bowl, serves food onto Son's plate, sets bowl down
+    else if (st < 4.4) {
+      const p = (st - 2.2) / 2.2;
+      if (sLegLRef.current) sLegLRef.current.rotation.x = -1.35;
+      if (sLegRRef.current) sLegRRef.current.rotation.x = -1.35;
+
+      // Lift -> Move over plate & pour -> Return bowl
+      const arc = Math.sin(p * Math.PI);
+      if (bowlRef.current) {
+        bowlRef.current.position.set(
+          THREE.MathUtils.lerp(-0.1, 0.12, arc),
+          0.31 + arc * 0.13,
+          0.06
+        );
+        bowlRef.current.rotation.z = p > 0.35 && p < 0.7 ? -0.42 * Math.sin(((p - 0.35) / 0.35) * Math.PI) : 0;
+      }
+      if (mArmRRef.current) {
+        mArmRRef.current.rotation.set(-0.55 - arc * 0.45, 0, -0.15 - arc * 0.25);
+      }
+      if (motherHeadRef.current) {
+        motherHeadRef.current.rotation.set(0.08 * arc, 0.32, 0);
+      }
+      if (foodOnPlateRef.current) {
+        const fp = THREE.MathUtils.clamp((p - 0.4) / 0.3, 0.001, 1);
+        foodOnPlateRef.current.scale.setScalar(fp);
+      }
+      if (sonHeadRef.current && p > 0.65) {
+        sonHeadRef.current.rotation.x = Math.sin(((p - 0.65) / 0.35) * Math.PI) * 0.12;
+      }
+    }
+    // Step 7-8 (4.4..6.0s): Mother places hand on Son's head & affectionately pats it; Son smiles at her
+    else if (st < 6.0) {
+      const p = (st - 4.4) / 1.6;
+      const reach = p < 0.25 ? easeInOutCubic(p / 0.25) : p > 0.75 ? 1 - easeInOutCubic((p - 0.75) / 0.25) : 1;
+      const pat = p >= 0.25 && p <= 0.75 ? Math.sin((p - 0.25) * Math.PI * 4) * 0.08 : 0;
+
+      if (bowlRef.current) {
+        bowlRef.current.position.set(-0.1, 0.31, 0.06);
+        bowlRef.current.rotation.set(0, 0, 0);
+      }
+      if (foodOnPlateRef.current) foodOnPlateRef.current.scale.setScalar(1);
+
+      if (mArmRRef.current) {
+        mArmRRef.current.rotation.set(
+          THREE.MathUtils.lerp(-0.35, -1.32, reach) + pat,
+          0,
+          THREE.MathUtils.lerp(-0.15, -0.58, reach)
+        );
+      }
+      if (motherHeadRef.current) {
+        motherHeadRef.current.rotation.y = THREE.MathUtils.lerp(0.25, 0.42, reach);
+      }
+      if (sonHeadRef.current) {
+        sonHeadRef.current.rotation.y = THREE.MathUtils.lerp(-0.15, -0.45, reach);
+        sonHeadRef.current.rotation.x = -0.06 * reach;
+      }
+    }
+    // Step 9 (6.0s+): Both remain naturally seated together with calm idle breathing
+    else {
+      const breathe = Math.sin(t * 1.6) * 0.015;
+      if (mArmRRef.current) {
+        mArmRRef.current.rotation.x = THREE.MathUtils.lerp(mArmRRef.current.rotation.x, -0.35, smooth);
+        mArmRRef.current.rotation.z = THREE.MathUtils.lerp(mArmRRef.current.rotation.z, -0.15, smooth);
+      }
+      if (motherHeadRef.current) {
+        motherHeadRef.current.rotation.y = THREE.MathUtils.lerp(motherHeadRef.current.rotation.y, 0.28 + breathe, smooth);
+      }
+      if (sonHeadRef.current) {
+        sonHeadRef.current.rotation.y = THREE.MathUtils.lerp(sonHeadRef.current.rotation.y, -0.25 - breathe, smooth);
+        sonHeadRef.current.rotation.x = THREE.MathUtils.lerp(sonHeadRef.current.rotation.x, 0, smooth);
+      }
+    }
+  });
+
+  return (
+    <group position={[0, 0.1, 0]}>
+      {/* Sunlit Window Backdrop */}
+      <group position={[0, 0.56, -0.42]}>
+        <RoundedBox args={[0.56, 0.5, 0.04]} radius={0.015}>
+          <meshStandardMaterial color="#7C5234" roughness={0.7} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.018]}>
+          <planeGeometry args={[0.46, 0.4]} />
+          <meshStandardMaterial color="#FFF4D2" emissive="#FFE5A3" emissiveIntensity={0.65} />
+        </mesh>
+        <pointLight position={[0, 0, 0.35]} color="#FFE8B6" intensity={1.1} distance={2.8} />
+      </group>
+
+      {/* Elegant Wooden Dining Table */}
+      <group position={[0, 0, 0.05]}>
+        <RoundedBox args={[0.56, 0.036, 0.38]} radius={0.012} position={[0, 0.27, 0]}>
+          <meshStandardMaterial color="#8F5C38" roughness={0.55} />
+        </RoundedBox>
+        {[
+          [-0.22, 0.135, -0.14],
+          [0.22, 0.135, -0.14],
+          [-0.22, 0.135, 0.14],
+          [0.22, 0.135, 0.14],
+        ].map((pos, idx) => (
+          <mesh key={idx} position={pos}>
+            <cylinderGeometry args={[0.018, 0.015, 0.27, 8]} />
+            <meshStandardMaterial color="#6C412A" roughness={0.68} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Ceramic Serving Bowl (Mother) & Ceramic Plate + Food (Son) */}
+      <mesh ref={bowlRef} position={[-0.1, 0.31, 0.06]}>
+        <cylinderGeometry args={[0.062, 0.042, 0.045, 14]} />
+        <meshStandardMaterial color="#FFF8EC" roughness={0.35} />
+      </mesh>
+      <group position={[0.14, 0.295, 0.06]}>
+        <mesh>
+          <cylinderGeometry args={[0.072, 0.058, 0.014, 16]} />
+          <meshStandardMaterial color="#FFF8EC" roughness={0.32} />
+        </mesh>
+        <mesh ref={foodOnPlateRef} position={[0, 0.018, 0]} scale={0.001}>
+          <sphereGeometry args={[0.042, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#F5D69B" roughness={0.75} />
+        </mesh>
+      </group>
+
+      {/* Left Chair & Mother Character (Traditional Indian Saree/Kurta) */}
+      <group position={[-0.36, 0, -0.02]}>
+        <RoundedBox args={[0.2, 0.03, 0.2]} radius={0.008} position={[0, 0.18, 0]}>
+          <meshStandardMaterial color="#7C5234" roughness={0.68} />
+        </RoundedBox>
+        <RoundedBox args={[0.03, 0.24, 0.2]} radius={0.008} position={[-0.085, 0.3, 0]}>
+          <meshStandardMaterial color="#7C5234" roughness={0.68} />
+        </RoundedBox>
+        {[
+          [-0.07, 0.09, -0.07],
+          [0.07, 0.09, -0.07],
+          [-0.07, 0.09, 0.07],
+          [0.07, 0.09, 0.07],
+        ].map((p, i) => (
+          <mesh key={i} position={p}>
+            <cylinderGeometry args={[0.012, 0.01, 0.18, 6]} />
+            <meshStandardMaterial color="#5E3924" roughness={0.75} />
+          </mesh>
+        ))}
+
+        {/* Mother Character Seated Naturally */}
+        <group position={[0.03, 0.16, 0]} rotation={[0, 0.38, 0]} scale={0.58}>
+          {/* Seated Lower Dress / Saree */}
+          <RoundedBox args={[0.24, 0.16, 0.22]} radius={0.04} position={[0, 0.08, 0.05]}>
+            <meshStandardMaterial color="#1F6A5B" roughness={0.75} />
+          </RoundedBox>
+          {/* Torso + Gold-Bordered Maroon Pallu Drape */}
+          <RoundedBox args={[0.24, 0.34, 0.15]} radius={0.05} position={[0, 0.3, 0]}>
+            <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
+          </RoundedBox>
+          <mesh position={[-0.02, 0.31, 0.078]} rotation={[0, 0, -0.32]}>
+            <boxGeometry args={[0.1, 0.34, 0.015]} />
+            <meshStandardMaterial color="#7A2E3B" roughness={0.7} />
+          </mesh>
+          <mesh position={[-0.05, 0.31, 0.082]} rotation={[0, 0, -0.32]}>
+            <boxGeometry args={[0.018, 0.34, 0.016]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
+          </mesh>
+          {/* Head + Hair Bun + Caring Smile */}
+          <group ref={motherHeadRef} position={[0, 0.59, 0.01]}>
+            <mesh>
+              <sphereGeometry args={[0.125, 14, 12]} />
+              <meshStandardMaterial color="#D9A782" roughness={0.68} />
+            </mesh>
+            <mesh position={[0, 0.035, -0.015]} scale={[1.04, 0.96, 1.04]}>
+              <sphereGeometry args={[0.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+              <meshStandardMaterial color="#1E1816" roughness={0.82} />
+            </mesh>
+            <mesh position={[0, -0.02, -0.125]}>
+              <sphereGeometry args={[0.058, 10, 8]} />
+              <meshStandardMaterial color="#1E1816" roughness={0.82} />
+            </mesh>
+            {[-0.04, 0.04].map((ex, idx) => (
+              <group key={idx} position={[ex, 0.012, 0.112]}>
+                <mesh>
+                  <sphereGeometry args={[0.014, 8, 8]} />
+                  <meshBasicMaterial color="#181210" />
+                </mesh>
+                <mesh ref={idx === 0 ? mLidLRef : mLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
+                  <sphereGeometry args={[0.015, 8, 8]} />
+                  <meshStandardMaterial color="#D9A782" roughness={0.68} />
+                </mesh>
+              </group>
+            ))}
+            <mesh position={[0, -0.038, 0.115]} rotation={[0.1, 0, Math.PI]}>
+              <torusGeometry args={[0.024, 0.0045, 6, 12, Math.PI]} />
+              <meshStandardMaterial color="#7A463B" roughness={0.6} />
+            </mesh>
+          </group>
+          {/* Left & Right Arms */}
+          <group ref={mArmLRef} position={[-0.16, 0.42, 0]}>
+            <mesh position={[0, -0.12, 0]}>
+              <capsuleGeometry args={[0.042, 0.19, 4, 8]} />
+              <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
+            </mesh>
+            <mesh position={[0, -0.26, 0.03]}>
+              <capsuleGeometry args={[0.034, 0.14, 4, 8]} />
+              <meshStandardMaterial color="#D9A782" roughness={0.68} />
+            </mesh>
+          </group>
+          <group ref={mArmRRef} position={[0.16, 0.42, 0]}>
+            <mesh position={[0, -0.12, 0]}>
+              <capsuleGeometry args={[0.042, 0.19, 4, 8]} />
+              <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
+            </mesh>
+            <mesh position={[0, -0.26, 0.03]}>
+              <capsuleGeometry args={[0.034, 0.14, 4, 8]} />
+              <meshStandardMaterial color="#D9A782" roughness={0.68} />
+            </mesh>
+          </group>
+        </group>
+      </group>
+
+      {/* Right Chair */}
+      <group position={[0.36, 0, -0.02]}>
+        <RoundedBox args={[0.2, 0.03, 0.2]} radius={0.008} position={[0, 0.18, 0]}>
+          <meshStandardMaterial color="#7C5234" roughness={0.68} />
+        </RoundedBox>
+        <RoundedBox args={[0.03, 0.24, 0.2]} radius={0.008} position={[0.085, 0.3, 0]}>
+          <meshStandardMaterial color="#7C5234" roughness={0.68} />
+        </RoundedBox>
+        {[
+          [-0.07, 0.09, -0.07],
+          [0.07, 0.09, -0.07],
+          [-0.07, 0.09, 0.07],
+          [0.07, 0.09, 0.07],
+        ].map((p, i) => (
+          <mesh key={i} position={p}>
+            <cylinderGeometry args={[0.012, 0.01, 0.18, 6]} />
+            <meshStandardMaterial color="#5E3924" roughness={0.75} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Son Character (Walks in & Sits Beside Mother) */}
+      <group ref={sonRef} position={[0.56, 0, 0.02]} rotation={[0, -0.55, 0]} scale={0.56}>
+        {/* Articulated Legs */}
+        <group ref={sLegLRef} position={[-0.075, 0.36, 0]}>
+          <mesh position={[0, -0.17, 0]}>
+            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+        </group>
+        <group ref={sLegRRef} position={[0.075, 0.36, 0]}>
+          <mesh position={[0, -0.17, 0]}>
+            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+        </group>
+        {/* Casual Shirt Torso */}
+        <RoundedBox args={[0.25, 0.34, 0.15]} radius={0.05} position={[0, 0.54, 0]}>
+          <meshStandardMaterial color="#4A7499" roughness={0.72} />
+        </RoundedBox>
+        {/* Head + Happy Smile */}
+        <group ref={sonHeadRef} position={[0, 0.83, 0.01]}>
+          <mesh>
+            <sphereGeometry args={[0.12, 14, 12]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.035, -0.015]} scale={[1.04, 0.96, 1.04]}>
+            <sphereGeometry args={[0.123, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+            <meshStandardMaterial color="#241D1A" roughness={0.82} />
+          </mesh>
+          {[-0.04, 0.04].map((ex, idx) => (
+            <group key={idx} position={[ex, 0.012, 0.108]}>
+              <mesh>
+                <sphereGeometry args={[0.014, 8, 8]} />
+                <meshBasicMaterial color="#181210" />
+              </mesh>
+              <mesh ref={idx === 0 ? sLidLRef : sLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
+                <sphereGeometry args={[0.015, 8, 8]} />
+                <meshStandardMaterial color="#D9A782" roughness={0.68} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.036, 0.111]} rotation={[0.1, 0, Math.PI]}>
+            <torusGeometry args={[0.022, 0.0045, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#7A463B" roughness={0.6} />
+          </mesh>
+        </group>
+        {/* Arms */}
+        <group ref={sArmLRef} position={[-0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#4A7499" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+        <group ref={sArmRRef} position={[0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#4A7499" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
+});
+
+/**
  * Five distinct 3D Museum Exhibitions for "THE MAGICAL FRIENDSHIP MUSEUM".
  * Inactive exhibitions pause their frame animations to save CPU/GPU on Intel Core i3.
  */
@@ -426,21 +849,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
       return;
     }
 
-    // 2. MY SECOND MOTHER: Warm cottage window lights gradually turn on
+    // 2. MY SECOND MOTHER: Handled by SecondMotherExhibit
     else if (type === 'protectiveLight') {
-      const targetEmissive = isActive ? 1.55 : 0.12;
-      [windowMat1Ref.current, windowMat2Ref.current].forEach((mat) => {
-        if (mat) {
-          mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, targetEmissive, smooth);
-        }
-      });
-      if (cottageLightRef.current) {
-        cottageLightRef.current.intensity = THREE.MathUtils.lerp(
-          cottageLightRef.current.intensity,
-          isActive ? 1.45 : 0.08,
-          smooth
-        );
-      }
+      return;
     }
 
     // 3. A GOOD SISTER: One bird gently moves closer to the other with wing/head motion
@@ -513,57 +924,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
     case 'emeraldFlower':
       return <BeautifulHeartExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
-    /* Exhibition 2: MY SECOND MOTHER — Cozy Cottage Diorama */
+    /* Exhibition 2: MY SECOND MOTHER — Warm Dining Corner ("A Mother's Care ❤️") */
     case 'protectiveLight':
-      return (
-        <group position={[0, 0.12, 0]}>
-          {/* Tiny Meadow Garden Base */}
-          <mesh position={[0, 0.03, 0]}>
-            <cylinderGeometry args={[0.52, 0.56, 0.06, 20]} />
-            <meshStandardMaterial color="#83B96B" roughness={0.82} />
-          </mesh>
-          {/* Cottage Walls */}
-          <RoundedBox args={[0.56, 0.36, 0.46]} radius={0.02} position={[0, 0.24, -0.04]}>
-            <meshStandardMaterial color="#FFF3E0" roughness={0.72} />
-          </RoundedBox>
-          {/* Pitched Roof */}
-          <mesh position={[0, 0.54, -0.04]} rotation={[0, Math.PI / 4, 0]}>
-            <coneGeometry args={[0.46, 0.28, 4]} />
-            <meshStandardMaterial color="#B5654D" roughness={0.68} />
-          </mesh>
-          {/* Welcoming Doorway */}
-          <RoundedBox args={[0.12, 0.22, 0.03]} radius={0.01} position={[0, 0.17, 0.19]}>
-            <meshStandardMaterial color="#7C5234" roughness={0.75} />
-          </RoundedBox>
-          {/* Warm Windows */}
-          <mesh position={[-0.17, 0.28, 0.195]}>
-            <boxGeometry args={[0.11, 0.11, 0.02]} />
-            <meshStandardMaterial
-              ref={windowMat1Ref}
-              color="#FFF4D2"
-              emissive="#F5C85C"
-              emissiveIntensity={0.12}
-            />
-          </mesh>
-          <mesh position={[0.17, 0.28, 0.195]}>
-            <boxGeometry args={[0.11, 0.11, 0.02]} />
-            <meshStandardMaterial
-              ref={windowMat2Ref}
-              color="#FFF4D2"
-              emissive="#F5C85C"
-              emissiveIntensity={0.12}
-            />
-          </mesh>
-          {/* Tiny Garden Flowers */}
-          {[-0.3, -0.2, 0.2, 0.3].map((gx, idx) => (
-            <mesh key={idx} position={[gx, 0.09, 0.28]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshStandardMaterial color={idx % 2 === 0 ? '#F4A6B8' : '#F5C85C'} roughness={0.6} />
-            </mesh>
-          ))}
-          <pointLight ref={cottageLightRef} position={[0, 0.32, 0.48]} color="#F5C85C" intensity={0.08} distance={2.5} />
-        </group>
-      );
+      return <SecondMotherExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
     /* Exhibition 3: A GOOD SISTER — Two Little Birds on Tree Branch */
     case 'connectedObjects':
