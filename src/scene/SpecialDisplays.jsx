@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import RealisticPrincess3D from './RealisticPrincess3D';
 
 function easeInOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -1308,27 +1309,32 @@ const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneAct
 });
 
 /**
- * Exhibition 4: "OUR LITTLE CHILD" 🧸
- * Soft plush 3D teddy bear sitting on a circular play mat with stretched legs,
- * stacking colourful wooden building blocks into a tower, watching it tumble naturally,
- * reacting with surprise, rebuilding, plus a cute butterfly landing on its nose!
+ * Exhibition 4: "OUR LITTLE CHILD" 👑
+ * Highly realistic 3D human child princess sitting naturally on a soft play mat,
+ * stacking colourful wooden building blocks into a tower, reacting with cute surprise
+ * when it tumbles, smiling warmly, and rebuilding with articulated hands & fingers.
  */
 const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, isSceneActive }) {
   const prefersReducedMotion = useReducedMotion();
 
   const bodyRef = useRef(null);
+  const torsoRef = useRef(null);
   const headRef = useRef(null);
   const armLRef = useRef(null);
   const armRRef = useRef(null);
-  const eyeLRef = useRef(null);
-  const eyeRRef = useRef(null);
+  const forearmLRef = useRef(null);
+  const forearmRRef = useRef(null);
+  const fingersLRef = useRef(null);
+  const fingersRRef = useRef(null);
   const lidLRef = useRef(null);
   const lidRRef = useRef(null);
+  const browLRef = useRef(null);
+  const browRRef = useRef(null);
+  const mouthRef = useRef(null);
 
   const block1Ref = useRef(null);
   const block2Ref = useRef(null);
   const block3Ref = useRef(null);
-  const butterflyRef = useRef(null);
 
   const loopTimeRef = useRef(0);
 
@@ -1345,17 +1351,23 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
     const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-7 * dt);
 
     // Subtle natural blinking
-    const blinkScale = !prefersReducedMotion && t % 3.8 > 3.66 ? 1.0 : 0.08;
+    const blinkScale = !prefersReducedMotion && t % 3.9 > 3.76 ? 1.0 : 0.08;
     if (lidLRef.current) lidLRef.current.scale.y = blinkScale;
     if (lidRRef.current) lidRRef.current.scale.y = blinkScale;
 
     if (!isActive || prefersReducedMotion) {
-      if (bodyRef.current) bodyRef.current.position.y = 0.04;
-      if (headRef.current) headRef.current.rotation.set(0.08, 0, 0);
-      if (armLRef.current) armLRef.current.rotation.set(-0.35, 0, 0.25);
-      if (armRRef.current) armRRef.current.rotation.set(-0.35, 0, -0.25);
-      if (eyeLRef.current) eyeLRef.current.position.x = -0.044;
-      if (eyeRRef.current) eyeRRef.current.position.x = 0.044;
+      if (torsoRef.current) torsoRef.current.rotation.set(0.06, 0, 0);
+      if (headRef.current) headRef.current.rotation.set(0.12, 0, 0);
+      if (armLRef.current) armLRef.current.rotation.set(-0.32, 0, 0.16);
+      if (armRRef.current) armRRef.current.rotation.set(-0.32, 0, -0.16);
+      if (forearmLRef.current) forearmLRef.current.rotation.set(-0.35, 0, 0);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.35, 0, 0);
+      if (fingersLRef.current) fingersLRef.current.rotation.x = 0.2;
+      if (fingersRRef.current) fingersRRef.current.rotation.x = 0.2;
+      if (browLRef.current) browLRef.current.position.y = 0.024;
+      if (browRRef.current) browRRef.current.position.y = 0.024;
+      if (mouthRef.current) mouthRef.current.scale.set(1, 1, 1);
+
       if (block1Ref.current) {
         block1Ref.current.position.set(-0.2, 0.062, 0.16);
         block1Ref.current.rotation.set(0, 0.2, 0);
@@ -1368,34 +1380,38 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
         block3Ref.current.position.set(-0.14, 0.062, 0.28);
         block3Ref.current.rotation.set(0, 0.35, 0);
       }
-      if (butterflyRef.current) butterflyRef.current.visible = false;
       return;
     }
 
     loopTimeRef.current = (loopTimeRef.current + dt) % 13.5;
     const lt = loopTimeRef.current;
 
-    // Gentle breathing
-    if (bodyRef.current) {
-      bodyRef.current.position.y = 0.04 + Math.sin(t * 2.2) * 0.006;
-    }
+    // Gentle natural breathing
+    const breath = Math.sin(t * 2.1) * 0.012;
+    let targetTorsoX = 0.08 + breath;
+    let targetBrowY = 0.024;
+    let targetMouthScaleY = 1.0;
+    let targetFingerL = 0.22;
+    let targetFingerR = 0.22;
 
-    // Default eye alignment (crosses inward during nose-butterfly moment)
-    let targetEyeOffset = 0;
-
-    // 0.0s - 1.8s: Teddy picks up Block 1 (coral-red) with right paw & places on blue base block
+    // 0.0s - 1.8s: Princess looks at & picks up Block 1 (coral-red) with right hand
     if (lt < 1.8) {
       const p = easeInOutCubic(lt / 1.8);
-      if (headRef.current) headRef.current.rotation.set(0.25, THREE.MathUtils.lerp(0.22, 0, p), 0);
+      const grasp = Math.sin(p * Math.PI);
+      targetTorsoX = 0.12 + grasp * 0.12 + breath;
+      targetFingerR = 0.2 + grasp * 0.72;
+      if (headRef.current) headRef.current.rotation.set(0.22, THREE.MathUtils.lerp(0.24, 0, p), 0);
       if (armRRef.current) {
-        armRRef.current.rotation.set(-0.85 - Math.sin(p * Math.PI) * 0.35, 0, THREE.MathUtils.lerp(-0.35, 0.15, p));
+        armRRef.current.rotation.set(-0.55 - grasp * 0.42, 0, THREE.MathUtils.lerp(-0.28, 0.14, p));
       }
-      if (armLRef.current) armLRef.current.rotation.set(-0.35, 0, 0.25);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.25 - grasp * 0.28, 0, 0);
+      if (armLRef.current) armLRef.current.rotation.set(-0.32, 0, 0.16);
+      if (forearmLRef.current) forearmLRef.current.rotation.set(-0.35, 0, 0);
 
       if (block1Ref.current) {
         block1Ref.current.position.set(
           THREE.MathUtils.lerp(-0.2, 0.0, p),
-          0.062 + Math.sin(p * Math.PI) * 0.12 + p * 0.065,
+          0.062 + grasp * 0.12 + p * 0.065,
           0.16
         );
         block1Ref.current.rotation.set(0, THREE.MathUtils.lerp(0.2, 0, p), 0);
@@ -1408,49 +1424,58 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
         block3Ref.current.position.set(-0.14, 0.062, 0.28);
         block3Ref.current.rotation.set(0, 0.35, 0);
       }
-      if (butterflyRef.current) butterflyRef.current.visible = false;
     }
-    // 1.8s - 3.6s: Teddy picks up Block 2 (yellow) with left paw & stacks on Block 1
+    // 1.8s - 3.6s: Princess picks up Block 2 (yellow) with left hand & stacks on Block 1
     else if (lt < 3.6) {
       const p = easeInOutCubic((lt - 1.8) / 1.8);
-      if (headRef.current) headRef.current.rotation.set(0.2, THREE.MathUtils.lerp(-0.22, 0, p), 0);
+      const grasp = Math.sin(p * Math.PI);
+      targetTorsoX = 0.12 + grasp * 0.12 + breath;
+      targetFingerL = 0.2 + grasp * 0.72;
+      if (headRef.current) headRef.current.rotation.set(0.18, THREE.MathUtils.lerp(-0.24, 0, p), 0);
       if (armLRef.current) {
-        armLRef.current.rotation.set(-0.9 - Math.sin(p * Math.PI) * 0.35, 0, THREE.MathUtils.lerp(0.35, -0.15, p));
+        armLRef.current.rotation.set(-0.6 - grasp * 0.42, 0, THREE.MathUtils.lerp(0.28, -0.14, p));
       }
-      if (armRRef.current) armRRef.current.rotation.set(-0.35, 0, -0.25);
+      if (forearmLRef.current) forearmLRef.current.rotation.set(-0.25 - grasp * 0.28, 0, 0);
+      if (armRRef.current) armRRef.current.rotation.set(-0.32, 0, -0.16);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.35, 0, 0);
 
       if (block1Ref.current) block1Ref.current.position.set(0, 0.127, 0.16);
       if (block2Ref.current) {
         block2Ref.current.position.set(
           THREE.MathUtils.lerp(0.2, 0.0, p),
-          0.062 + Math.sin(p * Math.PI) * 0.15 + p * 0.13,
+          0.062 + grasp * 0.15 + p * 0.13,
           0.16
         );
         block2Ref.current.rotation.set(0, THREE.MathUtils.lerp(-0.25, 0, p), 0);
       }
     }
-    // 3.6s - 5.2s: Teddy picks up Block 3 (green) & places on top of tower
+    // 3.6s - 5.2s: Princess carefully places Block 3 (green) on top of tower
     else if (lt < 5.2) {
       const p = easeInOutCubic((lt - 3.6) / 1.6);
-      if (headRef.current) headRef.current.rotation.set(0.14, 0, 0.06 * Math.sin(p * Math.PI));
+      const grasp = Math.sin(p * Math.PI);
+      targetTorsoX = 0.1 + grasp * 0.1 + breath;
+      targetFingerR = 0.2 + grasp * 0.72;
+      if (headRef.current) headRef.current.rotation.set(0.12, 0, 0.05 * grasp);
       if (armRRef.current) {
-        armRRef.current.rotation.set(-1.05 - Math.sin(p * Math.PI) * 0.3, 0, THREE.MathUtils.lerp(-0.2, 0.12, p));
+        armRRef.current.rotation.set(-0.7 - grasp * 0.35, 0, THREE.MathUtils.lerp(-0.2, 0.12, p));
       }
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.22 - grasp * 0.25, 0, 0);
       if (block2Ref.current) block2Ref.current.position.set(0, 0.192, 0.16);
       if (block3Ref.current) {
         block3Ref.current.position.set(
           THREE.MathUtils.lerp(-0.14, 0.0, p),
-          0.062 + Math.sin(p * Math.PI) * 0.18 + p * 0.195,
+          0.062 + grasp * 0.18 + p * 0.195,
           THREE.MathUtils.lerp(0.28, 0.16, p)
         );
         block3Ref.current.rotation.set(0, THREE.MathUtils.lerp(0.35, 0, p), 0);
       }
     }
-    // 5.2s - 6.2s: Tower wobbles & falls down naturally onto the mat!
+    // 5.2s - 6.2s: Tower wobbles & falls naturally onto the mat
     else if (lt < 6.2) {
       const p = (lt - 5.2) / 1.0;
       const e = easeInOutCubic(p);
-      if (armRRef.current) armRRef.current.rotation.set(-0.35, 0, -0.25);
+      if (armRRef.current) armRRef.current.rotation.set(-0.32, 0, -0.16);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.35, 0, 0);
 
       if (block1Ref.current) {
         block1Ref.current.position.set(
@@ -1477,63 +1502,53 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
         block3Ref.current.rotation.set(1.52 * e, 0.35 * e, 0.3 * e);
       }
       if (headRef.current) {
-        headRef.current.rotation.set(THREE.MathUtils.lerp(0.14, -0.12, e), 0, 0);
+        headRef.current.rotation.set(THREE.MathUtils.lerp(0.12, -0.06, e), 0, 0);
       }
     }
-    // 6.2s - 7.8s: Teddy gives cute surprised reaction & looks at fallen blocks
-    else if (lt < 7.8) {
-      const p = (lt - 6.2) / 1.6;
-      const surprise = p < 0.45 ? Math.sin((p / 0.45) * Math.PI) : 0;
-      if (armLRef.current) armLRef.current.rotation.set(-0.35 - surprise * 0.65, 0, 0.25 + surprise * 0.3);
-      if (armRRef.current) armRRef.current.rotation.set(-0.35 - surprise * 0.65, 0, -0.25 - surprise * 0.3);
-      if (headRef.current) headRef.current.rotation.set(p > 0.45 ? 0.26 : -0.12, Math.sin(p * Math.PI * 2) * 0.18, 0);
-    }
-    // 7.8s - 12.4s: Tiny butterfly approaches, lands on Teddy's nose (Teddy crosses eyes!), then flies away
-    else if (lt < 12.4) {
-      const bp = (lt - 7.8) / 4.6;
-      if (butterflyRef.current) {
-        butterflyRef.current.visible = true;
-        if (bp < 0.32) {
-          const ap = easeInOutCubic(bp / 0.32);
-          butterflyRef.current.position.set(
-            THREE.MathUtils.lerp(0.36, 0.0, ap),
-            THREE.MathUtils.lerp(0.58, 0.36, ap) + Math.sin(ap * Math.PI) * 0.06,
-            THREE.MathUtils.lerp(0.28, 0.02, ap)
-          );
-          butterflyRef.current.rotation.y = THREE.MathUtils.lerp(-0.9, 0, ap);
-        } else if (bp < 0.72) {
-          // Perched gently on Teddy's nose!
-          butterflyRef.current.position.set(0, 0.365, 0.02);
-          butterflyRef.current.rotation.y = Math.sin(t * 2.5) * 0.08;
-          targetEyeOffset = 0.011; // Gently cross eyes inward toward nose
-        } else {
-          const fp = easeInOutCubic((bp - 0.72) / 0.28);
-          butterflyRef.current.position.set(
-            THREE.MathUtils.lerp(0.0, -0.4, fp),
-            THREE.MathUtils.lerp(0.365, 0.64, fp),
-            THREE.MathUtils.lerp(0.02, 0.28, fp)
-          );
-          butterflyRef.current.rotation.y = 0.9;
-        }
-      }
+    // 6.2s - 8.2s: Cute surprised expression (raised brows, open mouth, lifted hands)
+    else if (lt < 8.2) {
+      const p = (lt - 6.2) / 2.0;
+      const surprise = p < 0.55 ? Math.sin((p / 0.55) * Math.PI) : 0;
+      targetTorsoX = 0.02 - surprise * 0.08 + breath;
+      targetBrowY = 0.024 + surprise * 0.004;
+      targetMouthScaleY = 1.0 + surprise * 0.7;
+      targetFingerL = 0.1 + surprise * 0.15;
+      targetFingerR = 0.1 + surprise * 0.15;
+
+      if (armLRef.current) armLRef.current.rotation.set(-0.32 - surprise * 0.48, 0, 0.16 + surprise * 0.22);
+      if (armRRef.current) armRRef.current.rotation.set(-0.32 - surprise * 0.48, 0, -0.16 - surprise * 0.22);
+      if (forearmLRef.current) forearmLRef.current.rotation.set(-0.35 - surprise * 0.35, 0, 0);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.35 - surprise * 0.35, 0, 0);
       if (headRef.current) {
-        const happyBob = bp >= 0.32 && bp < 0.72 ? Math.sin(t * 4) * 0.04 : 0;
-        headRef.current.rotation.set(0.05, happyBob, happyBob);
+        headRef.current.rotation.set(p > 0.55 ? 0.2 : -0.08, Math.sin(p * Math.PI * 2) * 0.14, 0);
       }
     }
-    // 12.4s - 13.5s: Teddy looks back at fallen blocks to rebuild
+    // 8.2s - 11.4s: Warm innocent smile & happy look toward the viewer and fallen blocks
+    else if (lt < 11.4) {
+      const p = (lt - 8.2) / 3.2;
+      targetTorsoX = 0.06 + breath;
+      targetBrowY = 0.0255;
+      if (armLRef.current) armLRef.current.rotation.set(-0.32, 0, 0.16);
+      if (armRRef.current) armRRef.current.rotation.set(-0.32, 0, -0.16);
+      if (forearmLRef.current) forearmLRef.current.rotation.set(-0.35, 0, 0);
+      if (forearmRRef.current) forearmRRef.current.rotation.set(-0.35, 0, 0);
+      if (headRef.current) {
+        headRef.current.rotation.set(0.06, Math.sin(p * Math.PI) * 0.12, Math.sin(p * Math.PI * 2) * 0.04);
+      }
+    }
+    // 11.4s - 13.5s: Princess leans forward with a smile to rebuild
     else {
-      const p = (lt - 12.4) / 1.1;
-      if (butterflyRef.current) butterflyRef.current.visible = false;
-      if (headRef.current) headRef.current.rotation.set(THREE.MathUtils.lerp(0.05, 0.25, p), 0, 0);
+      const p = easeInOutCubic((lt - 11.4) / 2.1);
+      targetTorsoX = THREE.MathUtils.lerp(0.06, 0.12, p) + breath;
+      if (headRef.current) headRef.current.rotation.set(THREE.MathUtils.lerp(0.06, 0.22, p), THREE.MathUtils.lerp(0, 0.24, p), 0);
     }
 
-    if (eyeLRef.current) {
-      eyeLRef.current.position.x = THREE.MathUtils.lerp(eyeLRef.current.position.x, -0.044 + targetEyeOffset, smooth);
-    }
-    if (eyeRRef.current) {
-      eyeRRef.current.position.x = THREE.MathUtils.lerp(eyeRRef.current.position.x, 0.044 - targetEyeOffset, smooth);
-    }
+    if (torsoRef.current) torsoRef.current.rotation.x = THREE.MathUtils.lerp(torsoRef.current.rotation.x, targetTorsoX, smooth);
+    if (browLRef.current) browLRef.current.position.y = THREE.MathUtils.lerp(browLRef.current.position.y, targetBrowY, smooth);
+    if (browRRef.current) browRRef.current.position.y = THREE.MathUtils.lerp(browRRef.current.position.y, targetBrowY, smooth);
+    if (mouthRef.current) mouthRef.current.scale.y = THREE.MathUtils.lerp(mouthRef.current.scale.y, targetMouthScaleY, smooth);
+    if (fingersLRef.current) fingersLRef.current.rotation.x = THREE.MathUtils.lerp(fingersLRef.current.rotation.x, targetFingerL, smooth);
+    if (fingersRRef.current) fingersRRef.current.rotation.x = THREE.MathUtils.lerp(fingersRRef.current.rotation.x, targetFingerR, smooth);
   });
 
   return (
@@ -1561,99 +1576,24 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
         </mesh>
       ))}
 
-      {/* Soft Plush 3D Teddy Bear Sitting With Legs Stretched Forward */}
-      <group ref={bodyRef} position={[0, 0.04, -0.12]}>
-        {/* Plump Plush Torso */}
-        <mesh position={[0, 0.14, 0]}>
-          <sphereGeometry args={[0.145, 16, 14]} />
-          <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.65} sheenColor="#E8C39E" />
-        </mesh>
-        {/* Soft Cream Belly Patch */}
-        <mesh position={[0, 0.13, 0.1]} scale={[0.92, 1.05, 0.7]}>
-          <sphereGeometry args={[0.095, 14, 12]} />
-          <meshPhysicalMaterial color="#F5E2C8" roughness={0.92} sheen={0.5} sheenColor="#FFF8EC" />
-        </mesh>
-
-        {/* Seated Legs Stretched Slightly Forward */}
-        {[-0.095, 0.095].map((lx) => (
-          <group key={lx} position={[lx, 0.055, 0.11]} rotation={[Math.PI / 2.2, lx < 0 ? 0.18 : -0.18, 0]}>
-            <mesh>
-              <capsuleGeometry args={[0.048, 0.11, 6, 10]} />
-              <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.6} sheenColor="#E8C39E" />
-            </mesh>
-            <mesh position={[0, 0.08, 0.01]}>
-              <sphereGeometry args={[0.046, 10, 8]} />
-              <meshPhysicalMaterial color="#F5E2C8" roughness={0.9} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* Articulated Plush Arms */}
-        <group ref={armLRef} position={[-0.14, 0.2, 0.02]}>
-          <mesh position={[0, -0.075, 0.02]}>
-            <capsuleGeometry args={[0.04, 0.11, 6, 10]} />
-            <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.6} sheenColor="#E8C39E" />
-          </mesh>
-        </group>
-        <group ref={armRRef} position={[0.14, 0.2, 0.02]}>
-          <mesh position={[0, -0.075, 0.02]}>
-            <capsuleGeometry args={[0.04, 0.11, 6, 10]} />
-            <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.6} sheenColor="#E8C39E" />
-          </mesh>
-        </group>
-
-        {/* Round Cute Plush Head, Rounded Ears, Shiny Eyes & Tiny Nose */}
-        <group ref={headRef} position={[0, 0.34, 0.01]}>
-          <mesh>
-            <sphereGeometry args={[0.13, 16, 14]} />
-            <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.65} sheenColor="#E8C39E" />
-          </mesh>
-          {/* Soft Cream Muzzle */}
-          <mesh position={[0, -0.028, 0.105]} scale={[1.15, 0.9, 0.85]}>
-            <sphereGeometry args={[0.052, 12, 10]} />
-            <meshPhysicalMaterial color="#F5E2C8" roughness={0.9} />
-          </mesh>
-          {/* Tiny Shiny Nose */}
-          <mesh position={[0, -0.008, 0.148]} scale={[1.2, 0.9, 0.8]}>
-            <sphereGeometry args={[0.016, 8, 8]} />
-            <meshStandardMaterial color="#3B241A" roughness={0.3} />
-          </mesh>
-          {/* Cute Smile */}
-          <mesh position={[0, -0.04, 0.142]} rotation={[0.15, 0, Math.PI]}>
-            <torusGeometry args={[0.02, 0.004, 6, 10, Math.PI]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.6} />
-          </mesh>
-          {/* Soft Rounded Ears with Cream Inner */}
-          {[-0.095, 0.095].map((ex) => (
-            <group key={ex} position={[ex, 0.105, 0]}>
-              <mesh>
-                <sphereGeometry args={[0.045, 10, 10]} />
-                <meshPhysicalMaterial color="#A96D43" roughness={0.94} sheen={0.6} sheenColor="#E8C39E" />
-              </mesh>
-              <mesh position={[0, 0, 0.025]}>
-                <sphereGeometry args={[0.026, 8, 8]} />
-                <meshStandardMaterial color="#F5E2C8" roughness={0.9} />
-              </mesh>
-            </group>
-          ))}
-          {/* Shiny Eyes + Blinking Lids */}
-          <mesh ref={eyeLRef} position={[-0.044, 0.025, 0.112]}>
-            <sphereGeometry args={[0.016, 10, 10]} />
-            <meshStandardMaterial color="#181210" roughness={0.12} metalness={0.2} />
-          </mesh>
-          <mesh ref={eyeRRef} position={[0.044, 0.025, 0.112]}>
-            <sphereGeometry args={[0.016, 10, 10]} />
-            <meshStandardMaterial color="#181210" roughness={0.12} metalness={0.2} />
-          </mesh>
-          <mesh ref={lidLRef} position={[-0.044, 0.027, 0.114]} scale={[1, 0.08, 1]}>
-            <sphereGeometry args={[0.017, 8, 8]} />
-            <meshPhysicalMaterial color="#A96D43" roughness={0.94} />
-          </mesh>
-          <mesh ref={lidRRef} position={[0.044, 0.027, 0.114]} scale={[1, 0.08, 1]}>
-            <sphereGeometry args={[0.017, 8, 8]} />
-            <meshPhysicalMaterial color="#A96D43" roughness={0.94} />
-          </mesh>
-        </group>
+      {/* Highly Realistic 3D Human Child Princess Sitting on Play Mat */}
+      <group scale={1.15}>
+        <RealisticPrincess3D
+          bodyRef={bodyRef}
+          torsoRef={torsoRef}
+          headRef={headRef}
+          armLRef={armLRef}
+          armRRef={armRRef}
+          forearmLRef={forearmLRef}
+          forearmRRef={forearmRRef}
+          fingersLRef={fingersLRef}
+          fingersRRef={fingersRRef}
+          lidLRef={lidLRef}
+          lidRRef={lidRRef}
+          browLRef={browLRef}
+          browRRef={browRRef}
+          mouthRef={mouthRef}
+        />
       </group>
 
       {/* Colourful Wooden Building Blocks */}
@@ -1671,18 +1611,6 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
       <RoundedBox ref={block3Ref} args={[0.075, 0.065, 0.075]} radius={0.008} position={[-0.14, 0.062, 0.28]}>
         <meshStandardMaterial color="#679D53" roughness={0.55} />
       </RoundedBox>
-
-      {/* Tiny Butterfly (Lands on Teddy's Nose) */}
-      <group ref={butterflyRef} position={[0.36, 0.58, 0.28]} visible={false}>
-        <mesh position={[-0.022, 0, 0]} rotation={[0.3, 0, 0.4]}>
-          <planeGeometry args={[0.048, 0.036]} />
-          <meshBasicMaterial color="#F5C85C" side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0.022, 0, 0]} rotation={[0.3, 0, -0.4]}>
-          <planeGeometry args={[0.048, 0.036]} />
-          <meshBasicMaterial color="#F5C85C" side={THREE.DoubleSide} />
-        </mesh>
-      </group>
     </group>
   );
 });
