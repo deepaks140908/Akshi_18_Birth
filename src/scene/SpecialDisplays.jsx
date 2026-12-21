@@ -185,30 +185,30 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
         heartRootRef.current.position.set(0, 0.44 + Math.sin(t * 2.1) * 0.015, 0.24);
       }
       if (standRotRef.current) {
-        standRotRef.current.rotation.y += dt * 0.55;
+        standRotRef.current.rotation.y += dt * 0.38;
       }
       if (heartSpinRef.current) {
-        heartSpinRef.current.rotation.y += dt * 0.55;
+        heartSpinRef.current.rotation.y += dt * 0.38;
       }
       if (heartLightRef.current) {
-        heartLightRef.current.intensity = 1.35 + Math.sin(t * 2.5) * 0.15;
+        heartLightRef.current.intensity = 0.85;
       }
     }
 
-    // Natural twinkling glitter particles around heart once emerged
-    const showGlitter = rt >= 1.1;
+    // Minimal 4 tiny floating sparkles around outer aura (never covering heart shape)
+    const showGlitter = rt >= 1.2;
     glitterRefs.current.forEach((g, idx) => {
       if (!g) return;
       g.visible = showGlitter;
       if (showGlitter) {
-        const angle = idx * 0.52 + t * 0.9;
-        const radius = 0.18 + (idx % 3) * 0.05;
+        const angle = idx * (Math.PI / 2) + t * 0.42;
+        const radius = 0.24 + (idx % 2) * 0.04;
         g.position.set(
           Math.cos(angle) * radius,
-          ((idx % 4) - 1.5) * 0.07 + Math.sin(t * 2.4 + idx) * 0.04,
+          (idx % 2 === 0 ? 0.06 : -0.04) + Math.sin(t * 1.4 + idx) * 0.03,
           Math.sin(angle) * radius
         );
-        const pulse = Math.max(0.15, (Math.sin(t * 4.5 + idx * 1.4) + 1) * 0.55);
+        const pulse = Math.max(0.05, (Math.sin(t * 2.1 + idx * 1.7) + 1) * 0.45);
         g.scale.setScalar(pulse);
       }
     });
@@ -301,56 +301,77 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
         </mesh>
       </group>
 
-      {/* Circular Rotating Display Stand (Dark Wood + Gold Details) */}
+      {/* Luxury Circular Rotating Display Stand (Dark Wood, Brushed Gold & Deep Burgundy) */}
       <group position={[0, 0, 0.24]}>
         <mesh position={[0, 0.1, 0]}>
           <cylinderGeometry args={[0.24, 0.28, 0.2, 24]} />
-          <meshStandardMaterial color="#4D301D" roughness={0.62} />
+          <meshStandardMaterial color="#3D2516" roughness={0.42} />
         </mesh>
         <group ref={standRotRef} position={[0, 0.22, 0]}>
           <mesh>
             <cylinderGeometry args={[0.26, 0.25, 0.045, 24]} />
-            <meshStandardMaterial color="#5E3924" roughness={0.55} />
+            <meshStandardMaterial color="#4D1924" roughness={0.45} />
           </mesh>
+          {/* Thin Brushed-Gold Circular Rim */}
           <mesh position={[0, 0.024, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.255, 0.01, 8, 32]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.25} />
+            <torusGeometry args={[0.256, 0.008, 8, 36]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.82} roughness={0.24} />
           </mesh>
-          <mesh position={[0, 0.024, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.12, 0.006, 6, 24]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.75} roughness={0.25} />
-          </mesh>
-        </group>
-        {/* Subtle Red Light Beneath Heart */}
-        <pointLight ref={heartLightRef} position={[0, 0.32, 0]} color="#E84A5F" intensity={0} distance={2.5} />
-      </group>
-
-      {/* Crystalline Stylized Red Glitter Heart */}
-      <group ref={heartRootRef} position={[0, 0.44, 0.24]} visible={false}>
-        <group ref={heartSpinRef}>
-          <mesh geometry={heartCoreGeo}>
-            <meshPhysicalMaterial
-              color="#B81D33"
-              emissive="#8F1629"
-              emissiveIntensity={0.45}
-              roughness={0.18}
-              metalness={0.15}
-              clearcoat={0.85}
+          {/* Subtle Red Illuminated Ring Underneath Heart */}
+          <mesh position={[0, 0.025, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.135, 0.005, 6, 28]} />
+            <meshStandardMaterial
+              color="#B82035"
+              emissive="#A4162A"
+              emissiveIntensity={isActive ? 1.1 : 0.2}
             />
           </mesh>
-          {/* Stylized Golden-Crimson Crown Vessels */}
-          <mesh position={[-0.035, 0.13, 0]} rotation={[0, 0, 0.22]}>
-            <cylinderGeometry args={[0.014, 0.018, 0.06, 8]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.28} />
+        </group>
+        {/* Subtle Red Internal Illumination & One Soft Warm Key Light */}
+        <pointLight ref={heartLightRef} position={[0, 0.34, 0]} color="#C91F37" intensity={0} distance={2.2} />
+        {isActive && (
+          <pointLight position={[0.45, 0.72, 0.55]} color="#FFF1D6" intensity={1.05} distance={3.2} />
+        )}
+      </group>
+
+      {/* Luxury Faceted Ruby-Gemstone Heart Sculpture */}
+      <group ref={heartRootRef} position={[0, 0.44, 0.24]} visible={false}>
+        <group ref={heartSpinRef}>
+          {/* Polished Translucent Ruby-Red Faceted Outer Gemstone */}
+          <mesh geometry={heartCoreGeo}>
+            <meshPhysicalMaterial
+              color="#8B1126"
+              attenuationColor="#C91F37"
+              emissive="#540B1B"
+              emissiveIntensity={0.28}
+              roughness={0.08}
+              metalness={0.12}
+              clearcoat={1.0}
+              clearcoatRoughness={0.06}
+              transmission={0.42}
+              thickness={0.45}
+              ior={1.77}
+            />
           </mesh>
-          <mesh position={[0.025, 0.14, -0.01]} rotation={[0, 0, -0.18]}>
-            <cylinderGeometry args={[0.016, 0.02, 0.075, 8]} />
-            <meshStandardMaterial color="#D62839" roughness={0.35} />
+          {/* Rich Deep Burgundy Inner Faceted Core */}
+          <mesh geometry={heartCoreGeo} scale={0.72}>
+            <meshStandardMaterial
+              color="#540B1B"
+              emissive="#8B1126"
+              emissiveIntensity={0.35}
+              roughness={0.25}
+              metalness={0.2}
+            />
+          </mesh>
+          {/* Brushed Gold Museum Setting Accent at Crown */}
+          <mesh position={[-0.025, 0.12, 0]} rotation={[0, 0, 0.2]}>
+            <cylinderGeometry args={[0.011, 0.014, 0.048, 8]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.82} roughness={0.24} />
           </mesh>
         </group>
 
-        {/* 12 Twinkling Glitter Particles */}
-        {Array.from({ length: 12 }).map((_, idx) => (
+        {/* Minimal 4 Tiny Floating Sparkles */}
+        {[0, 1, 2, 3].map((idx) => (
           <mesh
             key={idx}
             ref={(el) => {
@@ -358,8 +379,8 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
             }}
             visible={false}
           >
-            <octahedronGeometry args={[0.014, 0]} />
-            <meshBasicMaterial color={idx % 2 === 0 ? '#FF6B7A' : '#FFE29A'} />
+            <octahedronGeometry args={[0.009, 0]} />
+            <meshBasicMaterial color="#FFF3D6" />
           </mesh>
         ))}
       </group>
@@ -373,9 +394,6 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
  */
 const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive, isSceneActive }) {
   const prefersReducedMotion = useReducedMotion();
-
-  // Exhibition 1: Heart-shaped flowering sculpture in glass case
-  const heartFlowersRef = useRef([]);
 
   // Exhibition 2: Cozy cottage warm window lights
   const windowMat1Ref = useRef(null);
