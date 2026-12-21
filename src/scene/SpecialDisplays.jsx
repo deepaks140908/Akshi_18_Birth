@@ -812,6 +812,484 @@ const SecondMotherExhibit = memo(function SecondMotherExhibit({ isActive, isScen
 });
 
 /**
+ * Exhibition 3: "A GOOD SISTER" — A Sister's Little Surprise 🎁
+ * Stylized Sister (casual traditional outfit) & Brother (casual outfit) in a warm gift corner.
+ * Sequence: Sister holds wrapped gift -> Brother walks toward her -> Sister extends gift ->
+ * Brother receives with both hands -> surprised happy look -> opens ribbon & hinged lid ->
+ * glowing 3D golden star rises from inside box & floats between them -> Brother smiles ->
+ * cute natural high-five!
+ */
+const GoodSisterExhibit = memo(function GoodSisterExhibit({ isActive, isSceneActive }) {
+  const prefersReducedMotion = useReducedMotion();
+
+  const sisHeadRef = useRef(null);
+  const sisArmLRef = useRef(null);
+  const sisArmRRef = useRef(null);
+  const sisLidLRef = useRef(null);
+  const sisLidRRef = useRef(null);
+
+  const broRef = useRef(null);
+  const broHeadRef = useRef(null);
+  const broArmLRef = useRef(null);
+  const broArmRRef = useRef(null);
+  const broLegLRef = useRef(null);
+  const broLegRRef = useRef(null);
+  const broLidLRef = useRef(null);
+  const broLidRRef = useRef(null);
+
+  const giftBoxRef = useRef(null);
+  const giftLidRef = useRef(null);
+  const starRef = useRef(null);
+  const starLightRef = useRef(null);
+  const sparkleRefs = useRef([]);
+
+  const seqTimeRef = useRef(0);
+
+  // Custom 5-point extruded golden star geometry
+  const starGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    const outer = 0.068;
+    const inner = 0.03;
+    for (let i = 0; i < 10; i += 1) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = -Math.sin(a) * r;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.02,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
+      bevelSegments: 2,
+    });
+    geo.center();
+    return geo;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      starGeo.dispose();
+    };
+  }, [starGeo]);
+
+  useEffect(() => {
+    if (!isActive) {
+      seqTimeRef.current = 0;
+    }
+  }, [isActive]);
+
+  useFrame(({ clock }, delta) => {
+    if (!isSceneActive) return;
+    const t = clock.getElapsedTime();
+    const dt = Math.min(delta, 0.05);
+    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-6 * dt);
+
+    // Subtle blinking
+    const blinkS = !prefersReducedMotion && t % 4.0 > 3.86 ? 1.0 : 0.08;
+    const blinkB = !prefersReducedMotion && (t + 1.8) % 4.3 > 4.16 ? 1.0 : 0.08;
+    if (sisLidLRef.current) sisLidLRef.current.scale.y = blinkS;
+    if (sisLidRRef.current) sisLidRRef.current.scale.y = blinkS;
+    if (broLidLRef.current) broLidLRef.current.scale.y = blinkB;
+    if (broLidRRef.current) broLidRRef.current.scale.y = blinkB;
+
+    if (!isActive) {
+      if (sisHeadRef.current) sisHeadRef.current.rotation.set(0, 0.2, 0);
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.75, 0, 0.14);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.75, 0, -0.14);
+
+      if (broRef.current) {
+        broRef.current.position.set(0.48, 0, 0.04);
+        broRef.current.rotation.y = -0.32;
+      }
+      if (broHeadRef.current) broHeadRef.current.rotation.set(0, -0.15, 0);
+      if (broLegLRef.current) broLegLRef.current.rotation.x = 0;
+      if (broLegRRef.current) broLegRRef.current.rotation.x = 0;
+      if (broArmLRef.current) broArmLRef.current.rotation.set(0.05, 0, 0.1);
+      if (broArmRRef.current) broArmRRef.current.rotation.set(0.05, 0, -0.1);
+
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(-0.18, 0.34, 0.18);
+        giftBoxRef.current.rotation.set(0, 0.22, 0);
+      }
+      if (giftLidRef.current) giftLidRef.current.rotation.x = 0;
+      if (starRef.current) starRef.current.visible = false;
+      if (starLightRef.current) starLightRef.current.intensity = 0;
+      sparkleRefs.current.forEach((sp) => {
+        if (sp) sp.visible = false;
+      });
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      if (broRef.current) broRef.current.position.set(0.22, 0, 0.04);
+      if (giftBoxRef.current) giftBoxRef.current.position.set(0.14, 0.34, 0.18);
+      if (giftLidRef.current) giftLidRef.current.rotation.x = -2.1;
+      if (starRef.current) {
+        starRef.current.visible = true;
+        starRef.current.position.set(0, 0.56, 0.18);
+      }
+      if (starLightRef.current) starLightRef.current.intensity = 1.2;
+      return;
+    }
+
+    seqTimeRef.current += dt;
+    const st = seqTimeRef.current;
+
+    // Steps 1-2 (0..1.4s): Brother walks slowly toward Sister
+    if (st < 1.4) {
+      const p = easeInOutCubic(st / 1.4);
+      if (broRef.current) {
+        broRef.current.position.set(THREE.MathUtils.lerp(0.48, 0.22, p), 0, 0.04);
+        broRef.current.rotation.y = THREE.MathUtils.lerp(-0.32, -0.25, p);
+      }
+      const stride = Math.sin(st * 9) * 0.35 * (1 - p);
+      if (broLegLRef.current) broLegLRef.current.rotation.x = stride;
+      if (broLegRRef.current) broLegRRef.current.rotation.x = -stride;
+      if (giftBoxRef.current) giftBoxRef.current.position.set(-0.18, 0.34, 0.18);
+      if (giftLidRef.current) giftLidRef.current.rotation.x = 0;
+      if (starRef.current) starRef.current.visible = false;
+    }
+    // Steps 3-4 (1.4..2.3s): Sister extends gift & Brother receives with both hands
+    else if (st < 2.3) {
+      const p = easeInOutCubic((st - 1.4) / 0.9);
+      if (broLegLRef.current) broLegLRef.current.rotation.x = 0;
+      if (broLegRRef.current) broLegRRef.current.rotation.x = 0;
+
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(-0.75 - p * 0.18, 0, 0.14);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(-0.75 - p * 0.18, 0, -0.14);
+      if (broArmLRef.current) broArmLRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, 0.12);
+      if (broArmRRef.current) broArmRRef.current.rotation.set(THREE.MathUtils.lerp(0.05, -0.82, p), 0, -0.12);
+
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(THREE.MathUtils.lerp(-0.18, 0.12, p), 0.34, 0.19);
+        giftBoxRef.current.rotation.set(0, THREE.MathUtils.lerp(0.22, -0.18, p), 0);
+      }
+    }
+    // Steps 5-6 (2.3..3.9s): Brother looks happily at box & opens ribbon/lid
+    else if (st < 3.9) {
+      const lookP = Math.min(1, (st - 2.3) / 0.6);
+      const openP = easeInOutCubic(Math.max(0, (st - 2.9) / 1.0));
+
+      if (sisArmLRef.current) sisArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.93, 0.05, lookP), 0, 0.14);
+      if (sisArmRRef.current) sisArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.93, 0.05, lookP), 0, -0.14);
+      if (broHeadRef.current) broHeadRef.current.rotation.set(0.2 * easeInOutCubic(lookP), -0.12, 0);
+
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(0.12, 0.34, 0.19);
+        giftBoxRef.current.rotation.set(0, -0.18, 0);
+      }
+      if (giftLidRef.current) {
+        giftLidRef.current.rotation.x = -2.15 * openP;
+      }
+      if (starRef.current) starRef.current.visible = false;
+    }
+    // Steps 7-8 (3.9..5.2s): Glowing golden star rises from inside box & floats between them
+    else if (st < 5.2) {
+      const p = easeInOutCubic((st - 3.9) / 1.3);
+      if (giftLidRef.current) giftLidRef.current.rotation.x = -2.15;
+      if (broHeadRef.current) broHeadRef.current.rotation.set(THREE.MathUtils.lerp(0.2, -0.04, p), -0.18, 0);
+
+      if (starRef.current) {
+        starRef.current.visible = true;
+        starRef.current.position.set(
+          THREE.MathUtils.lerp(0.12, 0.0, p),
+          THREE.MathUtils.lerp(0.35, 0.56, p),
+          0.19
+        );
+        starRef.current.scale.setScalar(THREE.MathUtils.lerp(0.35, 1.0, p));
+        starRef.current.rotation.y += dt * 1.1;
+      }
+      if (starLightRef.current) starLightRef.current.intensity = p * 1.35;
+    }
+    // Steps 9-10 (5.2..6.7s): Brother looks at Sister smiling & they share a cute high-five!
+    else if (st < 6.7) {
+      const p = (st - 5.2) / 1.5;
+      const hf = p < 0.45 ? easeInOutCubic(p / 0.45) : 1 - easeInOutCubic((p - 0.45) / 0.55);
+
+      if (sisHeadRef.current) sisHeadRef.current.rotation.set(0, 0.35, 0);
+      if (broHeadRef.current) broHeadRef.current.rotation.set(-0.04, -0.42, 0);
+
+      // High-five with inner hands (Sister right arm, Brother left arm)
+      if (sisArmRRef.current) {
+        sisArmRRef.current.rotation.set(-1.55 * hf, 0, -0.35 * hf);
+      }
+      if (broArmLRef.current) {
+        broArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.82, -1.55, hf), 0, 0.35 * hf);
+      }
+      if (broArmRRef.current) {
+        broArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.82, -0.55, hf), 0, -0.1);
+      }
+
+      // Box rests gently in Brother's right hand/table height
+      if (giftBoxRef.current) {
+        giftBoxRef.current.position.set(0.18, 0.28, 0.16);
+      }
+
+      if (starRef.current) {
+        starRef.current.visible = true;
+        starRef.current.position.set(0.0, 0.58 + Math.sin(t * 2) * 0.018, 0.19);
+        starRef.current.rotation.y += dt * 0.9;
+      }
+      if (starLightRef.current) starLightRef.current.intensity = 1.35;
+    }
+    // Calm final idle: golden star floats & rotates gently between them
+    else {
+      if (sisArmRRef.current) sisArmRRef.current.rotation.x = THREE.MathUtils.lerp(sisArmRRef.current.rotation.x, 0.05, smooth);
+      if (broArmLRef.current) broArmLRef.current.rotation.x = THREE.MathUtils.lerp(broArmLRef.current.rotation.x, 0.05, smooth);
+      if (starRef.current) {
+        starRef.current.visible = true;
+        starRef.current.position.set(0.0, 0.58 + Math.sin(t * 1.8) * 0.02, 0.19);
+        starRef.current.rotation.y += dt * 0.85;
+      }
+    }
+
+    // Subtle sparkles around the floating golden star
+    const showSparkles = st >= 4.2;
+    sparkleRefs.current.forEach((sp, idx) => {
+      if (!sp) return;
+      sp.visible = showSparkles;
+      if (showSparkles) {
+        const angle = idx * ((Math.PI * 2) / 3) + t * 0.7;
+        sp.position.set(
+          Math.cos(angle) * 0.13,
+          Math.sin(t * 2.2 + idx) * 0.04,
+          Math.sin(angle) * 0.13
+        );
+        sp.scale.setScalar(Math.max(0.1, (Math.sin(t * 3.0 + idx) + 1) * 0.45));
+      }
+    });
+  });
+
+  return (
+    <group position={[0, 0.1, 0]}>
+      {/* Wooden Display Table in Background of Gift Corner */}
+      <group position={[0, 0, -0.32]}>
+        <RoundedBox args={[0.58, 0.036, 0.26]} radius={0.01} position={[0, 0.26, 0]}>
+          <meshStandardMaterial color="#8F5C38" roughness={0.6} />
+        </RoundedBox>
+        {[
+          [-0.22, 0.13, -0.09],
+          [0.22, 0.13, -0.09],
+          [-0.22, 0.13, 0.09],
+          [0.22, 0.13, 0.09],
+        ].map((pos, idx) => (
+          <mesh key={idx} position={pos}>
+            <cylinderGeometry args={[0.016, 0.014, 0.26, 8]} />
+            <meshStandardMaterial color="#6C412A" roughness={0.7} />
+          </mesh>
+        ))}
+        {/* Small Decorative Flowers on Table */}
+        {[
+          [-0.18, 0.3, 0, '#F4A6B8'],
+          [0.18, 0.3, 0, '#F5C85C'],
+        ].map(([fx, fy, fz, fc], idx) => (
+          <group key={idx} position={[fx, fy, fz]}>
+            <mesh position={[0, -0.015, 0]}>
+              <cylinderGeometry args={[0.028, 0.022, 0.04, 10]} />
+              <meshStandardMaterial color="#FFF8EC" roughness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]}>
+              <sphereGeometry args={[0.032, 8, 8]} />
+              <meshStandardMaterial color={fc} roughness={0.55} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Sister Character (Casual Traditional Indian Outfit) */}
+      <group position={[-0.24, 0, 0.04]} rotation={[0, 0.22, 0]} scale={0.56}>
+        {[-0.07, 0.07].map((lx) => (
+          <mesh key={lx} position={[lx, 0.19, 0]}>
+            <capsuleGeometry args={[0.048, 0.26, 4, 8]} />
+            <meshStandardMaterial color="#FFF8EC" roughness={0.78} />
+          </mesh>
+        ))}
+        {/* Coral-Peach Kurta + Gold Border */}
+        <RoundedBox args={[0.24, 0.38, 0.15]} radius={0.05} position={[0, 0.52, 0]}>
+          <meshStandardMaterial color="#D97A73" roughness={0.7} />
+        </RoundedBox>
+        <mesh position={[0, 0.36, 0.078]}>
+          <boxGeometry args={[0.22, 0.025, 0.008]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
+        </mesh>
+        {/* Head + Side Hair */}
+        <group ref={sisHeadRef} position={[0, 0.83, 0.01]}>
+          <mesh>
+            <sphereGeometry args={[0.12, 14, 12]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.035, -0.015]} scale={[1.05, 0.96, 1.05]}>
+            <sphereGeometry args={[0.124, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+            <meshStandardMaterial color="#1E1816" roughness={0.82} />
+          </mesh>
+          <mesh position={[-0.08, -0.06, -0.08]}>
+            <capsuleGeometry args={[0.035, 0.12, 4, 8]} />
+            <meshStandardMaterial color="#1E1816" roughness={0.82} />
+          </mesh>
+          {[-0.04, 0.04].map((ex, idx) => (
+            <group key={idx} position={[ex, 0.012, 0.108]}>
+              <mesh>
+                <sphereGeometry args={[0.014, 8, 8]} />
+                <meshBasicMaterial color="#181210" />
+              </mesh>
+              <mesh ref={idx === 0 ? sisLidLRef : sisLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
+                <sphereGeometry args={[0.015, 8, 8]} />
+                <meshStandardMaterial color="#D9A782" roughness={0.68} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.036, 0.111]} rotation={[0.1, 0, Math.PI]}>
+            <torusGeometry args={[0.022, 0.0045, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#7A463B" roughness={0.6} />
+          </mesh>
+        </group>
+        {/* Arms */}
+        <group ref={sisArmLRef} position={[-0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#D97A73" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+        <group ref={sisArmRRef} position={[0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#D97A73" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Brother Character (Simple Casual Outfit) */}
+      <group ref={broRef} position={[0.48, 0, 0.04]} rotation={[0, -0.32, 0]} scale={0.57}>
+        <group ref={broLegLRef} position={[-0.075, 0.36, 0]}>
+          <mesh position={[0, -0.17, 0]}>
+            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+        </group>
+        <group ref={broLegRRef} position={[0.075, 0.36, 0]}>
+          <mesh position={[0, -0.17, 0]}>
+            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
+            <meshStandardMaterial color="#262C3A" roughness={0.78} />
+          </mesh>
+        </group>
+        <RoundedBox args={[0.25, 0.35, 0.15]} radius={0.05} position={[0, 0.54, 0]}>
+          <meshStandardMaterial color="#4A7A6B" roughness={0.72} />
+        </RoundedBox>
+        <group ref={broHeadRef} position={[0, 0.83, 0.01]}>
+          <mesh>
+            <sphereGeometry args={[0.12, 14, 12]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.035, -0.015]} scale={[1.04, 0.96, 1.04]}>
+            <sphereGeometry args={[0.123, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+            <meshStandardMaterial color="#241D1A" roughness={0.82} />
+          </mesh>
+          {[-0.04, 0.04].map((ex, idx) => (
+            <group key={idx} position={[ex, 0.012, 0.108]}>
+              <mesh>
+                <sphereGeometry args={[0.014, 8, 8]} />
+                <meshBasicMaterial color="#181210" />
+              </mesh>
+              <mesh ref={idx === 0 ? broLidLRef : broLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
+                <sphereGeometry args={[0.015, 8, 8]} />
+                <meshStandardMaterial color="#D9A782" roughness={0.68} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.036, 0.111]} rotation={[0.1, 0, Math.PI]}>
+            <torusGeometry args={[0.022, 0.0045, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#7A463B" roughness={0.6} />
+          </mesh>
+        </group>
+        <group ref={broArmLRef} position={[-0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#4A7A6B" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+        <group ref={broArmRRef} position={[0.16, 0.66, 0]}>
+          <mesh position={[0, -0.11, 0]}>
+            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
+            <meshStandardMaterial color="#4A7A6B" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, -0.24, 0.02]}>
+            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
+            <meshStandardMaterial color="#D9A782" roughness={0.68} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Wrapped 3D Gift Box with Attached Ribbon & Hinged Lid */}
+      <group ref={giftBoxRef} position={[-0.18, 0.34, 0.18]}>
+        <RoundedBox args={[0.14, 0.09, 0.14]} radius={0.008}>
+          <meshStandardMaterial color="#1F6A5B" roughness={0.45} />
+        </RoundedBox>
+        <mesh>
+          <boxGeometry args={[0.144, 0.092, 0.024]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[0.024, 0.092, 0.144]} />
+          <meshStandardMaterial color="#D6B779" metalness={0.65} roughness={0.3} />
+        </mesh>
+        {/* Hinged Lid + Attached Bow */}
+        <group ref={giftLidRef} position={[0, 0.052, -0.072]}>
+          <RoundedBox args={[0.15, 0.026, 0.15]} radius={0.006} position={[0, 0, 0.072]}>
+            <meshStandardMaterial color="#247867" roughness={0.42} />
+          </RoundedBox>
+          <mesh position={[0, 0.018, 0.072]}>
+            <torusGeometry args={[0.022, 0.006, 6, 14]} />
+            <meshStandardMaterial color="#D6B779" metalness={0.7} roughness={0.28} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Glowing 3D Golden Star Rising From Inside Box */}
+      <group ref={starRef} position={[0.12, 0.35, 0.19]} visible={false}>
+        <mesh geometry={starGeo}>
+          <meshStandardMaterial
+            color="#F5C85C"
+            emissive="#E7A93B"
+            emissiveIntensity={0.85}
+            metalness={0.45}
+            roughness={0.22}
+          />
+        </mesh>
+        <pointLight ref={starLightRef} color="#FFE29A" intensity={0} distance={2.5} />
+        {[0, 1, 2].map((idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              sparkleRefs.current[idx] = el;
+            }}
+            visible={false}
+          >
+            <octahedronGeometry args={[0.01, 0]} />
+            <meshBasicMaterial color="#FFF5D6" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+});
+
+/**
  * Five distinct 3D Museum Exhibitions for "THE MAGICAL FRIENDSHIP MUSEUM".
  * Inactive exhibitions pause their frame animations to save CPU/GPU on Intel Core i3.
  */
@@ -822,12 +1300,6 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
   const windowMat1Ref = useRef(null);
   const windowMat2Ref = useRef(null);
   const cottageLightRef = useRef(null);
-
-  // Exhibition 3: Two little birds on branch
-  const movingBirdRef = useRef(null);
-  const birdHead1Ref = useRef(null);
-  const birdHead2Ref = useRef(null);
-  const birdWingRef = useRef(null);
 
   // Exhibition 4: Teddy bear in miniature flower garden reacting to butterfly
   const teddyHeadRef = useRef(null);
@@ -854,27 +1326,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
       return;
     }
 
-    // 3. A GOOD SISTER: One bird gently moves closer to the other with wing/head motion
+    // 3. A GOOD SISTER: Handled by GoodSisterExhibit
     else if (type === 'connectedObjects') {
-      if (movingBirdRef.current) {
-        const targetX = isActive ? 0.09 : 0.28;
-        movingBirdRef.current.position.x = THREE.MathUtils.lerp(
-          movingBirdRef.current.position.x,
-          targetX,
-          smooth
-        );
-      }
-      if (!prefersReducedMotion) {
-        if (birdHead1Ref.current) {
-          birdHead1Ref.current.rotation.y = isActive ? 0.22 + Math.sin(t * 2.4) * 0.1 : Math.sin(t) * 0.08;
-        }
-        if (birdHead2Ref.current) {
-          birdHead2Ref.current.rotation.y = isActive ? -0.25 + Math.sin(t * 2.2) * 0.1 : -0.08;
-        }
-        if (birdWingRef.current) {
-          birdWingRef.current.rotation.z = isActive ? 0.15 + Math.abs(Math.sin(t * 6)) * 0.28 : 0.1;
-        }
-      }
+      return;
     }
 
     // 4. OUR LITTLE CHILD: Teddy looks around & reacts to fluttering butterfly
@@ -928,69 +1382,9 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
     case 'protectiveLight':
       return <SecondMotherExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
-    /* Exhibition 3: A GOOD SISTER — Two Little Birds on Tree Branch */
+    /* Exhibition 3: A GOOD SISTER — A Sister's Little Surprise 🎁 */
     case 'connectedObjects':
-      return (
-        <group position={[0, 0.12, 0]}>
-          {/* Tree Branch */}
-          <mesh position={[0, 0.26, 0]} rotation={[0, 0, 0.08]}>
-            <cylinderGeometry args={[0.045, 0.065, 0.92, 10]} />
-            <meshStandardMaterial color="#7A5236" roughness={0.82} />
-          </mesh>
-          <mesh position={[-0.38, 0.24, 0]} rotation={[0, 0, Math.PI / 2 - 0.08]}>
-            <cylinderGeometry args={[0.05, 0.06, 0.85, 10]} />
-            <meshStandardMaterial color="#7A5236" roughness={0.82} />
-          </mesh>
-          {/* Branch Leaves */}
-          {[
-            [-0.42, 0.36, 0.05],
-            [0.44, 0.34, -0.04],
-          ].map((pos, idx) => (
-            <mesh key={idx} position={pos}>
-              <sphereGeometry args={[0.09, 8, 8]} />
-              <meshStandardMaterial color="#679D53" roughness={0.78} />
-            </mesh>
-          ))}
-          {/* Bird 1 (Steady) */}
-          <group position={[-0.12, 0.36, 0.02]}>
-            <mesh>
-              <sphereGeometry args={[0.075, 10, 8]} />
-              <meshStandardMaterial color="#7EC8E3" roughness={0.55} />
-            </mesh>
-            <group ref={birdHead1Ref} position={[0, 0.075, 0.04]}>
-              <mesh>
-                <sphereGeometry args={[0.052, 10, 8]} />
-                <meshStandardMaterial color="#7EC8E3" roughness={0.55} />
-              </mesh>
-              <mesh position={[0, 0, 0.055]} rotation={[Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[0.016, 0.04, 6]} />
-                <meshStandardMaterial color="#F5C85C" roughness={0.45} />
-              </mesh>
-            </group>
-          </group>
-          {/* Bird 2 (Moves Closer When Selected) */}
-          <group ref={movingBirdRef} position={[0.28, 0.36, 0.02]}>
-            <mesh>
-              <sphereGeometry args={[0.075, 10, 8]} />
-              <meshStandardMaterial color="#F4A6B8" roughness={0.55} />
-            </mesh>
-            <mesh ref={birdWingRef} position={[0.06, 0.01, 0]} scale={[0.45, 0.9, 1.2]}>
-              <sphereGeometry args={[0.055, 8, 8]} />
-              <meshStandardMaterial color="#E5899E" roughness={0.58} />
-            </mesh>
-            <group ref={birdHead2Ref} position={[0, 0.075, 0.04]}>
-              <mesh>
-                <sphereGeometry args={[0.052, 10, 8]} />
-                <meshStandardMaterial color="#F4A6B8" roughness={0.55} />
-              </mesh>
-              <mesh position={[0, 0, 0.055]} rotation={[Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[0.016, 0.04, 6]} />
-                <meshStandardMaterial color="#F5C85C" roughness={0.45} />
-              </mesh>
-            </group>
-          </group>
-        </group>
-      );
+      return <GoodSisterExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
     /* Exhibition 4: OUR LITTLE CHILD — Cute Teddy in Miniature Flower Garden */
     case 'plushTeddy':
