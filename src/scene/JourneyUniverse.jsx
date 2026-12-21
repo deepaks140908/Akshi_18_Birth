@@ -715,31 +715,48 @@ export default function JourneyUniverse() {
           </mesh>
 
           {/* Elevated Station Nameboard Mounted Securely ABOVE THE ROOF */}
-          <group position={[0.06, 1.44, 0.35]} rotation={[0, 0.34, 0]}>
-            {/* Two Iron Mounting Brackets Connecting Nameboard to Roof */}
-            {[-0.68, 0.68].map((bx) => (
-              <mesh key={bx} position={[bx, -0.27, -0.02]}>
-                <boxGeometry args={[0.045, 0.28, 0.045]} />
+          <group position={[0.06, 1.48, 0.35]} rotation={[0, 0.34, 0]}>
+            {/* Two Iron Mounting Brackets Connecting Bottom Frame to Roof (never crossing board) */}
+            {[-0.78, 0.78].map((bx) => (
+              <mesh key={bx} position={[bx, -0.34, 0]}>
+                <boxGeometry args={[0.045, 0.26, 0.045]} />
                 <meshStandardMaterial color="#2C2421" metalness={0.55} roughness={0.4} />
               </mesh>
             ))}
-            {/* Wooden Frame */}
-            <RoundedBox args={[2.16, 0.42, 0.07]} radius={0.02}>
+
+            {/* 4-Piece Wooden Outer Frame (no brown geometry behind the sign face) */}
+            <mesh position={[0, 0.205, 0]}>
+              <boxGeometry args={[2.46, 0.05, 0.065]} />
               <meshStandardMaterial color="#5E3924" roughness={0.62} />
-            </RoundedBox>
-            {/* Contrasting Ivory Sign Face */}
-            <mesh position={[0, 0, 0.032]}>
-              <boxGeometry args={[2.02, 0.32, 0.02]} />
-              <meshStandardMaterial color="#FFF9EC" roughness={0.52} />
             </mesh>
-            {/* Bold Readable Station Title */}
+            <mesh position={[0, -0.205, 0]}>
+              <boxGeometry args={[2.46, 0.05, 0.065]} />
+              <meshStandardMaterial color="#5E3924" roughness={0.62} />
+            </mesh>
+            <mesh position={[-1.205, 0, 0]}>
+              <boxGeometry args={[0.05, 0.46, 0.065]} />
+              <meshStandardMaterial color="#5E3924" roughness={0.62} />
+            </mesh>
+            <mesh position={[1.205, 0, 0]}>
+              <boxGeometry args={[0.05, 0.46, 0.065]} />
+              <meshStandardMaterial color="#5E3924" roughness={0.62} />
+            </mesh>
+
+            {/* Single Uninterrupted Light-Coloured Sign Surface */}
+            <mesh position={[0, 0, 0]}>
+              <boxGeometry args={[2.36, 0.36, 0.028]} />
+              <meshStandardMaterial color="#FFF9EC" roughness={0.55} />
+            </mesh>
+
+            {/* Single-Line Bold Dark Forest-Green Text In Front of Sign Surface */}
             <Text
-              position={[0, 0.005, 0.048]}
-              fontSize={0.125}
-              letterSpacing={0.035}
-              maxWidth={1.92}
+              position={[0, 0, 0.032]}
+              fontSize={0.135}
+              fontWeight={700}
+              letterSpacing={0.025}
+              maxWidth={4.5}
               textAlign="center"
-              color="#3B261E"
+              color="#14422C"
               anchorX="center"
               anchorY="middle"
             >
