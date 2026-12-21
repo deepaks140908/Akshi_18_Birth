@@ -51,7 +51,16 @@ export const SPECIAL_QUALITIES = [
     description:
       "During my difficult days, you stood beside me and gave me strength. I'll always be grateful for that.",
     visual: 'twinPillars',
-    position: [3.5, -0.34, -52.5],
-    cameraOffset: [-0.35, 0.95, 2.55],
+    position: [0, -0.24, -53.8],
+    cameraOffset: [0, 0.95, 2.55],
   },
 ];
+
+/**
+ * Zero-rerender shared first-person museum camera & door state.
+ */
+export const museumCameraState = {
+  isMoving: false,
+  camPos: [0, 1.55, -44.8],
+  lookAt: [0, 0.85, -49.5],
+};

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 import { SPECIAL_QUALITIES } from '../../data/specialQualities';
@@ -14,6 +14,7 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
   const {
     currentPhase,
     selectedQualityIndex,
+    museumStage,
     clearQuality,
     nextQuality,
     prevQuality,
@@ -22,28 +23,12 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
   const panelRef = useRef(null);
   const touchStartX = useRef(null);
 
-  const isOpen = currentPhase === PHASES.SPECIAL && selectedQualityIndex !== null;
+  const isOpen =
+    currentPhase === PHASES.SPECIAL &&
+    museumStage === 'INSIDE' &&
+    selectedQualityIndex !== null;
   const quality = isOpen ? SPECIAL_QUALITIES[selectedQualityIndex] : null;
-  const isLastExhibition = selectedQualityIndex === SPECIAL_QUALITIES.length - 1;
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const lockTimerRef = useRef(null);
-
-  const runGuarded = useCallback(
-    (fn) => {
-      if (isTransitioning) return;
-      setIsTransitioning(true);
-      fn();
-      window.clearTimeout(lockTimerRef.current);
-      lockTimerRef.current = window.setTimeout(() => {
-        setIsTransitioning(false);
-      }, 650);
-    },
-    [isTransitioning]
-  );
-
-  useEffect(() => {
-    return () => window.clearTimeout(lockTimerRef.current);
-  }, []);
+  const isBusy = museumStage !== 'INSIDE';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -107,8 +92,8 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
           <button
             type="button"
             className="journey-full-btn"
-            disabled={isTransitioning}
-            onClick={() => runGuarded(clearQuality)}
+            disabled={isBusy}
+            onClick={clearQuality}
             aria-label="Back to Museum"
           >
             <X size={14} strokeWidth={1.6} />
@@ -128,8 +113,8 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
           <button
             type="button"
             className="viewer-nav-btn"
-            disabled={isTransitioning}
-            onClick={() => runGuarded(prevQuality)}
+            disabled={isBusy}
+            onClick={prevQuality}
             aria-label="Previous exhibition"
           >
             <ChevronLeft size={16} strokeWidth={1.6} />
@@ -139,11 +124,11 @@ const SpecialQualityPanel = memo(function SpecialQualityPanel() {
           <button
             type="button"
             className="viewer-nav-btn"
-            disabled={isTransitioning}
-            onClick={() => runGuarded(isLastExhibition ? clearQuality : nextQuality)}
-            aria-label={isLastExhibition ? 'View Full Museum' : 'Next exhibition'}
+            disabled={isBusy}
+            onClick={nextQuality}
+            aria-label="Next exhibition"
           >
-            <span>{isLastExhibition ? 'Full Museum' : 'Next'}</span>
+            <span>Next</span>
             <ChevronRight size={16} strokeWidth={1.6} />
           </button>
         </div>

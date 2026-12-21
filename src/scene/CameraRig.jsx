@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PHASES, OPENING_STAGES } from '../config/phases';
 import { MEMORIES } from '../data/memories';
 import { JOURNEY_MILESTONES, journeyTrainState } from '../data/journey';
-import { SPECIAL_QUALITIES } from '../data/specialQualities';
+import { SPECIAL_QUALITIES, museumCameraState } from '../data/specialQualities';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { useExperience } from '../context/ExperienceContext';
@@ -28,6 +28,7 @@ export default function CameraRig() {
     journeyStationIndex,
     isTrainTravelling,
     selectedQualityIndex,
+    museumStage,
     isBookOpen,
     activeWorldZone,
     selectedPromiseIndex,
@@ -171,19 +172,19 @@ export default function CameraRig() {
         isFocused: true,
       };
     }
-    if (currentPhase === PHASES.SPECIAL && selectedQualityIndex !== null) {
-      const q = SPECIAL_QUALITIES[selectedQualityIndex];
-      if (q) {
+    if (currentPhase === PHASES.SPECIAL) {
+      if (museumStage === 'INSIDE') {
         return {
-          position: [
-            q.position[0] + q.cameraOffset[0],
-            q.position[1] + q.cameraOffset[1],
-            q.position[2] + q.cameraOffset[2] + (isMobile ? 0.9 : 0),
-          ],
-          target: [q.position[0], q.position[1] + 0.48, q.position[2]],
+          position: [0, 0.86, isMobile ? -51.05 : -51.55],
+          target: [0, 0.16, -53.8],
           isFocused: true,
         };
       }
+      return {
+        position: [0, isMobile ? 1.45 : 1.55, isMobile ? -43.5 : -44.8],
+        target: [0, 0.85, -49.5],
+        isFocused: false,
+      };
     }
     if (currentPhase === PHASES.BOOK && isBookOpen) {
       return {
@@ -262,6 +263,7 @@ export default function CameraRig() {
     journeyStationIndex,
     isTrainTravelling,
     selectedQualityIndex,
+    museumStage,
     isBookOpen,
     activeWorldZone,
     selectedPromiseIndex,
@@ -286,6 +288,12 @@ export default function CameraRig() {
 
   useEffect(() => {
     if (currentPhase === PHASES.JOURNEY && isTrainTravelling) {
+      return undefined;
+    }
+    if (
+      currentPhase === PHASES.SPECIAL &&
+      (museumStage === 'ENTERING' || museumStage === 'EXITING')
+    ) {
       return undefined;
     }
 
@@ -398,6 +406,24 @@ export default function CameraRig() {
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, followSmooth);
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, followSmooth);
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, followSmooth);
+      camera.lookAt(targetLookAt.current);
+      return;
+    }
+
+    if (
+      currentPhase === PHASES.SPECIAL &&
+      (museumStage === 'ENTERING' || museumStage === 'EXITING' || museumCameraState.isMoving)
+    ) {
+      const [cx, cy, cz] = museumCameraState.camPos;
+      const [lx, ly, lz] = museumCameraState.lookAt;
+      const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
+
+      basePos.current.set(cx, cy, cz);
+      tempLookVec.set(lx, ly, lz);
+      targetLookAt.current.lerp(tempLookVec, followSmooth);
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, cx, followSmooth);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, cy, followSmooth);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, cz, followSmooth);
       camera.lookAt(targetLookAt.current);
       return;
     }

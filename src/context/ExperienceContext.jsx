@@ -94,6 +94,8 @@ export function ExperienceProvider({ children }) {
   const [journeyTargetIndex, setJourneyTargetIndex] = useState(-1);
   const [isTrainTravelling, setIsTrainTravelling] = useState(false);
   const [selectedQualityIndex, setSelectedQualityIndex] = useState(null);
+  const [museumStage, setMuseumStage] = useState('EXTERIOR'); // 'EXTERIOR' | 'ENTERING' | 'INSIDE' | 'EXITING'
+  const pendingQualityIndexRef = useRef(null);
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [activeWorldZone, setActiveWorldZone] = useState(null);
@@ -186,6 +188,8 @@ export function ExperienceProvider({ children }) {
     setJourneyTargetIndex(-1);
     setIsTrainTravelling(false);
     setSelectedQualityIndex(null);
+    setMuseumStage('EXTERIOR');
+    pendingQualityIndexRef.current = null;
     setIsBookOpen(false);
     setActiveWorldZone(null);
     setWorldMessage(null);
@@ -407,19 +411,65 @@ export function ExperienceProvider({ children }) {
     setSelectedMilestoneIndex(arrivedIndex >= 0 ? arrivedIndex : null);
   }, []);
 
-  const selectQuality = useCallback((index) => {
-    if (index >= 0 && index < SPECIAL_QUALITIES.length) setSelectedQualityIndex(index);
-  }, []);
-  const clearQuality = useCallback(() => setSelectedQualityIndex(null), []);
+  const selectQuality = useCallback(
+    (index) => {
+      if (index < 0 || index >= SPECIAL_QUALITIES.length) return;
+      if (museumStage === 'ENTERING' || museumStage === 'EXITING') return;
+      if (museumStage === 'EXTERIOR') {
+        pendingQualityIndexRef.current = null;
+        setSelectedQualityIndex(index);
+        setMuseumStage('ENTERING');
+      } else if (museumStage === 'INSIDE' && index !== selectedQualityIndex) {
+        pendingQualityIndexRef.current = index;
+        setMuseumStage('EXITING');
+      }
+    },
+    [museumStage, selectedQualityIndex]
+  );
+
+  const clearQuality = useCallback(() => {
+    if (museumStage === 'ENTERING' || museumStage === 'EXITING') return;
+    if (museumStage === 'INSIDE') {
+      pendingQualityIndexRef.current = null;
+      setMuseumStage('EXITING');
+    } else {
+      setSelectedQualityIndex(null);
+      setMuseumStage('EXTERIOR');
+    }
+  }, [museumStage]);
+
   const nextQuality = useCallback(() => {
-    setSelectedQualityIndex((prev) =>
-      prev === null ? 0 : (prev + 1) % SPECIAL_QUALITIES.length
-    );
-  }, []);
+    if (museumStage !== 'INSIDE') return;
+    const nextIdx =
+      selectedQualityIndex === null ? 0 : (selectedQualityIndex + 1) % SPECIAL_QUALITIES.length;
+    pendingQualityIndexRef.current = nextIdx;
+    setMuseumStage('EXITING');
+  }, [museumStage, selectedQualityIndex]);
+
   const prevQuality = useCallback(() => {
-    setSelectedQualityIndex((prev) =>
-      prev === null ? 0 : (prev - 1 + SPECIAL_QUALITIES.length) % SPECIAL_QUALITIES.length
-    );
+    if (museumStage !== 'INSIDE') return;
+    const prevIdx =
+      selectedQualityIndex === null
+        ? 0
+        : (selectedQualityIndex - 1 + SPECIAL_QUALITIES.length) % SPECIAL_QUALITIES.length;
+    pendingQualityIndexRef.current = prevIdx;
+    setMuseumStage('EXITING');
+  }, [museumStage, selectedQualityIndex]);
+
+  const finishMuseumEnter = useCallback(() => {
+    setMuseumStage((prev) => (prev === 'ENTERING' ? 'INSIDE' : prev));
+  }, []);
+
+  const finishMuseumExit = useCallback(() => {
+    const nextPending = pendingQualityIndexRef.current;
+    pendingQualityIndexRef.current = null;
+    if (nextPending !== null) {
+      setSelectedQualityIndex(nextPending);
+      setMuseumStage('ENTERING');
+    } else {
+      setSelectedQualityIndex(null);
+      setMuseumStage('EXTERIOR');
+    }
   }, []);
 
   const openBook = useCallback(() => setIsBookOpen(true), []);
@@ -748,10 +798,13 @@ export function ExperienceProvider({ children }) {
       prevMilestone,
       completeTrainArrival,
       selectedQualityIndex,
+      museumStage,
       selectQuality,
       clearQuality,
       nextQuality,
       prevQuality,
+      finishMuseumEnter,
+      finishMuseumExit,
       isBookOpen,
       openBook,
       closeBook,
@@ -890,10 +943,13 @@ export function ExperienceProvider({ children }) {
       prevMilestone,
       completeTrainArrival,
       selectedQualityIndex,
+      museumStage,
       selectQuality,
       clearQuality,
       nextQuality,
       prevQuality,
+      finishMuseumEnter,
+      finishMuseumExit,
       isBookOpen,
       openBook,
       closeBook,

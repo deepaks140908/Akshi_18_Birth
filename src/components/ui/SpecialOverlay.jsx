@@ -12,7 +12,9 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * interactive quality selector pills, and transition to Phase 5.
  */
 export default function SpecialOverlay() {
-  const { backToJourney, enterBook, selectedQualityIndex, selectQuality } = useExperience();
+  const { backToJourney, enterBook, selectedQualityIndex, museumStage, selectQuality } =
+    useExperience();
+  const isMuseumBusy = museumStage === 'ENTERING' || museumStage === 'EXITING';
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
   const prefersReducedMotion = useReducedMotion();
 
@@ -69,7 +71,7 @@ export default function SpecialOverlay() {
       {/* Section Heading & Subtitle */}
       <section
         ref={headerRef}
-        className={`journey-hero ${selectedQualityIndex !== null ? 'is-compact' : ''}`}
+        className={`journey-hero ${museumStage !== 'EXTERIOR' ? 'is-compact' : ''}`}
       >
         <div className="hero-ornament is-visible">
           <span className="ornament-line" />
@@ -87,13 +89,14 @@ export default function SpecialOverlay() {
       {/* Bottom Quality Selector + Next Chapter CTA */}
       <footer
         ref={footerRef}
-        className={`journey-footer ${selectedQualityIndex !== null ? 'is-hidden' : ''}`}
+        className={`journey-footer ${museumStage !== 'EXTERIOR' ? 'is-hidden' : ''}`}
       >
         <div className="journey-pills" role="navigation" aria-label="Special qualities">
           {SPECIAL_QUALITIES.map((quality, index) => (
             <button
               key={quality.id}
               type="button"
+              disabled={isMuseumBusy}
               className={`memory-pill ${selectedQualityIndex === index ? 'is-active' : ''}`}
               onClick={() => selectQuality(index)}
             >
