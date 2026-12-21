@@ -234,15 +234,15 @@ export default function CameraRig() {
       }
       if (finaleStage === 'folding_to_bench') {
         return {
-          position: [0, 1.55, -109.6 + (isMobile ? 1.5 : 0)],
-          target: [0, 0.45, -116.2],
+          position: [0.85, 1.05, -110.6 + (isMobile ? 1.4 : 0)],
+          target: [0, 0.3, -116.4],
           isFocused: false,
         };
       }
       if (finaleStage === 'celebration') {
         return {
-          position: [0, 1.82, -108.3 + (isMobile ? 1.85 : 0)],
-          target: [0, 0.65, -116.8],
+          position: isMobile ? [1.55, 0.72, -110.25] : [1.65, 0.58, -111.55],
+          target: [0, isMobile ? 0.22 : 0.15, -116.65],
           isFocused: false,
         };
       }

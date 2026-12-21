@@ -10,6 +10,70 @@ function easeOutCubic(p) {
 }
 
 /**
+ * Lightweight 256x64 wood-grain texture for the bench backrest slat
+ * featuring a subtle carved heart + tiny infinity symbol in darker wood.
+ */
+function createCarvedBackrestTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#8F5C38';
+    ctx.fillRect(0, 0, 256, 64);
+
+    // Subtle natural horizontal wood grain
+    ctx.strokeStyle = 'rgba(94, 60, 37, 0.25)';
+    ctx.lineWidth = 1;
+    for (let y = 6; y < 64; y += 9) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(85, y - 2, 170, y + 2, 256, y);
+      ctx.stroke();
+    }
+
+    // Carved heart outline in darker wood shade (#4D2E1A)
+    const cx = 128;
+    const cy = 32;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Subtle bevel highlight
+    ctx.strokeStyle = 'rgba(176, 120, 78, 0.55)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 16);
+    ctx.bezierCurveTo(cx - 22, cy + 2, cx - 22, cy - 16, cx - 9, cy - 16);
+    ctx.bezierCurveTo(cx - 3, cy - 16, cx, cy - 10, cx, cy - 7);
+    ctx.bezierCurveTo(cx, cy - 10, cx + 3, cy - 16, cx + 9, cy - 16);
+    ctx.bezierCurveTo(cx + 22, cy - 16, cx + 22, cy + 2, cx, cy + 16);
+    ctx.stroke();
+
+    // Recessed darker wood heart
+    ctx.strokeStyle = '#4A2B18';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Tiny carved infinity symbol inside heart
+    ctx.strokeStyle = '#4A2B18';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.bezierCurveTo(cx - 5, cy - 5, cx - 10, cy - 1, cx - 8, cy + 2);
+    ctx.bezierCurveTo(cx - 6, cy + 5, cx - 2, cy + 2, cx, cy);
+    ctx.bezierCurveTo(cx + 2, cy - 2, cx + 6, cy - 5, cx + 8, cy - 2);
+    ctx.bezierCurveTo(cx + 10, cy + 1, cx + 5, cy + 5, cx, cy);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+/**
  * "OUR FOREVER BENCH" — Peaceful 3D Meadow Ending Scene.
  * Features the wooden Forever Bench, magical Friendship Tree growth from
  * glowing seed -> sapling -> trunk -> branches -> leaves -> blooming flowers,
@@ -53,7 +117,15 @@ const ForeverBenchScene = memo(function ForeverBenchScene({
     []
   );
 
-  // Populate instanced wildflowers around the bench
+  const carvedWoodTex = useMemo(() => createCarvedBackrestTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      carvedWoodTex.dispose();
+    };
+  }, [carvedWoodTex]);
+
+  // Populate instanced wildflowers cleanly to the left and right sides of the bench
   useEffect(() => {
     if (!wildflowersRef.current) return;
     const dummy = new THREE.Object3D();
@@ -64,13 +136,11 @@ const ForeverBenchScene = memo(function ForeverBenchScene({
       new THREE.Color('#EFA58F'),
     ];
     for (let i = 0; i < 28; i += 1) {
-      const angle = (i / 28) * Math.PI * 2;
-      const radius = 1.45 + (i % 4) * 0.48;
-      dummy.position.set(
-        Math.cos(angle) * radius,
-        -0.7 + (i % 2) * 0.02,
-        -116.5 + Math.sin(angle) * radius * 0.78
-      );
+      const side = i < 14 ? -1 : 1;
+      const idxOnSide = i % 14;
+      const x = side * (1.15 + (idxOnSide % 4) * 0.34);
+      const z = -116.85 + Math.floor(idxOnSide / 4) * 0.42 + (idxOnSide % 2) * 0.14;
+      dummy.position.set(x, -0.7 + (i % 2) * 0.02, z);
       dummy.rotation.set(0, i * 0.6, 0);
       const s = 0.8 + (i % 3) * 0.22;
       dummy.scale.set(s, s, s);
@@ -256,18 +326,24 @@ const ForeverBenchScene = memo(function ForeverBenchScene({
             <meshStandardMaterial color="#9E6840" roughness={0.68} />
           </RoundedBox>
         ))}
-        {/* Backrest Slats */}
-        {[0.58, 0.74].map((by, idx) => (
-          <RoundedBox
-            key={idx}
-            args={[1.65, 0.1, 0.04]}
-            radius={0.01}
-            position={[0, by, -0.22]}
-            rotation={[-0.12, 0, 0]}
-          >
-            <meshStandardMaterial color="#8F5C38" roughness={0.7} />
+        {/* Backrest Slats (upper slat features carved heart + infinity emblem) */}
+        <RoundedBox
+          args={[1.65, 0.09, 0.04]}
+          radius={0.01}
+          position={[0, 0.54, -0.21]}
+          rotation={[-0.12, 0, 0]}
+        >
+          <meshStandardMaterial color="#8F5C38" roughness={0.72} />
+        </RoundedBox>
+        <group position={[0, 0.71, -0.23]} rotation={[-0.12, 0, 0]}>
+          <RoundedBox args={[1.65, 0.19, 0.042]} radius={0.01}>
+            <meshStandardMaterial color="#8F5C38" roughness={0.72} />
           </RoundedBox>
-        ))}
+          <mesh position={[0, 0, 0.022]}>
+            <planeGeometry args={[1.6, 0.175]} />
+            <meshStandardMaterial map={carvedWoodTex} roughness={0.86} />
+          </mesh>
+        </group>
         {/* Armrests & Bench Legs */}
         {[-0.74, 0.74].map((lx) => (
           <group key={lx}>
