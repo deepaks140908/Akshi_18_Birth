@@ -314,43 +314,43 @@ export const RealisticMother3D = memo(function RealisticMother3D({
         <meshStandardMaterial color="#D6B779" metalness={0.85} roughness={0.22} />
       </mesh>
 
-      {/* Natural Neck */}
-      <mesh position={[0, 0.485, 0.006]}>
-        <cylinderGeometry args={[0.032, 0.038, 0.065, 12]} />
+      {/* Natural Neck Connected Cleanly to Torso & Jaw */}
+      <mesh position={[0, 0.482, 0.006]}>
+        <cylinderGeometry args={[0.033, 0.039, 0.078, 12]} />
         <meshPhysicalMaterial map={skinTex} roughness={0.56} sheen={0.22} sheenColor="#F4C7AA" />
       </mesh>
 
       {/* Sculpted Adult Indian Mother Head */}
-      <group ref={motherHeadRef} position={[0, 0.59, 0.01]}>
+      <group ref={motherHeadRef} position={[0, 0.576, 0.008]}>
         <mesh geometry={femaleHeadGeo} scale={[0.96, 1.0, 1.0]}>
           <meshPhysicalMaterial map={skinTex} roughness={0.55} sheen={0.22} sheenColor="#F4C7AA" />
         </mesh>
 
         {/* Sculpted Nose Bridge & Tip */}
-        <mesh position={[0, 0.004, 0.088]} rotation={[-0.25, 0, 0]}>
-          <capsuleGeometry args={[0.0065, 0.022, 4, 8]} />
+        <mesh position={[0, 0.004, 0.089]} rotation={[-0.22, 0, 0]}>
+          <capsuleGeometry args={[0.006, 0.022, 4, 8]} />
           <meshPhysicalMaterial map={skinTex} roughness={0.55} />
         </mesh>
-        <mesh position={[0, -0.012, 0.094]} scale={[1.15, 0.85, 0.9]}>
-          <sphereGeometry args={[0.009, 8, 8]} />
+        <mesh position={[0, -0.011, 0.095]} scale={[1.1, 0.82, 0.88]}>
+          <sphereGeometry args={[0.0085, 8, 8]} />
           <meshPhysicalMaterial map={skinTex} roughness={0.55} />
         </mesh>
 
         {/* Traditional Small Maroon Bindi */}
-        <mesh position={[0, 0.032, 0.088]}>
-          <circleGeometry args={[0.0048, 10]} />
+        <mesh position={[0, 0.034, 0.089]}>
+          <circleGeometry args={[0.0046, 10]} />
           <meshStandardMaterial color="#8E2438" roughness={0.35} />
         </mesh>
 
         {/* Ears + Traditional Gold Studs */}
         {[-0.086, 0.086].map((ex) => (
-          <group key={ex} position={[ex, -0.004, -0.005]}>
+          <group key={ex} position={[ex, 0.002, -0.005]}>
             <mesh scale={[0.42, 0.95, 0.65]}>
-              <sphereGeometry args={[0.02, 8, 8]} />
+              <sphereGeometry args={[0.019, 8, 8]} />
               <meshPhysicalMaterial map={skinTex} roughness={0.58} />
             </mesh>
-            <mesh position={[ex < 0 ? -0.007 : 0.007, -0.014, 0.004]}>
-              <sphereGeometry args={[0.0055, 6, 6]} />
+            <mesh position={[ex < 0 ? -0.007 : 0.007, -0.013, 0.004]}>
+              <sphereGeometry args={[0.0052, 6, 6]} />
               <meshStandardMaterial color="#D6B779" metalness={0.85} roughness={0.2} />
             </mesh>
           </group>
@@ -358,17 +358,17 @@ export const RealisticMother3D = memo(function RealisticMother3D({
 
         {/* Naturally Proportioned Almond Eyes */}
         {[-0.031, 0.031].map((ex, idx) => (
-          <group key={ex} position={[ex, 0.016, 0.078]}>
+          <group key={ex} position={[ex, 0.016, 0.08]}>
             <mesh scale={[1.15, 0.85, 0.9]}>
-              <sphereGeometry args={[0.0125, 12, 10]} />
+              <sphereGeometry args={[0.0122, 12, 10]} />
               <meshStandardMaterial color="#F7F2EC" roughness={0.2} />
             </mesh>
-            <mesh position={[0, 0, 0.0108]}>
-              <circleGeometry args={[0.0074, 14]} />
+            <mesh position={[0, 0, 0.0106]}>
+              <circleGeometry args={[0.0072, 14]} />
               <meshStandardMaterial map={irisTex} roughness={0.18} />
             </mesh>
             <mesh position={[0, 0.0055, 0.006]} rotation={[0.2, 0, 0]}>
-              <torusGeometry args={[0.0115, 0.0016, 4, 10, Math.PI]} />
+              <torusGeometry args={[0.0112, 0.0016, 4, 10, Math.PI]} />
               <meshStandardMaterial color="#18100C" roughness={0.7} />
             </mesh>
             <mesh
@@ -376,47 +376,72 @@ export const RealisticMother3D = memo(function RealisticMother3D({
               position={[0, 0.0015, 0.0018]}
               scale={[1.18, 0.08, 1.0]}
             >
-              <sphereGeometry args={[0.0132, 10, 8]} />
+              <sphereGeometry args={[0.013, 10, 8]} />
               <meshPhysicalMaterial map={skinTex} roughness={0.56} />
             </mesh>
           </group>
         ))}
 
-        {/* Sculpted Curved Eyebrows */}
-        <mesh geometry={browGeo} position={[-0.031, 0.035, 0.082]} rotation={[0, -0.15, 0.05]}>
+        {/* Sculpted Curved Eyebrows (cleanly in front of brow ridge) */}
+        <mesh geometry={browGeo} position={[-0.031, 0.035, 0.086]} rotation={[0, -0.15, 0.05]}>
           <meshStandardMaterial color="#1B1310" roughness={0.8} />
         </mesh>
-        <mesh geometry={browGeo} position={[0.031, 0.035, 0.082]} rotation={[0, 0.15, -0.05]}>
+        <mesh geometry={browGeo} position={[0.031, 0.035, 0.086]} rotation={[0, 0.15, -0.05]}>
           <meshStandardMaterial color="#1B1310" roughness={0.8} />
         </mesh>
 
-        {/* Natural Sculpted Upper & Lower Lips */}
-        <mesh position={[0, -0.036, 0.084]} scale={[1.35, 0.55, 0.7]}>
-          <sphereGeometry args={[0.011, 10, 8]} />
-          <meshStandardMaterial color="#9E5550" roughness={0.45} />
+        {/* Warm Pleasant Smiling Lips */}
+        <mesh position={[0, -0.036, 0.084]} rotation={[0.08, 0, Math.PI]}>
+          <torusGeometry args={[0.016, 0.0032, 6, 12, Math.PI]} />
+          <meshStandardMaterial color="#A85D57" roughness={0.45} />
         </mesh>
-        <mesh position={[0, -0.043, 0.083]} scale={[1.25, 0.65, 0.7]}>
-          <sphereGeometry args={[0.0105, 10, 8]} />
-          <meshStandardMaterial color="#B36862" roughness={0.42} />
+        <mesh position={[0, -0.038, 0.083]} scale={[1.25, 0.55, 0.65]}>
+          <sphereGeometry args={[0.0095, 10, 8]} />
+          <meshStandardMaterial color="#B56B65" roughness={0.42} />
         </mesh>
 
-        {/* Detailed Hair Cap + Curved Parted Temple Waves + Low Bun with Jasmine */}
-        <mesh position={[0, 0.02, -0.01]} scale={[0.98, 1.02, 1.02]}>
-          <sphereGeometry args={[0.094, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+        {/* Full-Coverage Neat Indian Black Hair (Zero Bald Patches) */}
+        {/* Crown + Back Scalp Shell extending down to nape */}
+        <mesh position={[0, 0.022, -0.016]} rotation={[-0.26, 0, 0]} scale={[0.98, 1.06, 1.05]}>
+          <sphereGeometry args={[0.098, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.72]} />
           <meshStandardMaterial map={hairTex} roughness={0.72} />
         </mesh>
-        <mesh geometry={hairLockGeo} position={[0.01, 0.032, 0.005]}>
-          <meshStandardMaterial map={hairTex} roughness={0.72} />
-        </mesh>
-        <mesh geometry={hairLockGeo} position={[-0.01, 0.032, 0.005]} scale={[-1, 1, 1]}>
-          <meshStandardMaterial map={hairTex} roughness={0.72} />
-        </mesh>
-        <mesh position={[0, -0.022, -0.1]}>
-          <sphereGeometry args={[0.046, 12, 10]} />
+        {/* Lower Nape Coverage */}
+        <mesh position={[0, -0.038, -0.052]} scale={[0.9, 0.85, 0.72]}>
+          <sphereGeometry args={[0.068, 14, 10]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        <mesh position={[0, 0.01, -0.09]} rotation={[0.42, 0, 0]}>
-          <torusGeometry args={[0.038, 0.0055, 5, 14, Math.PI]} />
+        {/* Center-Parted Front Hair Waves Hugging Forehead & Temples */}
+        {[-0.036, 0.036].map((hx, idx) => (
+          <mesh
+            key={hx}
+            position={[hx, 0.072, 0.048]}
+            rotation={[0.38, idx === 0 ? 0.32 : -0.32, idx === 0 ? 0.24 : -0.24]}
+            scale={[1.25, 0.58, 0.85]}
+          >
+            <sphereGeometry args={[0.038, 12, 10]} />
+            <meshStandardMaterial map={hairTex} roughness={0.72} />
+          </mesh>
+        ))}
+        {/* Side Hair Sweeps Tucked Behind Ears */}
+        {[-0.076, 0.076].map((sx, idx) => (
+          <mesh
+            key={sx}
+            position={[sx, 0.016, -0.016]}
+            rotation={[0.18, 0, idx === 0 ? 0.16 : -0.16]}
+            scale={[0.62, 1.15, 0.95]}
+          >
+            <sphereGeometry args={[0.034, 10, 8]} />
+            <meshStandardMaterial map={hairTex} roughness={0.72} />
+          </mesh>
+        ))}
+        {/* Neat Low Traditional Bun + Jasmine Gajra */}
+        <mesh position={[0, -0.032, -0.105]}>
+          <sphereGeometry args={[0.048, 14, 10]} />
+          <meshStandardMaterial map={hairTex} roughness={0.74} />
+        </mesh>
+        <mesh position={[0, 0.002, -0.095]} rotation={[0.42, 0, 0]}>
+          <torusGeometry args={[0.04, 0.0055, 5, 14, Math.PI]} />
           <meshStandardMaterial color="#FFF7EC" roughness={0.58} />
         </mesh>
       </group>
@@ -510,49 +535,49 @@ export const RealisticSon3D = memo(function RealisticSon3D({
         <meshStandardMaterial color="#CFC3AC" roughness={0.7} />
       </mesh>
 
-      {/* Natural Neck */}
-      <mesh position={[0, 0.735, 0.006]}>
-        <cylinderGeometry args={[0.034, 0.04, 0.06, 12]} />
+      {/* Natural Neck Connected Cleanly to Torso & Jaw */}
+      <mesh position={[0, 0.73, 0.006]}>
+        <cylinderGeometry args={[0.035, 0.041, 0.075, 12]} />
         <meshPhysicalMaterial map={skinTex} roughness={0.56} sheen={0.2} sheenColor="#F4C7AA" />
       </mesh>
 
       {/* Sculpted Young Adult Male Head */}
-      <group ref={sonHeadRef} position={[0, 0.835, 0.01]}>
+      <group ref={sonHeadRef} position={[0, 0.82, 0.008]}>
         <mesh geometry={maleHeadGeo} scale={[0.98, 1.0, 1.0]}>
           <meshPhysicalMaterial map={skinTex} roughness={0.55} sheen={0.2} sheenColor="#F4C7AA" />
         </mesh>
 
         {/* Sculpted Nose Bridge & Tip */}
-        <mesh position={[0, 0.004, 0.088]} rotation={[-0.25, 0, 0]}>
-          <capsuleGeometry args={[0.0068, 0.022, 4, 8]} />
+        <mesh position={[0, 0.004, 0.09]} rotation={[-0.22, 0, 0]}>
+          <capsuleGeometry args={[0.0062, 0.022, 4, 8]} />
           <meshPhysicalMaterial map={skinTex} roughness={0.55} />
         </mesh>
-        <mesh position={[0, -0.012, 0.095]} scale={[1.15, 0.85, 0.9]}>
-          <sphereGeometry args={[0.009, 8, 8]} />
+        <mesh position={[0, -0.011, 0.096]} scale={[1.1, 0.82, 0.88]}>
+          <sphereGeometry args={[0.0086, 8, 8]} />
           <meshPhysicalMaterial map={skinTex} roughness={0.55} />
         </mesh>
 
         {/* Ears */}
         {[-0.088, 0.088].map((ex) => (
-          <mesh key={ex} position={[ex, -0.004, -0.005]} scale={[0.42, 0.95, 0.65]}>
-            <sphereGeometry args={[0.02, 8, 8]} />
+          <mesh key={ex} position={[ex, 0.002, -0.005]} scale={[0.42, 0.95, 0.65]}>
+            <sphereGeometry args={[0.019, 8, 8]} />
             <meshPhysicalMaterial map={skinTex} roughness={0.58} />
           </mesh>
         ))}
 
         {/* Naturally Proportioned Almond Eyes */}
         {[-0.031, 0.031].map((ex, idx) => (
-          <group key={ex} position={[ex, 0.016, 0.078]}>
+          <group key={ex} position={[ex, 0.016, 0.08]}>
             <mesh scale={[1.15, 0.85, 0.9]}>
-              <sphereGeometry args={[0.0122, 12, 10]} />
+              <sphereGeometry args={[0.012, 12, 10]} />
               <meshStandardMaterial color="#F7F2EC" roughness={0.2} />
             </mesh>
-            <mesh position={[0, 0, 0.0106]}>
-              <circleGeometry args={[0.0072, 14]} />
+            <mesh position={[0, 0, 0.0104]}>
+              <circleGeometry args={[0.007, 14]} />
               <meshStandardMaterial map={irisTex} roughness={0.18} />
             </mesh>
             <mesh position={[0, 0.0054, 0.0058]} rotation={[0.2, 0, 0]}>
-              <torusGeometry args={[0.0112, 0.0016, 4, 10, Math.PI]} />
+              <torusGeometry args={[0.011, 0.0016, 4, 10, Math.PI]} />
               <meshStandardMaterial color="#18100C" roughness={0.7} />
             </mesh>
             <mesh
@@ -560,43 +585,56 @@ export const RealisticSon3D = memo(function RealisticSon3D({
               position={[0, 0.0015, 0.0018]}
               scale={[1.18, 0.08, 1.0]}
             >
-              <sphereGeometry args={[0.013, 10, 8]} />
+              <sphereGeometry args={[0.0128, 10, 8]} />
               <meshPhysicalMaterial map={skinTex} roughness={0.56} />
             </mesh>
           </group>
         ))}
 
-        {/* Sculpted Male Eyebrows */}
-        <mesh geometry={browGeo} position={[-0.031, 0.035, 0.082]} rotation={[0, -0.15, 0.02]} scale={[1.05, 1.2, 1]}>
+        {/* Sculpted Male Eyebrows (cleanly in front of brow ridge) */}
+        <mesh geometry={browGeo} position={[-0.031, 0.035, 0.086]} rotation={[0, -0.15, 0.02]} scale={[1.05, 1.15, 1]}>
           <meshStandardMaterial color="#1B1310" roughness={0.82} />
         </mesh>
-        <mesh geometry={browGeo} position={[0.031, 0.035, 0.082]} rotation={[0, 0.15, -0.02]} scale={[1.05, 1.2, 1]}>
+        <mesh geometry={browGeo} position={[0.031, 0.035, 0.086]} rotation={[0, 0.15, -0.02]} scale={[1.05, 1.15, 1]}>
           <meshStandardMaterial color="#1B1310" roughness={0.82} />
         </mesh>
 
-        {/* Natural Sculpted Lips */}
-        <mesh position={[0, -0.036, 0.084]} scale={[1.3, 0.52, 0.7]}>
-          <sphereGeometry args={[0.011, 10, 8]} />
-          <meshStandardMaterial color="#965650" roughness={0.48} />
+        {/* Natural Warm Smiling Lips */}
+        <mesh position={[0, -0.036, 0.084]} rotation={[0.08, 0, Math.PI]}>
+          <torusGeometry args={[0.016, 0.0032, 6, 12, Math.PI]} />
+          <meshStandardMaterial color="#9E5B54" roughness={0.48} />
         </mesh>
-        <mesh position={[0, -0.043, 0.083]} scale={[1.2, 0.6, 0.7]}>
-          <sphereGeometry args={[0.0102, 10, 8]} />
-          <meshStandardMaterial color="#A8655E" roughness={0.45} />
+        <mesh position={[0, -0.038, 0.083]} scale={[1.2, 0.52, 0.65]}>
+          <sphereGeometry args={[0.0092, 10, 8]} />
+          <meshStandardMaterial color="#AA6760" roughness={0.45} />
         </mesh>
 
-        {/* Layered Short Textured Male Hairstyle */}
-        <mesh position={[0, 0.024, -0.01]} scale={[0.98, 1.02, 1.02]}>
-          <sphereGeometry args={[0.095, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+        {/* Full-Coverage Neat Short Black Male Hairstyle (Zero Bald Patches) */}
+        <mesh position={[0, 0.026, -0.014]} rotation={[-0.28, 0, 0]} scale={[1.0, 1.06, 1.04]}>
+          <sphereGeometry args={[0.099, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.68]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        <mesh position={[-0.015, 0.084, 0.038]} rotation={[0.28, 0.22, 0.08]} scale={[1.28, 0.52, 0.85]}>
-          <sphereGeometry args={[0.046, 10, 8]} />
+        {/* Lower Back & Nape Hair Coverage */}
+        <mesh position={[0, -0.028, -0.052]} scale={[0.92, 0.85, 0.72]}>
+          <sphereGeometry args={[0.068, 14, 10]} />
+          <meshStandardMaterial map={hairTex} roughness={0.75} />
+        </mesh>
+        {/* Natural Side-Parted Front Hair Volume */}
+        <mesh position={[-0.016, 0.088, 0.034]} rotation={[0.28, 0.22, 0.08]} scale={[1.28, 0.52, 0.85]}>
+          <sphereGeometry args={[0.048, 12, 10]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        <mesh position={[0.024, 0.078, 0.032]} rotation={[0.22, -0.25, -0.1]} scale={[1.1, 0.45, 0.8]}>
-          <sphereGeometry args={[0.038, 10, 8]} />
+        <mesh position={[0.024, 0.082, 0.03]} rotation={[0.22, -0.25, -0.1]} scale={[1.12, 0.46, 0.8]}>
+          <sphereGeometry args={[0.04, 10, 8]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
+        {/* Neat Sideburns Framing Ears */}
+        {[-0.082, 0.082].map((sbx) => (
+          <mesh key={sbx} position={[sbx, 0.018, 0.008]} scale={[0.45, 1.15, 0.75]}>
+            <sphereGeometry args={[0.022, 8, 8]} />
+            <meshStandardMaterial map={hairTex} roughness={0.75} />
+          </mesh>
+        ))}
       </group>
 
       {/* Articulated Arms with Rolled-Up Shirt Sleeves, Contoured Forearms & Fingers */}
