@@ -9,6 +9,7 @@ import {
   RealisticSon3D,
   useMotherSonTextures,
 } from './RealisticMotherSon3D';
+import BiggestSupportExhibit from './BiggestSupportExhibit';
 
 function easeInOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -1508,66 +1509,6 @@ const OurLittleChildExhibit = memo(function OurLittleChildExhibit({ isActive, is
  * Inactive exhibitions pause their frame animations to save CPU/GPU on Intel Core i3.
  */
 const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive, isSceneActive }) {
-  const prefersReducedMotion = useReducedMotion();
-
-  // Exhibition 2: Cozy cottage warm window lights
-  const windowMat1Ref = useRef(null);
-  const windowMat2Ref = useRef(null);
-  const cottageLightRef = useRef(null);
-
-  // Exhibition 5: Miniature lighthouse on green hill with rotating beacon
-  const beaconGroupRef = useRef(null);
-  const beaconGlowMatRef = useRef(null);
-  const beaconLightRef = useRef(null);
-
-  useFrame(({ clock }, delta) => {
-    if (!isSceneActive) return;
-    const t = clock.getElapsedTime();
-    const dt = Math.min(delta, 0.05);
-    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-3.8 * dt);
-
-    // 1. A BEAUTIFUL HEART: Handled by BeautifulHeartExhibit
-    if (type === 'emeraldFlower') {
-      return;
-    }
-
-    // 2. MY SECOND MOTHER: Handled by SecondMotherExhibit
-    else if (type === 'protectiveLight') {
-      return;
-    }
-
-    // 3. A GOOD SISTER: Handled by GoodSisterExhibit
-    else if (type === 'connectedObjects') {
-      return;
-    }
-
-    // 4. OUR LITTLE CHILD: Handled by OurLittleChildExhibit
-    else if (type === 'plushTeddy') {
-      return;
-    }
-
-    // 5. MY BIGGEST SUPPORT: Lighthouse light turns on and rotates slowly
-    else if (type === 'twinPillars') {
-      if (beaconGlowMatRef.current) {
-        beaconGlowMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
-          beaconGlowMatRef.current.emissiveIntensity,
-          isActive ? 1.85 : 0.2,
-          smooth
-        );
-      }
-      if (beaconLightRef.current) {
-        beaconLightRef.current.intensity = THREE.MathUtils.lerp(
-          beaconLightRef.current.intensity,
-          isActive ? 2.1 : 0.1,
-          smooth
-        );
-      }
-      if (beaconGroupRef.current && isActive && !prefersReducedMotion) {
-        beaconGroupRef.current.rotation.y += dt * 1.15;
-      }
-    }
-  });
-
   switch (type) {
     /* Exhibition 1: A BEAUTIFUL HEART — Stylized character + rotating red glitter heart */
     case 'emeraldFlower':
@@ -1581,61 +1522,14 @@ const SpecialDisplayObject = memo(function SpecialDisplayObject({ type, isActive
     case 'connectedObjects':
       return <GoodSisterExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
-    /* Exhibition 4: OUR LITTLE CHILD — Plush Teddy Playing With Wooden Blocks 🧸 */
+    /* Exhibition 4: OUR LITTLE CHILD — Realistic Little Princess Playing With Blocks 👑 */
     case 'plushTeddy':
       return <OurLittleChildExhibit isActive={isActive} isSceneActive={isSceneActive} />;
 
-    /* Exhibition 5: MY BIGGEST SUPPORT — Miniature Lighthouse on Green Hill */
+    /* Exhibition 5: MY BIGGEST SUPPORT — Helping Hand on Green Hill at Sunrise */
     case 'twinPillars':
     default:
-      return (
-        <group position={[0, 0.12, 0]}>
-          {/* Small Green Hill */}
-          <mesh position={[0, 0.05, 0]} scale={[1, 0.42, 1]}>
-            <sphereGeometry args={[0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color="#78AD60" roughness={0.84} />
-          </mesh>
-          {/* Lighthouse Tower */}
-          <mesh position={[0, 0.36, 0]}>
-            <cylinderGeometry args={[0.085, 0.135, 0.46, 14]} />
-            <meshStandardMaterial color="#FFF9EC" roughness={0.58} />
-          </mesh>
-          <mesh position={[0, 0.38, 0]}>
-            <cylinderGeometry args={[0.108, 0.116, 0.12, 14]} />
-            <meshStandardMaterial color="#C85D55" roughness={0.55} />
-          </mesh>
-          {/* Lantern Room & Rotating Beacon */}
-          <mesh position={[0, 0.62, 0]}>
-            <cylinderGeometry args={[0.09, 0.09, 0.1, 12]} />
-            <meshStandardMaterial
-              ref={beaconGlowMatRef}
-              color="#FFF5D6"
-              emissive="#F5C85C"
-              emissiveIntensity={0.2}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh position={[0, 0.72, 0]}>
-            <coneGeometry args={[0.11, 0.12, 12]} />
-            <meshStandardMaterial color="#2C3E50" roughness={0.5} />
-          </mesh>
-          {/* Rotating Light Beam */}
-          <group ref={beaconGroupRef} position={[0, 0.62, 0]}>
-            <mesh position={[0, 0, 0.38]} rotation={[Math.PI / 2, 0, 0]}>
-              <coneGeometry args={[0.18, 0.72, 10, 1, true]} />
-              <meshBasicMaterial color="#FFF5D6" transparent opacity={isActive ? 0.24 : 0.0} side={THREE.DoubleSide} />
-            </mesh>
-            <pointLight
-              ref={beaconLightRef}
-              position={[0, 0, 0.45]}
-              color="#F5C85C"
-              intensity={0.1}
-              distance={3.6}
-              decay={2}
-            />
-          </group>
-        </group>
-      );
+      return <BiggestSupportExhibit isActive={isActive} isSceneActive={isSceneActive} />;
   }
 });
 
