@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import BenchFriends3D from './BenchFriends3D';
 
 function easeOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -360,6 +361,9 @@ const ForeverBenchScene = memo(function ForeverBenchScene({
             </mesh>
           </group>
         ))}
+
+        {/* Two Seated Friends Sharing a Peaceful Conversation */}
+        <BenchFriends3D />
       </group>
 
       {/* GROWING FRIENDSHIP TREE BEHIND BENCH */}
