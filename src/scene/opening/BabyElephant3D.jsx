@@ -67,7 +67,7 @@ const BabyElephant3D = memo(function BabyElephant3D({
   }, [skinTex, tailGeo]);
 
   return (
-    <group ref={rootRef} position={[-2.35, -1.61, 1.55]} visible={visible} scale={1.08}>
+    <group ref={rootRef} position={[-2.65, -1.61, 1.75]} visible={visible} scale={1.38}>
       {/* Grounded 4 Articulated Baby Elephant Legs (Feet sit cleanly at y = 0) */}
       {[
         { ref: legFLRef, x: -0.13, z: 0.16 },
