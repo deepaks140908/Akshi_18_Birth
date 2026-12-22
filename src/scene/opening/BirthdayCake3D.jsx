@@ -4,6 +4,7 @@ import { RealisticRose3D } from '../shared/RealisticModels';
 import CandleFlame from './CandleFlame';
 import CakeCutAnimation from './CakeCutAnimation';
 import CakeKnife3D from './CakeKnife3D';
+import CakeTopperDoll3D from './CakeTopperDoll3D';
 
 /**
  * Prominent 3-tier luxury birthday cake in ivory, deep emerald, and champagne gold,
@@ -106,6 +107,9 @@ const BirthdayCake3D = memo(function BirthdayCake3D({
           onExtinguish={onExtinguishCandle}
         />
       ))}
+
+      {/* Adorable 3D Dancing Doll Cake Topper */}
+      <CakeTopperDoll3D position={[0.29, 1.12, -0.02]} scale={1} />
 
       {/* Warm Candlelight Glow */}
       {anyCandleLit && (
