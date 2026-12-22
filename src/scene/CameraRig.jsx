@@ -53,11 +53,11 @@ export default function CameraRig() {
       if (openingStage === OPENING_STAGES.ROYAL_DOOR_INTRO) {
         return {
           position: isSmallPhone
-            ? [0, 0.95, 9.5]
+            ? [0, 1.05, 11.2]
             : isMobile
-              ? [0, 1.0, 8.7]
-              : [0, 1.05, 7.6],
-          target: [0, 0.85, 3.35],
+              ? [0, 1.08, 10.2]
+              : [0, 1.12, 8.8],
+          target: [0, 0.95, 3.35],
           isFocused: false,
         };
       }
@@ -435,8 +435,8 @@ export default function CameraRig() {
     }
 
     if (currentPhase === PHASES.OPENING && openingStage === OPENING_STAGES.DOOR_OPENING) {
-      const startZ = isSmallPhone ? 9.5 : isMobile ? 8.7 : 7.6;
-      const startY = isSmallPhone ? 0.95 : isMobile ? 1.0 : 1.05;
+      const startZ = isSmallPhone ? 11.2 : isMobile ? 10.2 : 8.8;
+      const startY = isSmallPhone ? 1.05 : isMobile ? 1.08 : 1.12;
       const endZ = isMobile ? 4.9 : 4.4;
       const endY = 1.35;
       const gp = prefersReducedMotion ? 1 : wonderlandGateState.cameraProgress;
@@ -445,7 +445,7 @@ export default function CameraRig() {
       const cy = THREE.MathUtils.lerp(startY, endY, gp);
       const cz = THREE.MathUtils.lerp(startZ, endZ, gp);
       const lx = 0;
-      const ly = THREE.MathUtils.lerp(0.85, 0.45, gp);
+      const ly = THREE.MathUtils.lerp(0.95, 0.45, gp);
       const lz = THREE.MathUtils.lerp(3.35, 1.2, gp);
 
       const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-7.5 * dt);
