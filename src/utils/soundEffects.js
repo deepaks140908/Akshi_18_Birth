@@ -273,71 +273,90 @@ export function playDoorUnlock(enabled = true) {
   });
 }
 
-/**
- * Resumes the shared Web Audio context inside a direct user gesture so
- * subsequent elephant trumpets, eating sounds, and speech play reliably.
- */
-export function unlockSoundEffects() {
-  getAudioContext();
+const ELEPHANT_TRUMPET_SRC = '/audio/elephant-trumpet.mp3';
+let elephantTrumpetAudio = null;
+let elephantTrumpetUnlocked = false;
+let elephantShortTimer = null;
+
+function ensureElephantTrumpetAudio() {
+  if (typeof window === 'undefined') return null;
+  if (!elephantTrumpetAudio) {
+    elephantTrumpetAudio = new Audio(ELEPHANT_TRUMPET_SRC);
+    elephantTrumpetAudio.preload = 'auto';
+    elephantTrumpetAudio.volume = 1.0;
+    elephantTrumpetAudio.load();
+  }
+  return elephantTrumpetAudio;
 }
 
 /**
- * Cute, natural baby elephant trumpet synthesized via Web Audio formant filtering.
+ * Resumes the shared Web Audio context and unlocks the preloaded elephant trumpet
+ * HTMLAudioElement inside a direct user gesture.
+ */
+export function unlockSoundEffects() {
+  getAudioContext();
+  const audio = ensureElephantTrumpetAudio();
+  if (!audio || elephantTrumpetUnlocked) return;
+  try {
+    audio.muted = true;
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+        elephantTrumpetUnlocked = true;
+      }).catch(() => {
+        audio.muted = false;
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+      elephantTrumpetUnlocked = true;
+    }
+  } catch {
+    audio.muted = false;
+  }
+}
+
+/**
+ * Plays the genuine uploaded elephant trumpet recording (/audio/elephant-trumpet.mp3)
+ * once per event without overlapping.
  * @param {'full' | 'short'} variant - 'full' for gate pushes & leaving; 'short' for attention.
  */
 export function playElephantTrumpet(variant = 'full') {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const dur = variant === 'short' ? 0.34 : 0.62;
+  const audio = ensureElephantTrumpetAudio();
+  if (!audio) return;
 
-  const osc1 = ctx.createOscillator();
-  const osc2 = ctx.createOscillator();
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  const gain = ctx.createGain();
+  if (elephantShortTimer) {
+    clearTimeout(elephantShortTimer);
+    elephantShortTimer = null;
+  }
 
-  osc1.type = 'sawtooth';
-  osc2.type = 'triangle';
-
-  // Rising-and-settling cute baby elephant pitch contour
-  osc1.frequency.setValueAtTime(280, now);
-  osc1.frequency.exponentialRampToValueAtTime(variant === 'short' ? 540 : 620, now + dur * 0.32);
-  osc1.frequency.exponentialRampToValueAtTime(360, now + dur);
-
-  osc2.frequency.setValueAtTime(140, now);
-  osc2.frequency.exponentialRampToValueAtTime(variant === 'short' ? 270 : 310, now + dur * 0.32);
-  osc2.frequency.exponentialRampToValueAtTime(180, now + dur);
-
-  // Subtle brassy vibrato
-  lfo.frequency.setValueAtTime(14, now);
-  lfoGain.gain.setValueAtTime(16, now);
-  lfo.connect(lfoGain);
-  lfoGain.connect(osc1.frequency);
-
-  filter.type = 'bandpass';
-  filter.Q.setValueAtTime(2.6, now);
-  filter.frequency.setValueAtTime(480, now);
-  filter.frequency.exponentialRampToValueAtTime(980, now + dur * 0.35);
-  filter.frequency.exponentialRampToValueAtTime(620, now + dur);
-
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(0.14, now + 0.05);
-  gain.gain.exponentialRampToValueAtTime(0.1, now + dur * 0.65);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-  osc1.connect(filter);
-  osc2.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-
-  osc1.start(now);
-  osc2.start(now);
-  lfo.start(now);
-  osc1.stop(now + dur + 0.03);
-  osc2.stop(now + dur + 0.03);
-  lfo.stop(now + dur + 0.03);
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+    audio.muted = false;
+    audio.volume = 1.0;
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {});
+    }
+    if (variant === 'short') {
+      elephantShortTimer = setTimeout(() => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {
+          // Ignore
+        }
+        elephantShortTimer = null;
+      }, 850);
+    }
+  } catch {
+    // Ignore autoplay errors
+  }
 }
 
 /**

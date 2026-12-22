@@ -462,7 +462,7 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
                 );
               }
             });
-          }, 420);
+          }, 900);
         }
       }
     }
