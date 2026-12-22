@@ -136,6 +136,7 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const dustRef = useRef(null);
   const butterflyRefs = useRef([]);
   const bananaRef = useRef(null);
+  const bananaItemRefs = useRef([]);
 
   // Baby Elephant Refs
   const eleRootRef = useRef(null);
@@ -218,12 +219,21 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
 
   const bananaGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.08, 0.02, 0),
-      new THREE.Vector3(-0.03, -0.02, 0),
-      new THREE.Vector3(0.03, -0.02, 0),
-      new THREE.Vector3(0.08, 0.025, 0),
+      new THREE.Vector3(0, 0.0, 0),
+      new THREE.Vector3(0.012, -0.055, 0.035),
+      new THREE.Vector3(0.018, -0.115, 0.048),
+      new THREE.Vector3(0.01, -0.165, 0.015),
     ]);
-    return new THREE.TubeGeometry(curve, 14, 0.026, 8, false);
+    return new THREE.TubeGeometry(curve, 12, 0.022, 8, false);
+  }, []);
+
+  const stemGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.09, -0.02),
+      new THREE.Vector3(0, 0.04, 0),
+      new THREE.Vector3(0, 0.0, 0.01),
+    ]);
+    return new THREE.TubeGeometry(curve, 8, 0.024, 8, false);
   }, []);
 
   const dustGeo = useMemo(() => {
@@ -244,9 +254,10 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       Object.values(materials).forEach((m) => m.dispose());
       interiorPathGeo.dispose();
       bananaGeo.dispose();
+      stemGeo.dispose();
       dustGeo.dispose();
     };
-  }, [materials, interiorPathGeo, bananaGeo, dustGeo]);
+  }, [materials, interiorPathGeo, bananaGeo, stemGeo, dustGeo]);
 
   // Listen for visitor clicking "THROW BANANA 🍌"
   useEffect(() => {
@@ -273,6 +284,9 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     );
 
     if (bananaRef.current) bananaRef.current.visible = false;
+    bananaItemRefs.current.forEach((b) => {
+      if (b) b.visible = true;
+    });
 
     if (!isOpening) {
       cancelElephantSpeech();
@@ -466,7 +480,7 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         }
       }
     }
-    // Paused waiting for visitor to click "THROW BANANA 🍌"
+    // Paused waiting for visitor to click "THROW BANANA 🍌" — show banana bunch ready to throw!
     else if (stageRef.current === 'ASKING_BANANA') {
       if (eleRootRef.current) {
         eleRootRef.current.position.set(0.25, -1.61, 1.55);
@@ -476,92 +490,104 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       const beg = Math.sin(t * 3.2) * 0.1;
       setTrunk(-0.78 + beg, -0.35 + beg * 0.5, -0.25, Math.sin(t * 2.4) * 0.06);
       if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.06 + Math.sin(t * 2.2) * 0.04, 0, 0);
+      if (bananaRef.current) {
+        bananaRef.current.visible = true;
+        bananaRef.current.position.set(0.05, -0.34 + Math.sin(t * 2.6) * 0.04, 4.1);
+        bananaRef.current.rotation.set(0.15, t * 0.9, 0.12);
+      }
+      bananaItemRefs.current.forEach((b) => {
+        if (b) b.visible = true;
+      });
     }
-    // Banana Throw -> Pick Up -> Eat -> Happy Gesture -> Step Aside -> Enter Wonderland
+    // Banana Bunch Throw -> Catch with Trunk -> Eat One by One -> Happy Gesture -> Leave -> Enter
     else if (stageRef.current === 'BANANA_SEQUENCE') {
       bananaTimeRef.current += dt;
       const bt = bananaTimeRef.current;
 
-      // 0.0..1.05s: Banana flies in a smooth arc from visitor's side & lands on ground
+      // 0.0..1.05s: Complete banana bunch flies in a smooth curved arc toward elephant's trunk
       if (bt < 1.05) {
         const bp = easeInOutCubic(bt / 1.05);
         if (bananaRef.current) {
           bananaRef.current.visible = true;
           bananaRef.current.position.set(
             THREE.MathUtils.lerp(0.05, 0.22, bp),
-            THREE.MathUtils.lerp(-0.25, -1.55, bp) + Math.sin(bp * Math.PI) * 1.25,
-            THREE.MathUtils.lerp(4.1, 2.65, bp)
+            THREE.MathUtils.lerp(-0.34, -0.78, bp) + Math.sin(bp * Math.PI) * 1.05,
+            THREE.MathUtils.lerp(4.1, 2.52, bp)
           );
-          bananaRef.current.rotation.set(bp * Math.PI * 1.4, bp * Math.PI * 2.2, 0.4);
+          bananaRef.current.rotation.set(bp * Math.PI * 1.1, bp * Math.PI * 1.8, 0.25);
         }
-        if (eleHeadRef.current) eleHeadRef.current.rotation.set(THREE.MathUtils.lerp(-0.06, 0.22, bp), 0, 0);
-      }
-      // 1.05..2.1s: Elephant notices banana, lowers trunk to ground & picks it up
-      else if (bt < 2.1) {
-        const p = easeInOutCubic((bt - 1.05) / 1.05);
-        const reachDown = p < 0.55 ? easeInOutCubic(p / 0.55) : 1 - easeInOutCubic((p - 0.55) / 0.45);
-        if (eleHeadRef.current) eleHeadRef.current.rotation.set(0.22 * (1 - p * 0.4), 0, 0);
+        if (eleHeadRef.current) eleHeadRef.current.rotation.set(THREE.MathUtils.lerp(-0.06, 0.08, bp), 0, 0);
         setTrunk(
-          THREE.MathUtils.lerp(-0.78, -0.32, reachDown),
-          THREE.MathUtils.lerp(-0.35, 0.16, reachDown),
-          THREE.MathUtils.lerp(-0.25, 0.32, reachDown)
+          THREE.MathUtils.lerp(-0.78, -0.92, bp),
+          THREE.MathUtils.lerp(-0.35, -0.25, bp),
+          THREE.MathUtils.lerp(-0.25, 0.15, bp)
+        );
+      }
+      // 1.05..2.0s: Elephant catches & holds the banana bunch securely in its trunk
+      else if (bt < 2.0) {
+        const p = easeInOutCubic((bt - 1.05) / 0.95);
+        setTrunk(
+          THREE.MathUtils.lerp(-0.92, -1.18, p),
+          THREE.MathUtils.lerp(-0.25, -0.65, p),
+          THREE.MathUtils.lerp(0.15, -0.35, p)
         );
         if (bananaRef.current) {
           bananaRef.current.visible = true;
-          if (p < 0.55) {
-            bananaRef.current.position.set(0.22, -1.55, 2.65);
-          } else {
-            const lift = easeInOutCubic((p - 0.55) / 0.45);
-            bananaRef.current.position.set(
-              0.22,
-              THREE.MathUtils.lerp(-1.55, -0.65, lift),
-              THREE.MathUtils.lerp(2.65, 2.45, lift)
-            );
-          }
-        }
-      }
-      // 2.1..3.4s: Elephant brings banana to mouth & eats happily
-      else if (bt < 3.4) {
-        const p = (bt - 2.1) / 1.3;
-        const toMouth = easeInOutCubic(Math.min(1, p / 0.42));
-        setTrunk(
-          THREE.MathUtils.lerp(-0.78, -1.45, toMouth),
-          THREE.MathUtils.lerp(-0.35, -1.05, toMouth),
-          THREE.MathUtils.lerp(-0.25, -0.65, toMouth)
-        );
-        if (bananaRef.current) {
-          bananaRef.current.visible = p < 0.48;
           bananaRef.current.position.set(
             0.22,
-            THREE.MathUtils.lerp(-0.65, -0.38, toMouth),
-            THREE.MathUtils.lerp(2.45, 2.15, toMouth)
+            THREE.MathUtils.lerp(-0.78, -0.52, p),
+            THREE.MathUtils.lerp(2.52, 2.28, p)
           );
+          bananaRef.current.rotation.set(0.25, 0.2, 0.15);
         }
-        if (p >= 0.48 && !soundFlagsRef.current.eat) {
+      }
+      // 2.0..4.35s: Elephant eats bananas from the bunch one by one (bunch stays visible!)
+      else if (bt < 4.35) {
+        const p = (bt - 2.0) / 2.35;
+        const chewCycle = Math.sin(p * Math.PI * 4);
+        setTrunk(
+          -1.26 + chewCycle * 0.14,
+          -0.78 + chewCycle * 0.12,
+          -0.45
+        );
+        if (eleHeadRef.current) {
+          eleHeadRef.current.rotation.set(0.05 + Math.abs(chewCycle) * 0.08, 0, chewCycle * 0.04);
+        }
+        if (bananaRef.current) {
+          bananaRef.current.visible = p < 0.94;
+          bananaRef.current.position.set(
+            0.22,
+            -0.44 + chewCycle * 0.08,
+            2.16 - Math.max(0, chewCycle) * 0.06
+          );
+          bananaRef.current.rotation.set(0.3, 0.2, 0.1);
+        }
+        // Remove individual bananas one by one as the elephant eats them
+        bananaItemRefs.current.forEach((b, idx) => {
+          if (!b) return;
+          b.visible = p < (idx + 1) * 0.22;
+        });
+        if (p >= 0.14 && !soundFlagsRef.current.eat) {
           soundFlagsRef.current.eat = true;
           playElephantEat();
         }
-        if (eleHeadRef.current) {
-          const chew = p >= 0.45 ? Math.sin((p - 0.45) * Math.PI * 6) * 0.08 : 0;
-          eleHeadRef.current.rotation.set(0.12 * (1 - toMouth) + chew, 0, chew * 0.4);
-        }
       }
-      // 3.4..4.3s: Happy trunk raise in cheerful gratitude!
-      else if (bt < 4.3) {
-        const p = easeInOutCubic((bt - 3.4) / 0.9);
+      // 4.35..5.2s: Remaining stem gone, elephant raises trunk in cheerful gratitude!
+      else if (bt < 5.2) {
+        const p = easeInOutCubic((bt - 4.35) / 0.85);
         if (bananaRef.current) bananaRef.current.visible = false;
         const cheer = Math.sin(t * 7) * 0.1;
         setTrunk(
-          THREE.MathUtils.lerp(-1.45, -1.65, p),
-          THREE.MathUtils.lerp(-1.05, -0.35, p),
-          THREE.MathUtils.lerp(-0.65, -0.25, p),
+          THREE.MathUtils.lerp(-1.26, -1.65, p),
+          THREE.MathUtils.lerp(-0.78, -0.35, p),
+          THREE.MathUtils.lerp(-0.45, -0.25, p),
           cheer
         );
         if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.14 * p, 0, cheer * 0.5);
       }
-      // 4.3..6.5s: Elephant walks away to side with one leaving trumpet sound; camera enters Wonderland!
+      // 5.2..7.3s: Elephant walks away to side with one leaving trumpet sound; camera enters Wonderland!
       else {
-        const p = Math.min(1, (bt - 4.3) / 2.2);
+        const p = Math.min(1, (bt - 5.2) / 2.1);
         if (!soundFlagsRef.current.leave) {
           soundFlagsRef.current.leave = true;
           playElephantTrumpet('full');
@@ -814,19 +840,40 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         legBRRef={eleLegBRRef}
       />
 
-      {/* 3D Banana for Interactive Reward Sequence */}
-      <group ref={bananaRef} visible={false} scale={1.35}>
-        <mesh geometry={bananaGeo}>
-          <meshStandardMaterial color="#F7D24B" roughness={0.42} />
+      {/* Realistic 3D Banana Bunch (Greenish Tree Stem + Hand of 4 Ripe Bananas) */}
+      <group ref={bananaRef} visible={false} scale={1.45}>
+        {/* Natural Greenish Tree Stem & Crown */}
+        <mesh geometry={stemGeo}>
+          <meshStandardMaterial color="#5E803A" roughness={0.78} />
         </mesh>
-        <mesh position={[-0.082, 0.024, 0]}>
-          <sphereGeometry args={[0.014, 6, 6]} />
-          <meshStandardMaterial color="#5C4028" roughness={0.75} />
+        <mesh position={[0, 0.0, 0.01]} scale={[1.35, 0.7, 0.9]}>
+          <sphereGeometry args={[0.032, 8, 8]} />
+          <meshStandardMaterial color="#7B9B42" roughness={0.72} />
         </mesh>
-        <mesh position={[0.084, 0.032, 0]} rotation={[0, 0, -0.4]}>
-          <cylinderGeometry args={[0.008, 0.012, 0.028, 6]} />
-          <meshStandardMaterial color="#5C4028" roughness={0.75} />
-        </mesh>
+        {/* Hand of 4 Attached Ripe Yellow Bananas */}
+        {[
+          { rotY: -0.45, x: -0.042, z: 0.0 },
+          { rotY: -0.15, x: -0.014, z: 0.016 },
+          { rotY: 0.15, x: 0.014, z: 0.016 },
+          { rotY: 0.45, x: 0.042, z: 0.0 },
+        ].map((b, idx) => (
+          <group
+            key={idx}
+            ref={(el) => {
+              bananaItemRefs.current[idx] = el;
+            }}
+            position={[b.x, -0.01, b.z]}
+            rotation={[0, b.rotY, 0]}
+          >
+            <mesh geometry={bananaGeo}>
+              <meshStandardMaterial color="#F5CF47" roughness={0.44} />
+            </mesh>
+            <mesh position={[0.01, -0.165, 0.015]}>
+              <sphereGeometry args={[0.011, 6, 6]} />
+              <meshStandardMaterial color="#5A3E24" roughness={0.78} />
+            </mesh>
+          </group>
+        ))}
       </group>
 
       {/* Atmospheric Golden Sparkles */}
