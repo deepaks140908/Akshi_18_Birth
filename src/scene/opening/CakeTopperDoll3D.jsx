@@ -6,14 +6,15 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 const SKIN_COLOR = '#FAD9C4';
 const CHEEK_COLOR = '#F29A9A';
 const HAIR_COLOR = '#3A2318';
-const IVORY_DRESS = '#FFFDF7';
-const IVORY_TULLE = '#F7EFE0';
+const NAVY_DRESS = '#13244B';
+const NAVY_TULLE = '#1C3264';
+const NAVY_SHOE = '#101E3F';
 const LIP_COLOR = '#E06C75';
 const EYE_COLOR = '#24150E';
 
 /**
- * Adorable 3D dancing little-girl cake topper in an ivory-white & champagne-gold
- * party dress, balancing gracefully on one leg atop the birthday cake.
+ * Adorable 3D dancing little-girl cake topper in a deep royal navy-blue &
+ * champagne-gold satin party dress, balancing gracefully on one leg atop the cake.
  */
 const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12, -0.02], scale = 1 }) {
   const rootRef = useRef();
@@ -109,15 +110,15 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
       <group ref={rootRef}>
         {/* Supporting Left Leg — grounded directly at y = 0 */}
         <group position={[-0.006, 0, 0]}>
-          {/* Tiny Champagne-Gold Ballet Shoe */}
+          {/* Tiny Royal Navy & Champagne-Gold Ballet Shoe */}
           <mesh position={[0, 0.007, 0.006]} scale={[0.9, 0.72, 1.38]}>
             <sphereGeometry args={[0.011, 10, 10]} />
-            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.72} roughness={0.25} />
+            <meshStandardMaterial color={NAVY_SHOE} metalness={0.16} roughness={0.32} />
           </mesh>
-          {/* Shoe Strap */}
+          {/* Gold Shoe Strap */}
           <mesh position={[0, 0.013, 0.002]} rotation={[0.2, 0, 0]}>
             <torusGeometry args={[0.0085, 0.0018, 6, 12]} />
-            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.8} roughness={0.2} />
+            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
           </mesh>
           {/* Calf & Thigh */}
           <mesh position={[0, 0.054, 0]}>
@@ -143,32 +144,41 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
               <cylinderGeometry args={[0.008, 0.0064, 0.04, 10]} />
               <meshStandardMaterial color={SKIN_COLOR} roughness={0.55} />
             </mesh>
-            {/* Pointed Champagne-Gold Ballet Shoe */}
+            {/* Pointed Royal Navy & Gold Ballet Shoe */}
             <mesh position={[0, -0.043, 0.005]} rotation={[0.35, 0, 0]} scale={[0.85, 0.68, 1.35]}>
               <sphereGeometry args={[0.01, 10, 10]} />
-              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.72} roughness={0.25} />
+              <meshStandardMaterial color={NAVY_SHOE} metalness={0.16} roughness={0.32} />
+            </mesh>
+            <mesh position={[0, -0.036, 0.001]} rotation={[0.35, 0, 0]}>
+              <torusGeometry args={[0.0076, 0.0016, 6, 12]} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
             </mesh>
           </group>
         </group>
 
         {/* Upper Body + Dress + Arms + Head */}
         <group ref={upperBodyRef}>
-          {/* Ivory Party Dress Skirt */}
+          {/* Royal Navy Satin Party Dress Skirt */}
           <group ref={skirtRef} position={[0, 0.142, 0]}>
-            {/* Outer Ivory Flared Skirt */}
+            {/* Outer Royal Navy Satin Flared Skirt */}
             <mesh position={[0, -0.032, 0]}>
               <cylinderGeometry args={[0.021, 0.068, 0.066, 20]} />
-              <meshStandardMaterial color={IVORY_DRESS} roughness={0.42} />
+              <meshStandardMaterial color={NAVY_DRESS} metalness={0.14} roughness={0.3} />
             </mesh>
-            {/* Soft Tulle Underskirt Layer */}
+            {/* Soft Navy Tulle Underskirt Layer */}
             <mesh position={[0, -0.036, 0]}>
               <cylinderGeometry args={[0.02, 0.072, 0.062, 20]} />
-              <meshStandardMaterial color={IVORY_TULLE} roughness={0.55} />
+              <meshStandardMaterial color={NAVY_TULLE} metalness={0.08} roughness={0.46} />
             </mesh>
-            {/* Champagne-Gold Hem Trim */}
+            {/* Champagne-Gold Lower Hem Border */}
             <mesh position={[0, -0.064, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.068, 0.0032, 8, 24]} />
-              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.8} roughness={0.22} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
+            </mesh>
+            {/* Subtle Upper Champagne-Gold Skirt Border */}
+            <mesh position={[0, -0.055, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.061, 0.0018, 6, 24]} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.22} />
             </mesh>
             {/* Champagne-Gold Waist Sash */}
             <mesh position={[0, 0.003, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -192,10 +202,15 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
             </group>
           </group>
 
-          {/* Fitted Ivory Bodice */}
+          {/* Fitted Royal Navy Satin Bodice */}
           <mesh position={[0, 0.17, 0]}>
             <cylinderGeometry args={[0.024, 0.02, 0.054, 14]} />
-            <meshStandardMaterial color={IVORY_DRESS} roughness={0.42} />
+            <meshStandardMaterial color={NAVY_DRESS} metalness={0.14} roughness={0.3} />
+          </mesh>
+          {/* Tiny Golden Bodice Accent */}
+          <mesh position={[0, 0.178, 0.022]} scale={[1, 1, 0.55]}>
+            <sphereGeometry args={[0.0038, 8, 8]} />
+            <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.85} roughness={0.18} />
           </mesh>
           {/* Champagne-Gold Neckline Trim */}
           <mesh position={[0, 0.196, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -208,7 +223,12 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
             {/* Puff Sleeve */}
             <mesh position={[0, -0.006, 0]} scale={[1.15, 0.9, 1.15]}>
               <sphereGeometry args={[0.011, 10, 10]} />
-              <meshStandardMaterial color={IVORY_DRESS} roughness={0.45} />
+              <meshStandardMaterial color={NAVY_DRESS} metalness={0.14} roughness={0.3} />
+            </mesh>
+            {/* Gold Sleeve Trim */}
+            <mesh position={[0, -0.013, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.0085, 0.0015, 6, 14]} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
             </mesh>
             {/* Upper Arm */}
             <mesh position={[0, -0.024, 0]}>
@@ -233,7 +253,12 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
             {/* Puff Sleeve */}
             <mesh position={[0, -0.006, 0]} scale={[1.15, 0.9, 1.15]}>
               <sphereGeometry args={[0.011, 10, 10]} />
-              <meshStandardMaterial color={IVORY_DRESS} roughness={0.45} />
+              <meshStandardMaterial color={NAVY_DRESS} metalness={0.14} roughness={0.3} />
+            </mesh>
+            {/* Gold Sleeve Trim */}
+            <mesh position={[0, -0.013, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.0085, 0.0015, 6, 14]} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
             </mesh>
             {/* Upper Arm */}
             <mesh position={[0, -0.024, 0]}>
@@ -373,10 +398,14 @@ const CakeTopperDoll3D = memo(function CakeTopperDoll3D({ position = [0.28, 1.12
               </mesh>
             </group>
 
-            {/* Delicate Champagne-Gold Headband */}
+            {/* Delicate Royal Navy & Champagne-Gold Headband */}
             <mesh position={[0, 0.016, 0.005]} rotation={[-0.28, 0, 0]}>
-              <torusGeometry args={[0.036, 0.0022, 6, 20, Math.PI]} />
-              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.82} roughness={0.2} />
+              <torusGeometry args={[0.036, 0.0024, 6, 20, Math.PI]} />
+              <meshStandardMaterial color={NAVY_DRESS} metalness={0.16} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0.0175, 0.0065]} rotation={[-0.28, 0, 0]}>
+              <torusGeometry args={[0.0368, 0.0011, 6, 20, Math.PI]} />
+              <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.84} roughness={0.18} />
             </mesh>
           </group>
         </group>

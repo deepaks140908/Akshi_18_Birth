@@ -66,22 +66,22 @@ const CakeCutAnimation = memo(function CakeCutAnimation({ isCut, showCrumbs }) {
         <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.65} roughness={0.25} />
       </mesh>
 
-      {/* Pre-separated Cake Slice (Bottom + Middle Tier Wedge) */}
+      {/* Pre-separated Cake Slice (Bottom Tier Wedge) */}
       <group ref={sliceRef} position={[0, 0, 0]}>
         {/* Outer Frosting Wedge */}
-        <mesh position={[0, 0.22, 0]}>
-          <cylinderGeometry args={[0.88, 0.9, 0.44, 14, 1, false, 0.3, Math.PI * 0.26]} />
-          <meshStandardMaterial color="#F3EDE2" roughness={0.48} />
+        <mesh position={[0, 0.17, 0]}>
+          <cylinderGeometry args={[1.04, 1.06, 0.34, 14, 1, false, 0.3, Math.PI * 0.26]} />
+          <meshStandardMaterial color="#FFFDF7" roughness={0.44} />
         </mesh>
         {/* Inner Sponge Layer Revealed on Cut */}
-        <mesh position={[0, 0.22, 0]}>
-          <cylinderGeometry args={[0.86, 0.88, 0.22, 14, 1, false, 0.31, Math.PI * 0.24]} />
+        <mesh position={[0, 0.17, 0]}>
+          <cylinderGeometry args={[1.02, 1.04, 0.17, 14, 1, false, 0.31, Math.PI * 0.24]} />
           <meshStandardMaterial color={THEME.colors.emeraldHighlight} roughness={0.55} />
         </mesh>
         {/* Top Trim on Slice */}
-        <mesh position={[0, 0.445, 0]}>
-          <cylinderGeometry args={[0.89, 0.89, 0.03, 14, 1, false, 0.3, Math.PI * 0.26]} />
-          <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.6} roughness={0.25} />
+        <mesh position={[0, 0.345, 0]}>
+          <cylinderGeometry args={[1.05, 1.05, 0.024, 14, 1, false, 0.3, Math.PI * 0.26]} />
+          <meshStandardMaterial color={THEME.colors.champagneGold} metalness={0.65} roughness={0.24} />
         </mesh>
 
         {/* Tiny Decorative Crumbs (Quality mode only) */}

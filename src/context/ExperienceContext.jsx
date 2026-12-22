@@ -57,6 +57,9 @@ function loadSurpriseProgress() {
 
 const ExperienceContext = createContext(null);
 
+const CAKE_CANDLE_COUNT = 18;
+const createCandlesState = (lit) => Array(CAKE_CANDLE_COUNT).fill(lit);
+
 /**
  * Provides global phase, memory, journey, special qualities, book state,
  * Little World zone state, Promise Garden state, and audio state.
@@ -64,7 +67,7 @@ const ExperienceContext = createContext(null);
 export function ExperienceProvider({ children }) {
   const [currentPhase, setCurrentPhase] = useState(PHASES.OPENING);
   const [openingStage, setOpeningStage] = useState(OPENING_STAGES.ROYAL_DOOR_INTRO);
-  const [candlesLit, setCandlesLit] = useState([true, true, true, true, true]);
+  const [candlesLit, setCandlesLit] = useState(() => createCandlesState(true));
   const [cakeCutDone, setCakeCutDone] = useState(false);
   const [cakeCelebrationStage, setCakeCelebrationStage] = useState('idle'); // 'idle' | 'fireworks' | 'title' | 'fading' | 'done'
   const [isReady, setIsReady] = useState(false);
@@ -616,7 +619,7 @@ export function ExperienceProvider({ children }) {
   }, []);
 
   const extinguishAllCandles = useCallback(() => {
-    setCandlesLit([false, false, false, false, false]);
+    setCandlesLit(createCandlesState(false));
   }, []);
 
   const proceedToCakeCut = useCallback(() => {
@@ -649,7 +652,7 @@ export function ExperienceProvider({ children }) {
 
   const skipToGiftBox = useCallback(() => {
     stopDanceInstrumental();
-    setCandlesLit([false, false, false, false, false]);
+    setCandlesLit(createCandlesState(false));
     setCakeCutDone(true);
     setCakeCelebrationStage('done');
     setOpeningStage(OPENING_STAGES.GIFT_BOX);
@@ -663,7 +666,7 @@ export function ExperienceProvider({ children }) {
 
   const replayBirthdayOpening = useCallback(() => {
     stopDanceInstrumental();
-    setCandlesLit([true, true, true, true, true]);
+    setCandlesLit(createCandlesState(true));
     setCakeCutDone(false);
     setCakeCelebrationStage('idle');
     setOpeningStage(OPENING_STAGES.CAKE);

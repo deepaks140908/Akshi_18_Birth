@@ -15,6 +15,7 @@ const CandleFlame = memo(function CandleFlame({
   isLit,
   canExtinguish,
   onExtinguish,
+  scale = 1,
 }) {
   const flameRef = useRef();
   const smokeRef = useRef();
@@ -71,6 +72,7 @@ const CandleFlame = memo(function CandleFlame({
   return (
     <group
       position={position}
+      scale={scale}
       onClick={(e) => {
         if (!canExtinguish || !isLit) return;
         e.stopPropagation();

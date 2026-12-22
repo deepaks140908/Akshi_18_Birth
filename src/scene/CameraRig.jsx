@@ -86,13 +86,13 @@ export default function CameraRig() {
       ) {
         return {
           position: isSmallPhone
-            ? [0, 1.15, 6.25]
+            ? [0, 1.25, 6.45]
             : isMobile
               ? isLandscape
-                ? [0, 1.12, 5.2]
-                : [0, 1.12, 5.65]
-              : [0.55, 1.38, 6.05],
-          target: isMobile ? [0, 0.48, 1.85] : [0.52, 0.44, 0.35],
+                ? [0, 1.2, 5.45]
+                : [0, 1.2, 5.85]
+              : [0.55, 1.48, 6.35],
+          target: isMobile ? [0, 0.56, 1.85] : [0.52, 0.52, 0.35],
           isFocused: true,
         };
       }
@@ -113,8 +113,8 @@ export default function CameraRig() {
       }
       if (openingStage === OPENING_STAGES.CANDLE_BLOW || openingStage === OPENING_STAGES.CAKE_CUT) {
         return {
-          position: isMobile ? [-0.35, 1.85, 6.8 + (isSmallPhone ? 0.6 : 0)] : [-0.35, 1.55, 5.1],
-          target: [-0.35, 0.2, 0],
+          position: isMobile ? [-0.35, 2.02, 7.25 + (isSmallPhone ? 0.6 : 0)] : [-0.35, 1.72, 5.65],
+          target: [-0.35, 0.42, 0],
           isFocused: true,
         };
       }
@@ -134,8 +134,8 @@ export default function CameraRig() {
       }
       // INTRO / CAKE
       return {
-        position: isMobile ? [0, 1.9, 7.9 + (isSmallPhone ? 0.6 : 0)] : [0, 1.65, 6.4],
-        target: [0.15, 0.25, 0],
+        position: isMobile ? [0, 2.05, 8.2 + (isSmallPhone ? 0.6 : 0)] : [0, 1.8, 6.8],
+        target: [0.15, 0.42, 0],
         isFocused: false,
       };
     }
