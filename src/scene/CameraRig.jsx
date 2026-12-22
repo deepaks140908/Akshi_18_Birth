@@ -282,12 +282,18 @@ export default function CameraRig() {
 
   // Adapt FOV on narrow portrait phones so wide 3D scenes stay framed
   useEffect(() => {
-    const targetFov = isSmallPhone ? 52 : isMobile ? 48 : phaseConfig.fov || 42;
+    const targetFov = isSmallPhone
+      ? 56
+      : isMobile
+        ? isLandscape
+          ? 44
+          : 52
+        : phaseConfig.fov || 42;
     if (camera.fov !== targetFov) {
       camera.fov = targetFov;
       camera.updateProjectionMatrix();
     }
-  }, [camera, isMobile, isSmallPhone, phaseConfig.fov]);
+  }, [camera, isMobile, isSmallPhone, isLandscape, phaseConfig.fov]);
 
   useEffect(() => {
     if (currentPhase === PHASES.JOURNEY && isTrainTravelling) {
