@@ -77,27 +77,29 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
     if (hLidRRef.current) hLidRRef.current.scale.y = blinkH;
 
     if (sunriseLightRef.current) {
+      const targetIntensity =
+        !isActive ? 0.35 : prefersReducedMotion || seqTimeRef.current >= 3.8 ? 1.55 : 0.65;
       sunriseLightRef.current.intensity = THREE.MathUtils.lerp(
         sunriseLightRef.current.intensity,
-        isActive ? 1.25 : 0.45,
+        targetIntensity,
         smooth
       );
     }
 
     if (!isActive) {
       if (climberRef.current) {
-        climberRef.current.position.set(-0.24, 0.075, 0.06);
+        climberRef.current.position.set(-0.22, 0.065, 0.06);
         climberRef.current.rotation.y = 0.42;
       }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.set(0.08, 0, 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.12, 0.2, 0);
+      if (climberTorsoRef.current) climberTorsoRef.current.rotation.set(0.12, 0, 0);
+      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.1, 0.22, 0);
       if (cArmLRef.current) cArmLRef.current.rotation.set(0.05, 0, 0.12);
-      if (cArmRRef.current) cArmRRef.current.rotation.set(-0.15, 0, -0.14);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = -0.15;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0.12;
+      if (cArmRRef.current) cArmRRef.current.rotation.set(-0.18, 0, -0.14);
+      if (cLegLRef.current) cLegLRef.current.rotation.x = -0.18;
+      if (cLegRRef.current) cLegRRef.current.rotation.x = 0.14;
 
       if (helperRef.current) {
-        helperRef.current.position.set(0.16, 0.215, 0.02);
+        helperRef.current.position.set(0.16, 0.175, 0.02);
         helperRef.current.rotation.y = -0.35;
       }
       if (helperTorsoRef.current) helperTorsoRef.current.rotation.set(0.04, 0, 0);
@@ -109,20 +111,20 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
 
     if (prefersReducedMotion) {
       if (climberRef.current) {
-        climberRef.current.position.set(-0.06, 0.215, 0.04);
-        climberRef.current.rotation.y = 0.18;
+        climberRef.current.position.set(-0.07, 0.175, 0.04);
+        climberRef.current.rotation.y = 0.22;
       }
       if (climberTorsoRef.current) climberTorsoRef.current.rotation.set(0, 0, 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, 0.15, 0);
+      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, 0.2, 0);
       if (cArmRRef.current) cArmRRef.current.rotation.set(0.05, 0, -0.12);
       if (cLegLRef.current) cLegLRef.current.rotation.x = 0;
       if (cLegRRef.current) cLegRRef.current.rotation.x = 0;
 
       if (helperRef.current) {
-        helperRef.current.position.set(0.16, 0.215, 0.02);
-        helperRef.current.rotation.y = -0.18;
+        helperRef.current.position.set(0.16, 0.175, 0.02);
+        helperRef.current.rotation.y = -0.22;
       }
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, -0.15, 0);
+      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, -0.2, 0);
       if (hArmLRef.current) hArmLRef.current.rotation.set(0.05, 0, 0.12);
       return;
     }
@@ -130,105 +132,105 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
     seqTimeRef.current += dt;
     const st = seqTimeRef.current;
 
-    // 0.0..1.1s: Climber steps slightly up the slope & reaches right hand upward
-    if (st < 1.1) {
-      const p = easeInOutCubic(st / 1.1);
+    // 0.0..1.2s: Helper slightly lowers body & extends hand; Climber reaches out
+    if (st < 1.2) {
+      const p = easeInOutCubic(st / 1.2);
+      if (helperRef.current) {
+        helperRef.current.position.set(0.16, THREE.MathUtils.lerp(0.175, 0.145, p), 0.02);
+        helperRef.current.rotation.y = -0.35;
+      }
+      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.04, 0.24, p);
+      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0.16, -0.25, 0);
+      if (hArmLRef.current) {
+        hArmLRef.current.rotation.set(
+          THREE.MathUtils.lerp(-0.1, -0.92, p),
+          0,
+          THREE.MathUtils.lerp(0.14, 0.44, p)
+        );
+      }
+
       if (climberRef.current) {
         climberRef.current.position.set(
-          THREE.MathUtils.lerp(-0.24, -0.18, p),
-          THREE.MathUtils.lerp(0.075, 0.11, p),
+          THREE.MathUtils.lerp(-0.22, -0.18, p),
+          THREE.MathUtils.lerp(0.065, 0.09, p),
           0.06
         );
         climberRef.current.rotation.y = 0.42;
       }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.08, 0.2, p);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.18, 0.22, 0);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = -0.28 * Math.sin(p * Math.PI);
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0.22 * Math.sin(p * Math.PI);
+      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.12, 0.22, p);
+      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.16, 0.24, 0);
       if (cArmRRef.current) {
         cArmRRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.15, -1.35, p),
+          THREE.MathUtils.lerp(-0.18, -1.28, p),
           0,
-          THREE.MathUtils.lerp(-0.14, -0.35, p)
+          THREE.MathUtils.lerp(-0.14, -0.38, p)
         );
       }
-      // Helper notices & begins extending left hand
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.04, 0.18, p);
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0.16, -0.25, 0);
+    }
+    // 1.2..2.1s: Smooth hand contact — both hold hands steadily
+    else if (st < 2.1) {
+      const p = easeInOutCubic((st - 1.2) / 0.9);
+      if (helperRef.current) helperRef.current.position.set(0.16, 0.145, 0.02);
+      if (hArmLRef.current) hArmLRef.current.rotation.set(-0.92 - p * 0.06, 0, 0.44 + p * 0.05);
+      if (cArmRRef.current) cArmRRef.current.rotation.set(-1.28 - p * 0.06, 0, -0.38 - p * 0.05);
+    }
+    // 2.1..3.8s: Helper gently rises upright & helps Climber stand upright on the platform
+    else if (st < 3.8) {
+      const p = easeInOutCubic((st - 2.1) / 1.7);
+      if (helperRef.current) {
+        helperRef.current.position.set(0.16, THREE.MathUtils.lerp(0.145, 0.175, p), 0.02);
+      }
+      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.24, 0.0, p);
       if (hArmLRef.current) {
         hArmLRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.1, -0.88, p),
+          THREE.MathUtils.lerp(-0.98, -0.45, p),
           0,
-          THREE.MathUtils.lerp(0.14, 0.42, p)
+          THREE.MathUtils.lerp(0.49, 0.22, p)
         );
       }
-    }
-    // 1.1..2.0s: Hands meet & hold firmly together
-    else if (st < 2.0) {
-      const p = easeInOutCubic((st - 1.1) / 0.9);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = -0.1;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0.1;
-      if (cArmRRef.current) cArmRRef.current.rotation.set(-1.35 - p * 0.08, 0, -0.35 - p * 0.06);
-      if (hArmLRef.current) hArmLRef.current.rotation.set(-0.88 - p * 0.08, 0, 0.42 + p * 0.06);
-    }
-    // 2.0..3.6s: Helper gently pulls Climber up onto the hill plateau
-    else if (st < 3.6) {
-      const p = easeInOutCubic((st - 2.0) / 1.6);
+
       if (climberRef.current) {
         climberRef.current.position.set(
-          THREE.MathUtils.lerp(-0.18, -0.06, p),
-          THREE.MathUtils.lerp(0.11, 0.215, p),
+          THREE.MathUtils.lerp(-0.18, -0.07, p),
+          THREE.MathUtils.lerp(0.09, 0.175, p),
           THREE.MathUtils.lerp(0.06, 0.04, p)
         );
-        climberRef.current.rotation.y = THREE.MathUtils.lerp(0.42, 0.18, p);
+        climberRef.current.rotation.y = THREE.MathUtils.lerp(0.42, 0.22, p);
       }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.2, 0.02, p);
-      if (climberHeadRef.current) {
-        climberHeadRef.current.rotation.set(THREE.MathUtils.lerp(-0.18, 0, p), 0.2, 0);
-      }
-      const stepStride = Math.sin(p * Math.PI * 2) * 0.28;
+      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.22, 0.0, p);
+      const stepStride = Math.sin(p * Math.PI * 2) * 0.24;
       if (cLegLRef.current) cLegLRef.current.rotation.x = stepStride;
       if (cLegRRef.current) cLegRRef.current.rotation.x = -stepStride;
-
-      // Helper leans back slightly while pulling up
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.18, -0.02, p);
-      if (hArmLRef.current) {
-        hArmLRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.96, -0.52, p),
-          0,
-          THREE.MathUtils.lerp(0.48, 0.24, p)
-        );
-      }
       if (cArmRRef.current) {
         cArmRRef.current.rotation.set(
-          THREE.MathUtils.lerp(-1.43, -0.55, p),
+          THREE.MathUtils.lerp(-1.34, -0.48, p),
           0,
-          THREE.MathUtils.lerp(-0.41, -0.22, p)
+          THREE.MathUtils.lerp(-0.43, -0.2, p)
         );
       }
     }
-    // 3.6..4.6s: Both release hands naturally & turn to smile together on the hill
-    else if (st < 4.6) {
-      const p = easeInOutCubic((st - 3.6) / 1.0);
+    // 3.8..4.8s: Release hands smoothly, stand side by side & exchange a happy smile
+    else if (st < 4.8) {
+      const p = easeInOutCubic((st - 3.8) / 1.0);
       if (cLegLRef.current) cLegLRef.current.rotation.x = 0;
       if (cLegRRef.current) cLegRRef.current.rotation.x = 0;
       if (cArmRRef.current) {
-        cArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.55, 0.05, p), 0, THREE.MathUtils.lerp(-0.22, -0.12, p));
+        cArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.48, 0.05, p), 0, THREE.MathUtils.lerp(-0.2, -0.12, p));
       }
       if (hArmLRef.current) {
-        hArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.52, 0.05, p), 0, THREE.MathUtils.lerp(0.24, 0.12, p));
+        hArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.45, 0.05, p), 0, THREE.MathUtils.lerp(0.22, 0.12, p));
       }
-      if (helperRef.current) helperRef.current.rotation.y = THREE.MathUtils.lerp(-0.35, -0.18, p);
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, THREE.MathUtils.lerp(-0.25, -0.15, p), 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, THREE.MathUtils.lerp(0.2, 0.15, p), 0);
+      if (helperRef.current) helperRef.current.rotation.y = THREE.MathUtils.lerp(-0.35, -0.22, p);
+      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, THREE.MathUtils.lerp(-0.25, -0.24, p), 0);
+      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, THREE.MathUtils.lerp(0.24, 0.24, p), 0);
     }
-    // 4.6s+: Calm standing idle together on the hill with subtle breathing
+    // 4.8s+: Side by side exchanging a happy smile with warm golden light behind them
     else {
       const breathe = Math.sin(t * 1.8) * 0.014;
       if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = breathe;
       if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = -breathe;
-      if (climberHeadRef.current) climberHeadRef.current.rotation.y = 0.15 + breathe * 0.8;
-      if (helperHeadRef.current) helperHeadRef.current.rotation.y = -0.15 - breathe * 0.8;
+      if (climberHeadRef.current) climberHeadRef.current.rotation.y = 0.24 + breathe * 0.8;
+      if (helperHeadRef.current) helperHeadRef.current.rotation.y = -0.24 - breathe * 0.8;
     }
   });
 
@@ -260,7 +262,7 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
           <meshStandardMaterial color="#78AE60" roughness={0.86} />
         </mesh>
         {/* Upper Hill Plateau Where Both Stand Together */}
-        <mesh position={[0.06, 0.11, 0.0]} scale={[1.15, 0.55, 1.0]}>
+        <mesh position={[0.06, 0.09, 0.0]} scale={[1.15, 0.45, 1.0]}>
           <cylinderGeometry args={[0.28, 0.36, 0.2, 24]} />
           <meshStandardMaterial color="#7EB465" roughness={0.85} />
         </mesh>
@@ -278,7 +280,7 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
       </group>
 
       {/* CHARACTER 1: Climber (Casual Terracotta Henley & Charcoal Chinos, Full Short Black Hair) */}
-      <group ref={climberRef} position={[-0.24, 0.075, 0.06]} rotation={[0, 0.42, 0]} scale={0.55}>
+      <group ref={climberRef} position={[-0.22, 0.065, 0.06]} rotation={[0, 0.42, 0]} scale={0.55}>
         {[
           { ref: cLegLRef, x: -0.065 },
           { ref: cLegRRef, x: 0.065 },
@@ -395,7 +397,7 @@ const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, is
       </group>
 
       {/* CHARACTER 2: Helper (Casual Sage-Teal Top & Jeans, Full Neat Black Hair + Ponytail) */}
-      <group ref={helperRef} position={[0.16, 0.215, 0.02]} rotation={[0, -0.35, 0]} scale={0.55}>
+      <group ref={helperRef} position={[0.16, 0.175, 0.02]} rotation={[0, -0.35, 0]} scale={0.55}>
         {[-0.062, 0.062].map((lx) => (
           <group key={lx} position={[lx, 0.36, 0]}>
             <mesh position={[0, -0.165, 0]}>

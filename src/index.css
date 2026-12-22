@@ -743,6 +743,18 @@ body,
   transform: translateY(-8px);
 }
 
+.journey-hero.is-compact.is-support-view {
+  opacity: 0.85;
+  margin-top: -0.25rem;
+  transform: translateY(-12px) scale(0.74);
+  transform-origin: top center;
+}
+
+.journey-hero.is-compact.is-support-view .memories-subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+}
+
 .journey-footer {
   display: flex;
   flex-direction: column;

@@ -72,7 +72,9 @@ export default function SpecialOverlay() {
       {/* Section Heading & Subtitle */}
       <section
         ref={headerRef}
-        className={`journey-hero ${museumStage !== 'EXTERIOR' ? 'is-compact' : ''}`}
+        className={`journey-hero ${museumStage !== 'EXTERIOR' ? 'is-compact' : ''} ${
+          museumStage !== 'EXTERIOR' && selectedQualityIndex === 4 ? 'is-support-view' : ''
+        }`}
       >
         <div className="hero-ornament is-visible">
           <span className="ornament-line" />
