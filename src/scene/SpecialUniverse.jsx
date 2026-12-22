@@ -207,6 +207,7 @@ export default function SpecialUniverse() {
     museumStage,
     museumFromIndex,
     visitedQualityIndices,
+    selectQuality,
     finishMuseumEnter,
     finishMuseumWalk,
     finishMuseumExit,
@@ -223,14 +224,14 @@ export default function SpecialUniverse() {
   const stageTimeRef = useRef(0);
   const completedStageRef = useRef('');
 
-  // Curved exterior entrance pathway geometry
+  // Curved exterior entrance pathway geometry (built at y=0 so Y-scaling stays flat on ground)
   const entrancePathGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.3, -0.73, -46.2),
-      new THREE.Vector3(0.22, -0.73, -48.0),
-      new THREE.Vector3(0.0, -0.73, -49.6),
+      new THREE.Vector3(-0.22, 0, -44.6),
+      new THREE.Vector3(0.18, 0, -47.0),
+      new THREE.Vector3(0.0, 0, -49.15),
     ]);
-    return new THREE.TubeGeometry(curve, 24, 0.56, 6, false);
+    return new THREE.TubeGeometry(curve, 24, 0.42, 6, false);
   }, []);
 
   useEffect(() => {
@@ -250,9 +251,9 @@ export default function SpecialUniverse() {
     if (!isActive) return;
     const dt = Math.min(delta, 0.05);
 
-    const extZ = isMobile ? -42.5 : -44.8;
-    const extY = isMobile ? 1.48 : 1.55;
-    const doorStopZ = -47.55;
+    const extZ = isMobile ? -42.2 : -43.2;
+    const extY = isMobile ? 1.05 : 0.98;
+    const doorStopZ = -47.85;
     const thresholdZ = -52.4;
 
     if (museumStage === 'EXTERIOR') {
@@ -261,7 +262,7 @@ export default function SpecialUniverse() {
       if (interiorRef.current) interiorRef.current.visible = false;
       museumCameraState.isMoving = false;
       museumCameraState.camPos = [0, extY, extZ];
-      museumCameraState.lookAt = [0, 0.85, -49.5];
+      museumCameraState.lookAt = [0, 0.34, -49.5];
       return;
     }
 
@@ -471,8 +472,8 @@ export default function SpecialUniverse() {
         <meshStandardMaterial color="#83B96B" roughness={0.88} />
       </mesh>
 
-      {/* Curved Exterior Pathway Leading to Museum Entrance */}
-      <mesh geometry={entrancePathGeo} scale={[1, 0.06, 1]}>
+      {/* Curved Exterior Stone Pathway Resting Flat on Grass in Front of Palace */}
+      <mesh geometry={entrancePathGeo} position={[0, -0.735, 0]} scale={[1, 0.04, 1]}>
         <meshStandardMaterial color="#E6D5B8" roughness={0.82} />
       </mesh>
 
@@ -482,6 +483,9 @@ export default function SpecialUniverse() {
         rightDoorRef={rightDoorRef}
         isActive={isActive}
         prefersReducedMotion={prefersReducedMotion}
+        onEnterClick={() => {
+          if (museumStage === 'EXTERIOR') selectQuality(0);
+        }}
       />
 
       {/* CIRCULAR MUSEUM INTERIOR (Hidden when doors are closed) */}

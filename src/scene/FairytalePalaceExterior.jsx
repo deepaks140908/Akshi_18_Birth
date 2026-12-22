@@ -1,20 +1,22 @@
 import { memo } from 'react';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import MuseumExteriorLights from './MuseumExteriorLights';
 
 /**
  * Symmetrical Fairytale Friendship Palace exterior for The Magical Friendship Museum.
- * Preserves leftDoorRef & rightDoorRef hinge positions so existing entrance animations work identically.
+ * Scaled compactly (0.62) so the complete palace, dome, signboard, turrets, and garden
+ * fit comfortably inside desktop and mobile exterior camera views.
  */
 const FairytalePalaceExterior = memo(function FairytalePalaceExterior({
   leftDoorRef,
   rightDoorRef,
   isActive,
   prefersReducedMotion,
+  onEnterClick,
 }) {
   return (
-    <group position={[0, -0.65, -49.5]}>
+    <group position={[0, -0.65, -49.5]} scale={0.62}>
       {/* === 1. SYMMETRICAL LEFT & RIGHT PALACE WINGS === */}
       {[-2.88, 2.88].map((wx) => (
         <group key={wx} position={[wx, 1.08, 0]}>
@@ -137,7 +139,7 @@ const FairytalePalaceExterior = memo(function FairytalePalaceExterior({
         </group>
       ))}
 
-      {/* === 3. GRAND CENTRAL PALACE PAVILION, ROYAL DOME & PORTICO === */}
+      {/* === 3. GRAND CENTRAL PALACE PAVILION, ROYAL DOME, SIGNBOARD & PORTICO === */}
       {/* Upper Central Wall & Arched Pediment */}
       <RoundedBox args={[2.9, 0.82, 0.34]} radius={0.02} position={[0, 2.0, 0.04]}>
         <meshStandardMaterial color="#FFF4DF" roughness={0.64} />
@@ -150,6 +152,30 @@ const FairytalePalaceExterior = memo(function FairytalePalaceExterior({
         <boxGeometry args={[3.12, 0.04, 0.16]} />
         <meshStandardMaterial color="#D8B56D" metalness={0.68} roughness={0.26} />
       </mesh>
+
+      {/* Main Museum Signboard Attached Flush to Central Pavilion */}
+      <group position={[0, 2.1, 0.24]}>
+        <RoundedBox args={[2.56, 0.34, 0.06]} radius={0.015}>
+          <meshStandardMaterial color="#D8B56D" metalness={0.68} roughness={0.26} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.022]}>
+          <boxGeometry args={[2.44, 0.26, 0.028]} />
+          <meshStandardMaterial color="#294B3A" roughness={0.48} />
+        </mesh>
+        <Text
+          position={[0, 0, 0.042]}
+          fontSize={0.112}
+          fontWeight={700}
+          letterSpacing={0.03}
+          maxWidth={2.3}
+          textAlign="center"
+          color="#D8B56D"
+          anchorX="center"
+          anchorY="middle"
+        >
+          MAGICAL FRIENDSHIP MUSEUM
+        </Text>
+      </group>
 
       {/* Central Royal Dome + Champagne Gold Ribs & Finial */}
       <group position={[0, 2.48, -0.02]}>
@@ -216,7 +242,14 @@ const FairytalePalaceExterior = memo(function FairytalePalaceExterior({
       </mesh>
 
       {/* === 4. LARGE PREMIUM WOODEN DOUBLE ENTRANCE DOORS (Preserved Hinge Refs) === */}
-      <group ref={leftDoorRef} position={[-1.02, 0.78, 0.02]}>
+      <group
+        ref={leftDoorRef}
+        position={[-1.02, 0.78, 0.02]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onEnterClick?.();
+        }}
+      >
         <RoundedBox args={[1.02, 1.56, 0.075]} radius={0.015} position={[0.51, 0, 0]}>
           <meshStandardMaterial color="#6A3F26" roughness={0.56} />
         </RoundedBox>
@@ -233,7 +266,14 @@ const FairytalePalaceExterior = memo(function FairytalePalaceExterior({
           <meshStandardMaterial color="#D8B56D" metalness={0.86} roughness={0.2} />
         </mesh>
       </group>
-      <group ref={rightDoorRef} position={[1.02, 0.78, 0.02]}>
+      <group
+        ref={rightDoorRef}
+        position={[1.02, 0.78, 0.02]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onEnterClick?.();
+        }}
+      >
         <RoundedBox args={[1.02, 1.56, 0.075]} radius={0.015} position={[-0.51, 0, 0]}>
           <meshStandardMaterial color="#6A3F26" roughness={0.56} />
         </RoundedBox>

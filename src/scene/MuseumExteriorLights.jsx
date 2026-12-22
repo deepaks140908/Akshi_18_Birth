@@ -50,10 +50,9 @@ function buildPalaceBulbLayout() {
     addVerticalStrand(rx, 2.18, 2.18 - drop, 0.22, count, idx % 3);
   });
 
-  // 2. Central Pavilion Upper Eaves (above entrance portico)
+  // 2. Central Pavilion Upper Eaves (cleanly above signboard at y = 2.42)
   [-1.45, -1.05, -0.65, -0.25, 0.25, 0.65, 1.05, 1.45].forEach((cx, idx) => {
-    const drop = idx % 2 === 0 ? 0.3 : 0.22;
-    addVerticalStrand(cx, 2.42, 2.42 - drop, 0.32, 3, (idx + 1) % 3);
+    addVerticalStrand(cx, 2.44, 2.32, 0.34, 2, (idx + 1) % 3);
   });
 
   // 3. Central Royal Dome Rim Lights

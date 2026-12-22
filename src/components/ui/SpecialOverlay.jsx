@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Sparkles, Volume2, VolumeX } from 'lucide-react';
-import { SPECIAL_QUALITIES } from '../../data/specialQualities';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -12,8 +11,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
  * interactive quality selector pills, and transition to Phase 5.
  */
 export default function SpecialOverlay() {
-  const { backToJourney, enterBook, selectedQualityIndex, museumStage, selectQuality } =
-    useExperience();
+  const { backToJourney, enterBook, museumStage, selectQuality } = useExperience();
   const isMuseumBusy =
     museumStage === 'ENTERING' || museumStage === 'WALKING' || museumStage === 'EXITING';
   const { isAudioEnabled, toggleAudio } = useAmbientAudio();
@@ -28,11 +26,13 @@ export default function SpecialOverlay() {
       const duration = prefersReducedMotion ? 0.05 : 1.0;
       const delay = prefersReducedMotion ? 0 : 0.45;
 
-      gsap.fromTo(
-        headerRef.current,
-        { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
-        { opacity: 1, y: 0, duration, delay, ease: 'power3.out' }
-      );
+      if (headerRef.current) {
+        gsap.fromTo(
+          headerRef.current,
+          { opacity: 0, y: prefersReducedMotion ? 0 : 14 },
+          { opacity: 1, y: 0, duration, delay, ease: 'power3.out' }
+        );
+      }
       gsap.fromTo(
         footerRef.current,
         { opacity: 0, y: prefersReducedMotion ? 0 : 12 },
@@ -69,45 +69,42 @@ export default function SpecialOverlay() {
         </button>
       </header>
 
-      {/* Section Heading & Subtitle */}
-      <section
-        ref={headerRef}
-        className={`journey-hero ${museumStage !== 'EXTERIOR' ? 'is-compact' : ''} ${
-          museumStage !== 'EXTERIOR' && selectedQualityIndex === 4 ? 'is-support-view' : ''
-        }`}
-      >
-        <div className="hero-ornament is-visible">
-          <span className="ornament-line" />
-          <Sparkles size={13} strokeWidth={1.5} className="ornament-icon" />
-          <span className="ornament-line" />
-        </div>
+      {/* Section Heading & Subtitle (Visible only inside museum; hidden outside so exterior stays clean) */}
+      {museumStage !== 'EXTERIOR' && (
+        <section
+          ref={headerRef}
+          className="journey-hero is-compact is-support-view"
+        >
+          <div className="hero-ornament is-visible">
+            <span className="ornament-line" />
+            <Sparkles size={13} strokeWidth={1.5} className="ornament-icon" />
+            <span className="ornament-line" />
+          </div>
 
-        <h1 className="memories-title">THE MAGICAL FRIENDSHIP MUSEUM</h1>
+          <h1 className="memories-title">THE MAGICAL FRIENDSHIP MUSEUM</h1>
 
-        <p className="memories-subtitle">
-          Why You&apos;re So Special — There are so many little things that make you, YOU.
-        </p>
-      </section>
+          <p className="memories-subtitle">
+            Why You&apos;re So Special — There are so many little things that make you, YOU.
+          </p>
+        </section>
+      )}
 
-      {/* Bottom Quality Selector + Next Chapter CTA */}
+      {/* Bottom Enter CTA (No exterior exhibition letters/names outside museum) */}
       <footer
         ref={footerRef}
         className={`journey-footer ${museumStage !== 'EXTERIOR' ? 'is-hidden' : ''}`}
+        style={{ marginTop: 'auto' }}
       >
-        <div className="journey-pills" role="navigation" aria-label="Special qualities">
-          {SPECIAL_QUALITIES.map((quality, index) => (
-            <button
-              key={quality.id}
-              type="button"
-              disabled={isMuseumBusy}
-              className={`memory-pill ${selectedQualityIndex === index ? 'is-active' : ''}`}
-              onClick={() => selectQuality(index)}
-            >
-              <span className="pill-num">{quality.letter}</span>
-              <span>{quality.title}</span>
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          disabled={isMuseumBusy}
+          className="next-chapter-btn"
+          onClick={() => selectQuality(0)}
+          aria-label="Enter the Magical Friendship Museum"
+        >
+          <Sparkles size={14} strokeWidth={1.6} />
+          <span>ENTER THE MUSEUM</span>
+        </button>
 
         <button
           type="button"
