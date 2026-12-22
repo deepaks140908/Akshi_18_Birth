@@ -9,6 +9,7 @@ import {
   SPECIAL_QUALITIES,
   getCircularCameraPose,
   museumCameraState,
+  supportCameraOffset,
 } from '../data/specialQualities';
 import { useExperience } from '../context/ExperienceContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -266,13 +267,31 @@ export default function SpecialUniverse() {
 
     if (museumStage === 'INSIDE') {
       const idx = selectedQualityIndex ?? 0;
-      const pose = getCircularCameraPose(SPECIAL_QUALITIES[idx].angle, isMobile);
+      const q = SPECIAL_QUALITIES[idx];
+      const pose = getCircularCameraPose(q.angle, isMobile);
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.55;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.55;
       if (interiorRef.current) interiorRef.current.visible = true;
       museumCameraState.isMoving = false;
-      museumCameraState.camPos = pose.camPos;
-      museumCameraState.lookAt = pose.lookAt;
+      if (idx === 4 && (supportCameraOffset.zoom !== 0 || supportCameraOffset.lookShiftX !== 0)) {
+        const dirX = Math.sin(q.angle);
+        const dirZ = -Math.cos(q.angle);
+        const rightX = Math.cos(q.angle);
+        const rightZ = Math.sin(q.angle);
+        museumCameraState.camPos = [
+          pose.camPos[0] + dirX * supportCameraOffset.zoom,
+          pose.camPos[1] - supportCameraOffset.zoom * 0.18,
+          pose.camPos[2] + dirZ * supportCameraOffset.zoom,
+        ];
+        museumCameraState.lookAt = [
+          pose.lookAt[0] + rightX * supportCameraOffset.lookShiftX,
+          pose.lookAt[1] + supportCameraOffset.lookShiftY,
+          pose.lookAt[2] + rightZ * supportCameraOffset.lookShiftX,
+        ];
+      } else {
+        museumCameraState.camPos = pose.camPos;
+        museumCameraState.lookAt = pose.lookAt;
+      }
       return;
     }
 

@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { useMotherSonTextures } from './RealisticMotherSon3D';
+import { supportCameraOffset } from '../data/specialQualities';
 
 function easeInOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -10,642 +10,456 @@ function easeInOutCubic(p) {
 }
 
 /**
- * Creates smooth contoured limb geometries and subtle woven casual fabric textures
- * so both characters have natural human silhouettes instead of cylindrical mannequins.
+ * Generates lightweight procedural wax textures, sculpted teardrop flame geometry,
+ * and melted candle rim geometry.
  */
-function createSupportCharacterExtras() {
-  // Contoured trouser leg (hip -> thigh -> knee -> tapered calf -> ankle)
-  const legPts = [
-    new THREE.Vector2(0.0, -0.31),
-    new THREE.Vector2(0.028, -0.3),
-    new THREE.Vector2(0.036, -0.2),
-    new THREE.Vector2(0.04, -0.14),
-    new THREE.Vector2(0.047, -0.04),
-    new THREE.Vector2(0.048, 0.0),
-    new THREE.Vector2(0.0, 0.01),
-  ];
-  const contouredLegGeo = new THREE.LatheGeometry(legPts, 14);
-
-  // Contoured forearm (elbow -> fuller forearm -> tapered wrist)
-  const forearmPts = [
-    new THREE.Vector2(0.0, -0.145),
-    new THREE.Vector2(0.018, -0.14),
-    new THREE.Vector2(0.024, -0.075),
-    new THREE.Vector2(0.027, -0.01),
+function createCandleAssets() {
+  // Natural teardrop flame profile
+  const flamePts = [
     new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.015, 0.008),
+    new THREE.Vector2(0.019, 0.024),
+    new THREE.Vector2(0.014, 0.044),
+    new THREE.Vector2(0.006, 0.064),
+    new THREE.Vector2(0.0, 0.076),
   ];
-  const contouredForearmGeo = new THREE.LatheGeometry(forearmPts, 12);
+  const flameGeo = new THREE.LatheGeometry(flamePts, 14);
 
-  const makeFabricTex = (baseHex, foldLight, foldDark) => {
+  const makeWaxTex = (baseHex, warmShade) => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = baseHex;
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, warmShade);
+    grad.addColorStop(0.35, baseHex);
+    grad.addColorStop(1, baseHex);
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 256);
-    for (let x = 0; x < 256; x += 20) {
-      const grad = ctx.createLinearGradient(x, 0, x + 20, 0);
-      grad.addColorStop(0, foldLight);
-      grad.addColorStop(0.5, foldDark);
-      grad.addColorStop(1, foldLight);
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, 20, 256);
-    }
-    for (let y = 0; y < 256; y += 4) {
-      ctx.fillStyle = 'rgba(255,255,255,0.03)';
-      ctx.fillRect(0, y, 256, 1);
+    for (let i = 0; i < 650; i += 1) {
+      const x = (i * 73) % 256;
+      const y = (i * 149) % 256;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.08)' : 'rgba(205,175,135,0.06)';
+      ctx.fillRect(x, y, 2, 3);
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   };
 
-  const climberTopTex = makeFabricTex('#C67656', 'rgba(255,232,216,0.12)', 'rgba(110,48,28,0.14)');
-  const helperTopTex = makeFabricTex('#5B8E7A', 'rgba(220,248,236,0.12)', 'rgba(32,68,54,0.14)');
+  const creamWaxTex = makeWaxTex('#F6E9D2', '#FFF4DF');
+  const ivoryWaxTex = makeWaxTex('#FFF8EC', '#FFFFFF');
 
-  return { contouredLegGeo, contouredForearmGeo, climberTopTex, helperTopTex };
+  return { flameGeo, creamWaxTex, ivoryWaxTex };
 }
 
 /**
- * Exhibition 5: "MY BIGGEST SUPPORT"
- * Compact circular green platform with a warm golden sunrise backdrop and
- * two natural 3D human characters: one slightly lowers its body and extends a hand,
- * the other holds it, gets helped upright, and both stand side by side smiling.
+ * Reusable Realistic 3D Candle with Gold-Detailed Holder, Melted Wax Drips, Wick & Teardrop Flame.
+ */
+const RealisticCandle = memo(function RealisticCandle({
+  position,
+  height,
+  radius,
+  waxTex,
+  flameGeo,
+  flameRef,
+  lightRef,
+  emberRef,
+  lightColor = '#FFCF7A',
+}) {
+  const holderTopY = 0.058;
+  const candleCenterY = holderTopY + height / 2;
+  const topY = holderTopY + height;
+
+  return (
+    <group position={position}>
+      {/* Gold-Detailed Candle Holder */}
+      <mesh position={[0, 0.012, 0]}>
+        <cylinderGeometry args={[radius + 0.042, radius + 0.052, 0.024, 24]} />
+        <meshStandardMaterial color="#D8B56D" metalness={0.82} roughness={0.24} />
+      </mesh>
+      <mesh position={[0, 0.034, 0]}>
+        <cylinderGeometry args={[radius + 0.026, radius + 0.038, 0.022, 24]} />
+        <meshStandardMaterial color="#294B3A" roughness={0.48} />
+      </mesh>
+      <mesh position={[0, 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius + 0.024, 0.008, 8, 24]} />
+        <meshStandardMaterial color="#D8B56D" metalness={0.85} roughness={0.22} />
+      </mesh>
+
+      {/* Main Wax Body */}
+      <mesh position={[0, candleCenterY, 0]}>
+        <cylinderGeometry args={[radius * 0.97, radius, height, 24]} />
+        <meshPhysicalMaterial
+          map={waxTex}
+          roughness={0.38}
+          sheen={0.35}
+          sheenColor="#FFE9C8"
+          clearcoat={0.1}
+        />
+      </mesh>
+
+      {/* Slightly Concave Melted Wax Rim & Pool at Top */}
+      <mesh position={[0, topY - 0.002, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius * 0.78, 0.013, 8, 24]} />
+        <meshPhysicalMaterial map={waxTex} roughness={0.32} clearcoat={0.2} />
+      </mesh>
+      <mesh position={[0, topY - 0.005, 0]}>
+        <cylinderGeometry args={[radius * 0.74, radius * 0.74, 0.008, 18]} />
+        <meshPhysicalMaterial color="#FCEFD9" roughness={0.22} clearcoat={0.35} />
+      </mesh>
+
+      {/* Natural Melted Wax Drips Around the Rim */}
+      {[
+        { angle: 0.3, len: 0.055, r: 0.009 },
+        { angle: 1.9, len: 0.042, r: 0.008 },
+        { angle: 3.7, len: 0.064, r: 0.0095 },
+        { angle: 5.1, len: 0.036, r: 0.0075 },
+      ].map((d, idx) => (
+        <group key={idx} position={[Math.sin(d.angle) * (radius * 0.96), topY - d.len * 0.5, Math.cos(d.angle) * (radius * 0.96)]}>
+          <mesh>
+            <capsuleGeometry args={[d.r, d.len, 4, 8]} />
+            <meshPhysicalMaterial map={waxTex} roughness={0.3} clearcoat={0.25} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Braided Cotton Wick */}
+      <mesh position={[0, topY + 0.013, 0]}>
+        <cylinderGeometry args={[0.0042, 0.0048, 0.03, 8]} />
+        <meshStandardMaterial color="#241B16" roughness={0.85} />
+      </mesh>
+
+      {/* Glowing Ember Tip (visible when extinguished / relighting) */}
+      {emberRef && (
+        <mesh ref={emberRef} position={[0, topY + 0.028, 0]} visible={false}>
+          <sphereGeometry args={[0.0075, 8, 8]} />
+          <meshStandardMaterial color="#FF4518" emissive="#FF551A" emissiveIntensity={2.2} toneMapped={false} />
+        </mesh>
+      )}
+
+      {/* Natural Teardrop Flame (Outer Amber-Orange + Inner Bright Core) */}
+      <group ref={flameRef} position={[0, topY + 0.025, 0]}>
+        <mesh geometry={flameGeo}>
+          <meshStandardMaterial
+            color="#FFA233"
+            emissive="#FF7B1A"
+            emissiveIntensity={1.65}
+            transparent
+            opacity={0.9}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh geometry={flameGeo} position={[0, 0.004, 0]} scale={[0.56, 0.64, 0.56]}>
+          <meshStandardMaterial
+            color="#FFF9DC"
+            emissive="#FFE794"
+            emissiveIntensity={2.1}
+            toneMapped={false}
+          />
+        </mesh>
+        <pointLight ref={lightRef} position={[0, 0.04, 0.03]} color={lightColor} intensity={1.0} distance={2.8} decay={2} />
+      </group>
+    </group>
+  );
+});
+
+/**
+ * Exhibition 5: "MY BIGGEST SUPPORT" — "A Light That Never Leaves"
+ * Two realistic 3D candles on the compact circular green platform.
+ * Candle 1 fades & goes out -> ember & smoke trail -> Candle 2 burns steadily ->
+ * tiny magical spark travels from Candle 2 to Candle 1's wick -> Candle 1 relights ->
+ * both burn together illuminating the platform in warm golden light.
  */
 const BiggestSupportExhibit = memo(function BiggestSupportExhibit({ isActive, isSceneActive }) {
   const prefersReducedMotion = useReducedMotion();
-  const assets = useMotherSonTextures();
-  const extras = useMemo(() => createSupportCharacterExtras(), []);
+  const assets = useMemo(() => createCandleAssets(), []);
 
   useEffect(() => {
     return () => {
-      extras.contouredLegGeo.dispose();
-      extras.contouredForearmGeo.dispose();
-      extras.climberTopTex.dispose();
-      extras.helperTopTex.dispose();
+      assets.flameGeo.dispose();
+      assets.creamWaxTex.dispose();
+      assets.ivoryWaxTex.dispose();
     };
-  }, [extras]);
+  }, [assets]);
 
-  const {
-    femaleHeadGeo,
-    maleHeadGeo,
-    femaleCrownHairGeo,
-    femaleBackHairGeo,
-    maleCrownHairGeo,
-    maleBackHairGeo,
-    femaleTorsoGeo,
-    maleTorsoGeo,
-    browGeo,
-    skinTex,
-    irisTex,
-    hairTex,
-  } = assets;
-
-  const { contouredLegGeo, contouredForearmGeo, climberTopTex, helperTopTex } = extras;
-
-  // Character 2 (Climber - starts slightly lower on the left)
-  const climberRef = useRef(null);
-  const climberTorsoRef = useRef(null);
-  const climberHeadRef = useRef(null);
-  const cArmLRef = useRef(null);
-  const cArmRRef = useRef(null);
-  const cLegLRef = useRef(null);
-  const cLegRRef = useRef(null);
-  const cLidLRef = useRef(null);
-  const cLidRRef = useRef(null);
-
-  // Character 1 (Helper - stands above on the right)
-  const helperRef = useRef(null);
-  const helperTorsoRef = useRef(null);
-  const helperHeadRef = useRef(null);
-  const hArmLRef = useRef(null);
-  const hArmRRef = useRef(null);
-  const hLidLRef = useRef(null);
-  const hLidRRef = useRef(null);
-
-  const sunriseLightRef = useRef(null);
+  const flame1Ref = useRef(null);
+  const flame2Ref = useRef(null);
+  const light1Ref = useRef(null);
+  const light2Ref = useRef(null);
+  const ember1Ref = useRef(null);
+  const sparkRef = useRef(null);
+  const smokeRefs = useRef([]);
   const seqTimeRef = useRef(0);
+
+  // Candle positions & wick coordinates (local to <group position={[0, 0.1, 0]}>)
+  // Candle 1 (left, shorter warm cream): topY = 0.058 + 0.25 = 0.308, wickTop = 0.335
+  // Candle 2 (right, taller ivory): topY = 0.058 + 0.32 = 0.378, wickTop = 0.405
+  const c1Wick = [-0.14, 0.336, 0.02];
+  const c2Wick = [0.14, 0.406, -0.01];
 
   useEffect(() => {
     if (!isActive) {
       seqTimeRef.current = 0;
+      supportCameraOffset.zoom = 0;
+      supportCameraOffset.lookShiftX = 0;
+      supportCameraOffset.lookShiftY = 0;
     }
+    return () => {
+      supportCameraOffset.zoom = 0;
+      supportCameraOffset.lookShiftX = 0;
+      supportCameraOffset.lookShiftY = 0;
+    };
   }, [isActive]);
 
   useFrame(({ clock }, delta) => {
     if (!isSceneActive) return;
     const t = clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
-    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-6 * dt);
+    const smooth = prefersReducedMotion ? 1 : 1 - Math.exp(-5 * dt);
 
-    // Subtle natural blinking
-    const blinkC = !prefersReducedMotion && t % 4.0 > 3.86 ? 1.0 : 0.08;
-    const blinkH = !prefersReducedMotion && (t + 1.7) % 4.3 > 4.16 ? 1.0 : 0.08;
-    if (cLidLRef.current) cLidLRef.current.scale.y = blinkC;
-    if (cLidRRef.current) cLidRRef.current.scale.y = blinkC;
-    if (hLidLRef.current) hLidLRef.current.scale.y = blinkH;
-    if (hLidRRef.current) hLidRRef.current.scale.y = blinkH;
+    // Organic candle flame flicker
+    const flicker1 = 0.94 + Math.sin(t * 11.3) * 0.05 + Math.sin(t * 17.7) * 0.03;
+    const flicker2 = 0.95 + Math.sin(t * 10.1 + 1.4) * 0.05 + Math.sin(t * 16.3) * 0.03;
+    const sway1 = Math.sin(t * 5.2) * 0.05;
+    const sway2 = Math.sin(t * 4.8 + 1.1) * 0.045;
 
-    if (sunriseLightRef.current) {
-      const targetIntensity =
-        !isActive ? 0.35 : prefersReducedMotion || seqTimeRef.current >= 3.8 ? 1.55 : 0.65;
-      sunriseLightRef.current.intensity = THREE.MathUtils.lerp(
-        sunriseLightRef.current.intensity,
-        targetIntensity,
-        smooth
-      );
-    }
-
-    if (!isActive) {
-      if (climberRef.current) {
-        climberRef.current.position.set(-0.22, 0.065, 0.06);
-        climberRef.current.rotation.y = 0.42;
+    if (!isActive || prefersReducedMotion) {
+      if (flame1Ref.current) {
+        flame1Ref.current.visible = true;
+        flame1Ref.current.scale.set(0.95, 1.0 * flicker1, 0.95);
+        flame1Ref.current.rotation.z = sway1;
       }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.set(0.12, 0, 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.1, 0.22, 0);
-      if (cArmLRef.current) cArmLRef.current.rotation.set(0.05, 0, 0.12);
-      if (cArmRRef.current) cArmRRef.current.rotation.set(-0.18, 0, -0.14);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = -0.18;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0.14;
-
-      if (helperRef.current) {
-        helperRef.current.position.set(0.16, 0.175, 0.02);
-        helperRef.current.rotation.y = -0.35;
+      if (flame2Ref.current) {
+        flame2Ref.current.visible = true;
+        flame2Ref.current.scale.set(1.0, 1.05 * flicker2, 1.0);
+        flame2Ref.current.rotation.z = sway2;
       }
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.set(0.04, 0, 0);
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0.1, -0.18, 0);
-      if (hArmLRef.current) hArmLRef.current.rotation.set(-0.1, 0, 0.14);
-      if (hArmRRef.current) hArmRRef.current.rotation.set(0.05, 0, -0.12);
-      return;
-    }
-
-    if (prefersReducedMotion) {
-      if (climberRef.current) {
-        climberRef.current.position.set(-0.07, 0.175, 0.04);
-        climberRef.current.rotation.y = 0.22;
-      }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.set(0, 0, 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, 0.22, 0);
-      if (cArmRRef.current) cArmRRef.current.rotation.set(0.05, 0, -0.12);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = 0;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0;
-
-      if (helperRef.current) {
-        helperRef.current.position.set(0.16, 0.175, 0.02);
-        helperRef.current.rotation.y = -0.22;
-      }
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, -0.22, 0);
-      if (hArmLRef.current) hArmLRef.current.rotation.set(0.05, 0, 0.12);
+      if (light1Ref.current) light1Ref.current.intensity = 1.05;
+      if (light2Ref.current) light2Ref.current.intensity = 1.15;
+      if (ember1Ref.current) ember1Ref.current.visible = false;
+      if (sparkRef.current) sparkRef.current.visible = false;
+      smokeRefs.current.forEach((s) => {
+        if (s) s.visible = false;
+      });
+      supportCameraOffset.zoom = 0;
+      supportCameraOffset.lookShiftX = 0;
+      supportCameraOffset.lookShiftY = 0;
       return;
     }
 
     seqTimeRef.current += dt;
     const st = seqTimeRef.current;
 
-    // 0.0..1.2s: Helper slightly lowers body & extends hand; Climber reaches out
-    if (st < 1.2) {
-      const p = easeInOutCubic(st / 1.2);
-      if (helperRef.current) {
-        helperRef.current.position.set(0.16, THREE.MathUtils.lerp(0.175, 0.145, p), 0.02);
-        helperRef.current.rotation.y = -0.35;
-      }
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.04, 0.22, p);
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0.14, -0.24, 0);
-      if (hArmLRef.current) {
-        hArmLRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.1, -0.88, p),
-          0,
-          THREE.MathUtils.lerp(0.14, 0.42, p)
-        );
-      }
+    // Candle 2 burns steadily throughout the entire sequence
+    if (flame2Ref.current) {
+      flame2Ref.current.visible = true;
+      flame2Ref.current.scale.set(1.0, 1.08 * flicker2, 1.0);
+      flame2Ref.current.rotation.z = sway2;
+    }
+    if (light2Ref.current) {
+      light2Ref.current.intensity = st >= 9.6 ? 1.35 : 1.1;
+    }
 
-      if (climberRef.current) {
-        climberRef.current.position.set(
-          THREE.MathUtils.lerp(-0.22, -0.18, p),
-          THREE.MathUtils.lerp(0.065, 0.09, p),
-          0.06
-        );
-        climberRef.current.rotation.y = 0.42;
-      }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.12, 0.2, p);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(-0.14, 0.24, 0);
-      if (cArmRRef.current) {
-        cArmRRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.18, -1.24, p),
-          0,
-          THREE.MathUtils.lerp(-0.14, -0.36, p)
-        );
-      }
-    }
-    // 1.2..2.1s: Smooth hand contact — both hold hands steadily
-    else if (st < 2.1) {
-      const p = easeInOutCubic((st - 1.2) / 0.9);
-      if (helperRef.current) helperRef.current.position.set(0.16, 0.145, 0.02);
-      if (hArmLRef.current) hArmLRef.current.rotation.set(-0.88 - p * 0.06, 0, 0.42 + p * 0.05);
-      if (cArmRRef.current) cArmRRef.current.rotation.set(-1.24 - p * 0.06, 0, -0.36 - p * 0.05);
-    }
-    // 2.1..3.8s: Helper gently rises upright & helps Climber stand upright on the platform
-    else if (st < 3.8) {
-      const p = easeInOutCubic((st - 2.1) / 1.7);
-      if (helperRef.current) {
-        helperRef.current.position.set(0.16, THREE.MathUtils.lerp(0.145, 0.175, p), 0.02);
-      }
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.22, 0.0, p);
-      if (hArmLRef.current) {
-        hArmLRef.current.rotation.set(
-          THREE.MathUtils.lerp(-0.94, -0.42, p),
-          0,
-          THREE.MathUtils.lerp(0.47, 0.2, p)
-        );
-      }
+    let targetZoom = 0;
+    let targetShiftX = 0;
+    let targetShiftY = 0.08;
 
-      if (climberRef.current) {
-        climberRef.current.position.set(
-          THREE.MathUtils.lerp(-0.18, -0.07, p),
-          THREE.MathUtils.lerp(0.09, 0.175, p),
-          THREE.MathUtils.lerp(0.06, 0.04, p)
-        );
-        climberRef.current.rotation.y = THREE.MathUtils.lerp(0.42, 0.22, p);
+    // 0.0..1.6s: Both candles burning with natural flames (medium-wide shot)
+    if (st < 1.6) {
+      if (flame1Ref.current) {
+        flame1Ref.current.visible = true;
+        flame1Ref.current.scale.set(0.95, 1.0 * flicker1, 0.95);
+        flame1Ref.current.rotation.z = sway1;
       }
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = THREE.MathUtils.lerp(0.2, 0.0, p);
-      const stepStride = Math.sin(p * Math.PI * 2) * 0.22;
-      if (cLegLRef.current) cLegLRef.current.rotation.x = stepStride;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = -stepStride;
-      if (cArmRRef.current) {
-        cArmRRef.current.rotation.set(
-          THREE.MathUtils.lerp(-1.3, -0.45, p),
-          0,
-          THREE.MathUtils.lerp(-0.41, -0.18, p)
-        );
-      }
+      if (light1Ref.current) light1Ref.current.intensity = 1.0;
+      if (ember1Ref.current) ember1Ref.current.visible = false;
+      if (sparkRef.current) sparkRef.current.visible = false;
+      smokeRefs.current.forEach((s) => {
+        if (s) s.visible = false;
+      });
     }
-    // 3.8..4.8s: Release hands smoothly, stand side by side & exchange a happy smile
-    else if (st < 4.8) {
-      const p = easeInOutCubic((st - 3.8) / 1.0);
-      if (cLegLRef.current) cLegLRef.current.rotation.x = 0;
-      if (cLegRRef.current) cLegRRef.current.rotation.x = 0;
-      if (cArmRRef.current) {
-        cArmRRef.current.rotation.set(THREE.MathUtils.lerp(-0.45, 0.05, p), 0, THREE.MathUtils.lerp(-0.18, -0.12, p));
+    // 1.6..3.4s: First candle's flame slowly weakens, flickers & goes out; camera moves closer
+    else if (st < 3.4) {
+      const p = easeInOutCubic((st - 1.6) / 1.8);
+      const dieFlicker = Math.max(0.02, (1 - p) * (0.85 + Math.sin(t * 24) * 0.22));
+      if (flame1Ref.current) {
+        flame1Ref.current.visible = p < 0.96;
+        flame1Ref.current.scale.set(dieFlicker * 0.8, dieFlicker * 1.1, dieFlicker * 0.8);
+        flame1Ref.current.rotation.z = Math.sin(t * 16) * 0.14;
       }
-      if (hArmLRef.current) {
-        hArmLRef.current.rotation.set(THREE.MathUtils.lerp(-0.42, 0.05, p), 0, THREE.MathUtils.lerp(0.2, 0.12, p));
-      }
-      if (helperRef.current) helperRef.current.rotation.y = THREE.MathUtils.lerp(-0.35, -0.22, p);
-      if (helperHeadRef.current) helperHeadRef.current.rotation.set(0, THREE.MathUtils.lerp(-0.24, -0.24, p), 0);
-      if (climberHeadRef.current) climberHeadRef.current.rotation.set(0, 0.24, 0);
+      if (light1Ref.current) light1Ref.current.intensity = (1 - p) * 0.9;
+      if (ember1Ref.current) ember1Ref.current.visible = p > 0.78;
+      targetZoom = 0.28 * p;
+      targetShiftX = -0.06 * p;
+      targetShiftY = 0.1;
     }
-    // 4.8s+: Side by side exchanging a happy smile with warm golden light behind them
+    // 3.4..6.0s: First candle extinguished (ember + smoke trail); camera shows second candle clearly
+    else if (st < 6.0) {
+      const p = (st - 3.4) / 2.6;
+      if (flame1Ref.current) flame1Ref.current.visible = false;
+      if (light1Ref.current) light1Ref.current.intensity = 0;
+      if (ember1Ref.current) {
+        ember1Ref.current.visible = true;
+        const pulse = 0.7 + Math.sin(t * 6) * 0.3;
+        ember1Ref.current.scale.setScalar(0.85 + pulse * 0.2);
+      }
+      // Delicate rising smoke trail
+      smokeRefs.current.forEach((s, idx) => {
+        if (!s) return;
+        s.visible = true;
+        const sp = ((st - 3.4) * 0.55 + idx * 0.2) % 1;
+        s.position.set(
+          c1Wick[0] + Math.sin(t * 2.2 + idx) * 0.018 * sp,
+          c1Wick[1] + 0.02 + sp * 0.18,
+          c1Wick[2] + Math.cos(t * 1.8 + idx) * 0.012 * sp
+        );
+        s.scale.setScalar(0.5 + sp * 1.2);
+        s.material.opacity = (1 - sp) * 0.34 * (1 - Math.max(0, (p - 0.8) / 0.2));
+      });
+      targetZoom = 0.32;
+      targetShiftX = THREE.MathUtils.lerp(-0.06, 0.1, easeInOutCubic(Math.min(1, p * 1.3)));
+      targetShiftY = 0.12;
+    }
+    // 6.0..7.8s: Tiny magical spark travels from second candle's flame to first candle's wick
+    else if (st < 7.8) {
+      const p = easeInOutCubic((st - 6.0) / 1.8);
+      if (flame1Ref.current) flame1Ref.current.visible = false;
+      if (light1Ref.current) light1Ref.current.intensity = 0;
+      if (ember1Ref.current) ember1Ref.current.visible = true;
+      smokeRefs.current.forEach((s) => {
+        if (s) s.visible = false;
+      });
+
+      if (sparkRef.current) {
+        sparkRef.current.visible = true;
+        sparkRef.current.position.set(
+          THREE.MathUtils.lerp(c2Wick[0], c1Wick[0], p),
+          THREE.MathUtils.lerp(c2Wick[1] + 0.03, c1Wick[1] + 0.005, p) + Math.sin(p * Math.PI) * 0.085,
+          THREE.MathUtils.lerp(c2Wick[2], c1Wick[2], p)
+        );
+        sparkRef.current.scale.setScalar(0.85 + Math.sin(t * 22) * 0.22);
+      }
+      targetZoom = 0.34;
+      targetShiftX = THREE.MathUtils.lerp(0.1, -0.1, p);
+      targetShiftY = 0.12;
+    }
+    // 7.8..9.6s: First candle's wick glows red -> small flame appears & grows into stable flame
+    else if (st < 9.6) {
+      const p = (st - 7.8) / 1.8;
+      if (sparkRef.current) sparkRef.current.visible = false;
+      if (ember1Ref.current) {
+        ember1Ref.current.visible = p < 0.45;
+        ember1Ref.current.scale.setScalar(1.25);
+      }
+      const grow = easeInOutCubic(Math.max(0, (p - 0.18) / 0.82));
+      if (flame1Ref.current) {
+        flame1Ref.current.visible = p >= 0.18;
+        flame1Ref.current.scale.set(0.95 * grow, 1.0 * grow * flicker1, 0.95 * grow);
+        flame1Ref.current.rotation.z = sway1;
+      }
+      if (light1Ref.current) light1Ref.current.intensity = grow * 1.15;
+      targetZoom = THREE.MathUtils.lerp(0.34, 0.16, easeInOutCubic(p));
+      targetShiftX = THREE.MathUtils.lerp(-0.1, 0, easeInOutCubic(p));
+      targetShiftY = 0.1;
+    }
+    // 9.6s+: Both candles burn together, gently illuminating the entire small platform
     else {
-      const breathe = Math.sin(t * 1.8) * 0.014;
-      if (climberTorsoRef.current) climberTorsoRef.current.rotation.x = breathe;
-      if (helperTorsoRef.current) helperTorsoRef.current.rotation.x = -breathe;
-      if (climberHeadRef.current) climberHeadRef.current.rotation.y = 0.24 + breathe * 0.8;
-      if (helperHeadRef.current) helperHeadRef.current.rotation.y = -0.24 - breathe * 0.8;
+      if (sparkRef.current) sparkRef.current.visible = false;
+      if (ember1Ref.current) ember1Ref.current.visible = false;
+      smokeRefs.current.forEach((s) => {
+        if (s) s.visible = false;
+      });
+      if (flame1Ref.current) {
+        flame1Ref.current.visible = true;
+        flame1Ref.current.scale.set(0.98, 1.04 * flicker1, 0.98);
+        flame1Ref.current.rotation.z = sway1;
+      }
+      if (light1Ref.current) light1Ref.current.intensity = 1.25;
+      targetZoom = 0;
+      targetShiftX = 0;
+      targetShiftY = 0.08;
     }
+
+    supportCameraOffset.zoom = THREE.MathUtils.lerp(supportCameraOffset.zoom, targetZoom, smooth);
+    supportCameraOffset.lookShiftX = THREE.MathUtils.lerp(supportCameraOffset.lookShiftX, targetShiftX, smooth);
+    supportCameraOffset.lookShiftY = THREE.MathUtils.lerp(supportCameraOffset.lookShiftY, targetShiftY, smooth);
   });
 
   return (
     <group position={[0, 0.1, 0]}>
-      {/* Subtle Warm Golden Sunrise in Background */}
-      <group position={[0.04, 0.46, -0.38]}>
-        <mesh>
-          <circleGeometry args={[0.16, 24]} />
-          <meshBasicMaterial color="#FFE19C" />
-        </mesh>
-        <mesh position={[0, 0, -0.005]}>
-          <circleGeometry args={[0.28, 24]} />
-          <meshBasicMaterial color="#FFD580" transparent opacity={0.28} />
-        </mesh>
-        <pointLight ref={sunriseLightRef} position={[0, 0.05, 0.28]} color="#FFD78A" intensity={0.35} distance={3.5} decay={2} />
-      </group>
-
       {/* Existing Small Circular Green Platform */}
       <group position={[0, 0, 0.02]}>
         <mesh position={[0, 0.025, 0]}>
           <cylinderGeometry args={[0.52, 0.56, 0.05, 28]} />
           <meshStandardMaterial color="#6DA356" roughness={0.88} />
         </mesh>
-        <mesh position={[-0.18, 0.055, 0.04]} scale={[1.1, 0.45, 0.95]}>
-          <sphereGeometry args={[0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <mesh position={[0, 0.052, 0]}>
+          <cylinderGeometry args={[0.45, 0.49, 0.014, 24]} />
           <meshStandardMaterial color="#78AE60" roughness={0.86} />
         </mesh>
-        <mesh position={[0.06, 0.09, 0.0]} scale={[1.15, 0.45, 1.0]}>
-          <cylinderGeometry args={[0.28, 0.36, 0.2, 24]} />
-          <meshStandardMaterial color="#7EB465" roughness={0.85} />
-        </mesh>
         {[
-          [-0.36, 0.055, 0.2, '#FFF3B0'],
-          [0.36, 0.055, 0.22, '#F4A6B8'],
-          [-0.28, 0.065, -0.2, '#FFD78A'],
+          [-0.36, 0.06, 0.18, '#FFF3B0'],
+          [0.36, 0.06, 0.18, '#F4A6B8'],
+          [-0.3, 0.06, -0.22, '#FFD78A'],
+          [0.32, 0.06, -0.2, '#FFF3B0'],
         ].map(([fx, fy, fz, fc], idx) => (
           <mesh key={idx} position={[fx, fy, fz]}>
-            <sphereGeometry args={[0.028, 8, 8]} />
+            <sphereGeometry args={[0.026, 8, 8]} />
             <meshStandardMaterial color={fc} roughness={0.65} />
           </mesh>
         ))}
       </group>
 
-      {/* CHARACTER 2: Climber (Terracotta Knit Henley & Dark Chinos, Contoured Limbs & 5-Finger Hands) */}
-      <group ref={climberRef} position={[-0.22, 0.065, 0.06]} rotation={[0, 0.42, 0]} scale={0.55}>
-        {[
-          { ref: cLegLRef, x: -0.065 },
-          { ref: cLegRRef, x: 0.065 },
-        ].map(({ ref, x }) => (
-          <group key={x} ref={ref} position={[x, 0.36, 0]}>
-            <mesh geometry={contouredLegGeo}>
-              <meshStandardMaterial color="#36302B" roughness={0.76} />
-            </mesh>
-            <mesh position={[0, -0.32, 0.025]} scale={[0.84, 0.52, 1.42]}>
-              <sphereGeometry args={[0.032, 10, 8]} />
-              <meshStandardMaterial color="#4E3426" roughness={0.55} />
-            </mesh>
-          </group>
-        ))}
+      {/* Candle 1 (Left): Slightly Shorter Warm Cream Candle (Fades Out & Relights) */}
+      <RealisticCandle
+        position={[-0.14, 0.058, 0.02]}
+        height={0.25}
+        radius={0.065}
+        waxTex={assets.creamWaxTex}
+        flameGeo={assets.flameGeo}
+        flameRef={flame1Ref}
+        lightRef={light1Ref}
+        emberRef={ember1Ref}
+        lightColor="#FFCC70"
+      />
 
-        <group ref={climberTorsoRef} position={[0, 0.36, 0]}>
-          {/* Waistband */}
-          <mesh position={[0, 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.088, 0.012, 6, 18]} />
-            <meshStandardMaterial color="#2C2621" roughness={0.7} />
-          </mesh>
-          <mesh geometry={maleTorsoGeo} scale={[1.05, 1.02, 0.74]}>
-            <meshPhysicalMaterial map={climberTopTex} roughness={0.7} sheen={0.28} sheenColor="#FFD6C2" />
-          </mesh>
-          {/* Henley Placket & Collar */}
-          <mesh position={[0, 0.25, 0.082]}>
-            <boxGeometry args={[0.018, 0.14, 0.008]} />
-            <meshStandardMaterial color="#A85B3E" roughness={0.68} />
-          </mesh>
-          <mesh position={[0, 0.34, 0.008]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.04, 0.0085, 6, 16]} />
-            <meshStandardMaterial color="#A85B3E" roughness={0.68} />
-          </mesh>
-          <mesh position={[0, 0.375, 0.006]}>
-            <cylinderGeometry args={[0.034, 0.04, 0.075, 12]} />
-            <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-          </mesh>
+      {/* Candle 2 (Right): Slightly Taller Ivory Candle (Burns Steadily & Shares Its Light) */}
+      <RealisticCandle
+        position={[0.14, 0.058, -0.01]}
+        height={0.32}
+        radius={0.068}
+        waxTex={assets.ivoryWaxTex}
+        flameGeo={assets.flameGeo}
+        flameRef={flame2Ref}
+        lightRef={light2Ref}
+        lightColor="#FFD584"
+      />
 
-          <group ref={climberHeadRef} position={[0, 0.46, 0.008]}>
-            <mesh geometry={maleHeadGeo} scale={[0.98, 1.0, 1.0]}>
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} sheen={0.2} sheenColor="#F4C7AA" />
-            </mesh>
-            <mesh position={[0, 0.004, 0.09]} rotation={[-0.22, 0, 0]}>
-              <capsuleGeometry args={[0.0062, 0.022, 4, 8]} />
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} />
-            </mesh>
-            <mesh position={[0, -0.011, 0.096]} scale={[1.1, 0.82, 0.88]}>
-              <sphereGeometry args={[0.0086, 8, 8]} />
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} />
-            </mesh>
-            {[-0.088, 0.088].map((ex) => (
-              <mesh key={ex} position={[ex, 0.002, -0.005]} scale={[0.42, 0.95, 0.65]}>
-                <sphereGeometry args={[0.019, 8, 8]} />
-                <meshPhysicalMaterial map={skinTex} roughness={0.58} />
-              </mesh>
-            ))}
-            {[-0.031, 0.031].map((ex, idx) => (
-              <group key={ex} position={[ex, 0.016, 0.08]}>
-                <mesh scale={[1.15, 0.85, 0.9]}>
-                  <sphereGeometry args={[0.012, 12, 10]} />
-                  <meshStandardMaterial color="#F7F2EC" roughness={0.2} />
-                </mesh>
-                <mesh position={[0, 0, 0.0104]}>
-                  <circleGeometry args={[0.007, 14]} />
-                  <meshStandardMaterial map={irisTex} roughness={0.18} />
-                </mesh>
-                <mesh position={[0, 0.0054, 0.0058]} rotation={[0.2, 0, 0]}>
-                  <torusGeometry args={[0.011, 0.0016, 4, 10, Math.PI]} />
-                  <meshStandardMaterial color="#18100C" roughness={0.7} />
-                </mesh>
-                <mesh
-                  ref={idx === 0 ? cLidLRef : cLidRRef}
-                  position={[0, 0.0015, 0.0018]}
-                  scale={[1.18, 0.08, 1.0]}
-                >
-                  <sphereGeometry args={[0.0128, 10, 8]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-              </group>
-            ))}
-            <mesh geometry={browGeo} position={[-0.031, 0.035, 0.086]} rotation={[0, -0.15, 0.02]}>
-              <meshStandardMaterial color="#1B1310" roughness={0.82} />
-            </mesh>
-            <mesh geometry={browGeo} position={[0.031, 0.035, 0.086]} rotation={[0, 0.15, -0.02]}>
-              <meshStandardMaterial color="#1B1310" roughness={0.82} />
-            </mesh>
-            <mesh position={[0, -0.036, 0.084]} rotation={[0.08, 0, Math.PI]}>
-              <torusGeometry args={[0.016, 0.0032, 6, 12, Math.PI]} />
-              <meshStandardMaterial color="#9E5B54" roughness={0.48} />
-            </mesh>
-            <mesh position={[0, -0.038, 0.083]} scale={[1.2, 0.52, 0.65]}>
-              <sphereGeometry args={[0.0092, 10, 8]} />
-              <meshStandardMaterial color="#AA6760" roughness={0.45} />
-            </mesh>
-            {/* Full-Coverage Short Black Hair */}
-            <mesh geometry={maleCrownHairGeo} scale={[0.98, 1.0, 1.0]}>
-              <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh geometry={maleBackHairGeo} scale={[0.98, 1.0, 1.0]}>
-              <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh position={[-0.016, 0.088, 0.036]} rotation={[0.26, 0.22, 0.08]} scale={[1.25, 0.5, 0.8]}>
-              <sphereGeometry args={[0.044, 12, 10]} />
-              <meshStandardMaterial map={hairTex} roughness={0.74} />
-            </mesh>
-            <mesh position={[0.024, 0.082, 0.032]} rotation={[0.22, -0.24, -0.1]} scale={[1.1, 0.44, 0.76]}>
-              <sphereGeometry args={[0.036, 10, 8]} />
-              <meshStandardMaterial map={hairTex} roughness={0.74} />
-            </mesh>
-            {[-0.084, 0.084].map((sbx) => (
-              <mesh key={sbx} position={[sbx, 0.018, 0.008]} scale={[0.42, 1.15, 0.7]}>
-                <sphereGeometry args={[0.02, 8, 8]} />
-                <meshStandardMaterial map={hairTex} roughness={0.75} />
-              </mesh>
-            ))}
-          </group>
+      {/* Delicate Smoke Trail (Appears When Candle 1 Is Extinguished) */}
+      {[0, 1, 2, 3, 4].map((idx) => (
+        <mesh
+          key={idx}
+          ref={(el) => {
+            smokeRefs.current[idx] = el;
+          }}
+          visible={false}
+        >
+          <sphereGeometry args={[0.013, 8, 8]} />
+          <meshBasicMaterial color="#EAE3D8" transparent opacity={0.25} depthWrite={false} />
+        </mesh>
+      ))}
 
-          {/* Climber Contoured Arms & 5-Finger Hands */}
-          {[
-            { ref: cArmLRef, x: -0.135, thumbX: 0.016 },
-            { ref: cArmRRef, x: 0.135, thumbX: -0.016 },
-          ].map(({ ref, x, thumbX }) => (
-            <group key={x} ref={ref} position={[x, 0.295, 0]}>
-              <mesh position={[0, -0.06, 0]}>
-                <capsuleGeometry args={[0.034, 0.085, 6, 10]} />
-                <meshPhysicalMaterial map={climberTopTex} roughness={0.7} />
-              </mesh>
-              <mesh geometry={contouredForearmGeo} position={[0, -0.115, 0.005]} rotation={[0.18, 0, 0]}>
-                <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-              </mesh>
-              <group position={[0, -0.265, 0.034]}>
-                <mesh scale={[0.9, 0.52, 1.1]}>
-                  <sphereGeometry args={[0.022, 8, 8]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-                <mesh position={[thumbX, -0.004, 0.008]} rotation={[0.4, 0, thumbX > 0 ? -0.5 : 0.5]}>
-                  <capsuleGeometry args={[0.0052, 0.016, 4, 6]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-                {[-0.011, -0.0035, 0.0035, 0.011].map((fx) => (
-                  <mesh key={fx} position={[fx, -0.02, 0.011]} rotation={[0.35, 0, 0]}>
-                    <capsuleGeometry args={[0.0042, 0.018, 4, 6]} />
-                    <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                  </mesh>
-                ))}
-              </group>
-            </group>
-          ))}
-        </group>
-      </group>
-
-      {/* CHARACTER 1: Helper (Sage-Teal Casual Top & Denim Jeans, Contoured Limbs & 5-Finger Hands) */}
-      <group ref={helperRef} position={[0.16, 0.175, 0.02]} rotation={[0, -0.35, 0]} scale={0.55}>
-        {[-0.062, 0.062].map((lx) => (
-          <group key={lx} position={[lx, 0.36, 0]}>
-            <mesh geometry={contouredLegGeo}>
-              <meshStandardMaterial color="#2F3E4E" roughness={0.76} />
-            </mesh>
-            <mesh position={[0, -0.32, 0.025]} scale={[0.82, 0.52, 1.35]}>
-              <sphereGeometry args={[0.032, 10, 8]} />
-              <meshStandardMaterial color="#FFF4DF" roughness={0.6} />
-            </mesh>
-          </group>
-        ))}
-
-        <group ref={helperTorsoRef} position={[0, 0.36, 0]}>
-          <mesh position={[0, 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.086, 0.011, 6, 18]} />
-            <meshStandardMaterial color="#25313E" roughness={0.7} />
-          </mesh>
-          <mesh geometry={femaleTorsoGeo} scale={[1.04, 1.0, 0.76]}>
-            <meshPhysicalMaterial map={helperTopTex} roughness={0.66} sheen={0.35} sheenColor="#C4E8D9" />
-          </mesh>
-          {/* Neckline Trim */}
-          <mesh position={[0, 0.328, 0.01]} rotation={[Math.PI / 2 + 0.18, 0, 0]}>
-            <torusGeometry args={[0.038, 0.006, 6, 16]} />
-            <meshStandardMaterial color="#467362" roughness={0.65} />
-          </mesh>
-          <mesh position={[0, 0.365, 0.006]}>
-            <cylinderGeometry args={[0.032, 0.038, 0.075, 12]} />
-            <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-          </mesh>
-
-          <group ref={helperHeadRef} position={[0, 0.455, 0.008]}>
-            <mesh geometry={femaleHeadGeo} scale={[0.96, 1.0, 1.0]}>
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} sheen={0.22} sheenColor="#F4C7AA" />
-            </mesh>
-            <mesh position={[0, 0.004, 0.089]} rotation={[-0.22, 0, 0]}>
-              <capsuleGeometry args={[0.006, 0.022, 4, 8]} />
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} />
-            </mesh>
-            <mesh position={[0, -0.011, 0.095]} scale={[1.1, 0.82, 0.88]}>
-              <sphereGeometry args={[0.0085, 8, 8]} />
-              <meshPhysicalMaterial map={skinTex} roughness={0.55} />
-            </mesh>
-            {[-0.086, 0.086].map((ex) => (
-              <mesh key={ex} position={[ex, 0.002, -0.005]} scale={[0.42, 0.95, 0.65]}>
-                <sphereGeometry args={[0.019, 8, 8]} />
-                <meshPhysicalMaterial map={skinTex} roughness={0.58} />
-              </mesh>
-            ))}
-            {[-0.031, 0.031].map((ex, idx) => (
-              <group key={ex} position={[ex, 0.016, 0.08]}>
-                <mesh scale={[1.15, 0.85, 0.9]}>
-                  <sphereGeometry args={[0.0122, 12, 10]} />
-                  <meshStandardMaterial color="#F7F2EC" roughness={0.2} />
-                </mesh>
-                <mesh position={[0, 0, 0.0106]}>
-                  <circleGeometry args={[0.0072, 14]} />
-                  <meshStandardMaterial map={irisTex} roughness={0.18} />
-                </mesh>
-                <mesh position={[0, 0.0055, 0.006]} rotation={[0.2, 0, 0]}>
-                  <torusGeometry args={[0.0112, 0.0016, 4, 10, Math.PI]} />
-                  <meshStandardMaterial color="#18100C" roughness={0.7} />
-                </mesh>
-                <mesh
-                  ref={idx === 0 ? hLidLRef : hLidRRef}
-                  position={[0, 0.0015, 0.0018]}
-                  scale={[1.18, 0.08, 1.0]}
-                >
-                  <sphereGeometry args={[0.013, 10, 8]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-              </group>
-            ))}
-            <mesh geometry={browGeo} position={[-0.031, 0.035, 0.086]} rotation={[0, -0.15, 0.05]}>
-              <meshStandardMaterial color="#1B1310" roughness={0.8} />
-            </mesh>
-            <mesh geometry={browGeo} position={[0.031, 0.035, 0.086]} rotation={[0, 0.15, -0.05]}>
-              <meshStandardMaterial color="#1B1310" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, -0.036, 0.084]} rotation={[0.08, 0, Math.PI]}>
-              <torusGeometry args={[0.016, 0.0032, 6, 12, Math.PI]} />
-              <meshStandardMaterial color="#A85D57" roughness={0.45} />
-            </mesh>
-            <mesh position={[0, -0.038, 0.083]} scale={[1.25, 0.55, 0.65]}>
-              <sphereGeometry args={[0.0095, 10, 8]} />
-              <meshStandardMaterial color="#B56B65" roughness={0.42} />
-            </mesh>
-            {/* Full-Coverage Hair + Ponytail + Hair Tie */}
-            <mesh geometry={femaleCrownHairGeo} scale={[0.96, 1.0, 1.0]}>
-              <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh geometry={femaleBackHairGeo} scale={[0.96, 1.0, 1.0]}>
-              <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
-            </mesh>
-            {[-0.032, 0.032].map((hx, idx) => (
-              <mesh
-                key={hx}
-                position={[hx, 0.068, 0.056]}
-                rotation={[0.36, idx === 0 ? 0.34 : -0.34, idx === 0 ? 0.22 : -0.22]}
-                scale={[1.25, 0.55, 0.78]}
-              >
-                <sphereGeometry args={[0.032, 12, 10]} />
-                <meshStandardMaterial map={hairTex} roughness={0.74} />
-              </mesh>
-            ))}
-            <mesh position={[0, -0.01, -0.102]} rotation={[0.35, 0, 0]}>
-              <torusGeometry args={[0.016, 0.005, 5, 12]} />
-              <meshStandardMaterial color="#D6B779" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, -0.04, -0.116]} rotation={[0.25, 0, 0]}>
-              <capsuleGeometry args={[0.028, 0.095, 6, 10]} />
-              <meshStandardMaterial map={hairTex} roughness={0.74} />
-            </mesh>
-          </group>
-
-          {/* Helper Contoured Arms & 5-Finger Hands */}
-          {[
-            { ref: hArmLRef, x: -0.128, thumbX: 0.015 },
-            { ref: hArmRRef, x: 0.128, thumbX: -0.015 },
-          ].map(({ ref, x, thumbX }) => (
-            <group key={x} ref={ref} position={[x, 0.295, 0]}>
-              <mesh position={[0, -0.055, 0]}>
-                <capsuleGeometry args={[0.032, 0.08, 6, 10]} />
-                <meshPhysicalMaterial map={helperTopTex} roughness={0.66} />
-              </mesh>
-              <mesh geometry={contouredForearmGeo} position={[0, -0.11, 0.005]} rotation={[0.2, 0, 0]}>
-                <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-              </mesh>
-              <group position={[0, -0.26, 0.034]}>
-                <mesh scale={[0.9, 0.52, 1.1]}>
-                  <sphereGeometry args={[0.021, 8, 8]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-                <mesh position={[thumbX, -0.004, 0.008]} rotation={[0.4, 0, thumbX > 0 ? -0.5 : 0.5]}>
-                  <capsuleGeometry args={[0.005, 0.015, 4, 6]} />
-                  <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                </mesh>
-                {[-0.01, -0.0032, 0.0032, 0.01].map((fx) => (
-                  <mesh key={fx} position={[fx, -0.019, 0.01]} rotation={[0.35, 0, 0]}>
-                    <capsuleGeometry args={[0.004, 0.017, 4, 6]} />
-                    <meshPhysicalMaterial map={skinTex} roughness={0.56} />
-                  </mesh>
-                ))}
-              </group>
-            </group>
-          ))}
-        </group>
+      {/* Tiny Magical Spark Travelling From Candle 2 to Candle 1 */}
+      <group ref={sparkRef} visible={false}>
+        <mesh>
+          <sphereGeometry args={[0.011, 10, 10]} />
+          <meshBasicMaterial color="#FFFBE6" toneMapped={false} />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.024, 10, 10]} />
+          <meshBasicMaterial color="#FFD26A" transparent opacity={0.45} toneMapped={false} />
+        </mesh>
       </group>
     </group>
   );

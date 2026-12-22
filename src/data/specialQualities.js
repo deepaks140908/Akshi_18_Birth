@@ -48,7 +48,7 @@ export const SPECIAL_QUALITIES = [
     letter: 'E',
     title: 'MY BIGGEST SUPPORT',
     description:
-      "During my difficult days, you stood beside me and gave me strength. I'll always be grateful for that.",
+      'Even when my light felt like it was fading, you helped me shine again. Thank you for being my light during difficult moments. ❤️',
     visual: 'twinPillars',
     angle: (Math.PI * 2) / 3,
   },
@@ -83,4 +83,13 @@ export const museumCameraState = {
   isMoving: false,
   camPos: [0, 1.55, -44.8],
   lookAt: [0, 0.85, -49.5],
+};
+
+/**
+ * Subtle camera focus offset driven by the My Biggest Support candle-lighting sequence.
+ */
+export const supportCameraOffset = {
+  zoom: 0,
+  lookShiftX: 0,
+  lookShiftY: 0,
 };
