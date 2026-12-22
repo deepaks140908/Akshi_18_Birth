@@ -99,6 +99,7 @@ export default function ExperienceCanvas() {
   return (
     <div className="canvas-wrapper">
       <Canvas
+        style={{ width: '100%', height: '100%', display: 'block' }}
         shadows={perfSettings.shadows}
         dpr={perfSettings.dpr}
         frameloop={isMainCanvasPaused ? 'never' : perfSettings.targetFps < 60 ? 'demand' : 'always'}

@@ -156,15 +156,15 @@ export default function CameraRig() {
       }
       return {
         position: isSmallPhone
-          ? [0, 1.78, 2.4]
+          ? [0, 1.85, 4.8]
           : isMobile
             ? isLandscape
               ? [0, 1.55, -2.6]
-              : [0, 1.72, 1.6]
+              : [0, 1.78, 4.2]
             : isTablet
               ? [0, 1.56, -1.8]
               : [0, 1.48, -3.4],
-        target: [0, isMobile && !isLandscape ? 0.68 : 0.72, -12.1],
+        target: [0, isMobile && !isLandscape ? 0.65 : 0.72, -12.1],
         isFocused: false,
       };
     }
@@ -298,7 +298,7 @@ export default function CameraRig() {
   // Sync aspect ratio on resize and adapt FOV per viewport/phase so scenes never stretch
   useEffect(() => {
     const aspect = size.width / Math.max(size.height, 1);
-    const memoriesFov = isSmallPhone ? 50 : isMobile ? (isLandscape ? 40 : 48) : 38;
+    const memoriesFov = isSmallPhone ? 54 : isMobile ? (isLandscape ? 40 : 52) : 38;
     const defaultFov = isSmallPhone
       ? 56
       : isMobile
