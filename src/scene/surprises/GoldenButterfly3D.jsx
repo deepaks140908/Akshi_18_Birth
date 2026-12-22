@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { THEME } from '../../config/theme';
@@ -28,6 +28,13 @@ function ButterflyItem({ butterfly, isCollected, onCollect, reducedMotion }) {
 
   const upperWingGeom = useMemo(() => createWingGeometry(true), []);
   const lowerWingGeom = useMemo(() => createWingGeometry(false), []);
+
+  useEffect(() => {
+    return () => {
+      upperWingGeom.dispose();
+      lowerWingGeom.dispose();
+    };
+  }, [upperWingGeom, lowerWingGeom]);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();

@@ -37,10 +37,8 @@ function SecretGiftBoxItem({ gift, isOpened, onOpen, reducedMotion }) {
         groupRef.current.rotation.y += delta * (hovered ? 0.8 : 0.28);
       }
       const targetScale = hovered ? 1.12 : 1;
-      groupRef.current.scale.lerp(
-        new THREE.Vector3(targetScale, targetScale, targetScale),
-        0.12
-      );
+      const nextScale = THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.12);
+      groupRef.current.scale.setScalar(nextScale);
     }
     if (lidRef.current) {
       const targetTilt = isOpened ? -0.78 : hovered ? -0.14 : 0;

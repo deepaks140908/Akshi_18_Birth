@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Compass, Lock, Sparkles, Star, X } from 'lucide-react';
 import { PHASES } from '../../config/phases';
@@ -7,7 +7,8 @@ import { useExperience } from '../../context/ExperienceContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { HIDDEN_STARS } from '../../data/surprises';
 import { GOLDEN_BUTTERFLIES } from '../../data/adventure';
-import SectionMiniature3D from '../../scene/SectionMiniature3D';
+
+const SectionMiniature3D = lazy(() => import('../../scene/SectionMiniature3D'));
 
 const SECTIONS = [
   {
@@ -175,10 +176,12 @@ const SectionNavigator = memo(function SectionNavigator() {
                   >
                     <ambientLight intensity={0.75} color="#F6EBDD" />
                     <directionalLight position={[2, 3, 2]} intensity={1.2} />
-                    <SectionMiniature3D
-                      phaseId={previewPhase}
-                      isHovered={hoveredPhase !== null}
-                    />
+                    <Suspense fallback={null}>
+                      <SectionMiniature3D
+                        phaseId={previewPhase}
+                        isHovered={hoveredPhase !== null}
+                      />
+                    </Suspense>
                   </Canvas>
                 ) : (
                   <div className="universe-preview-fallback">

@@ -41,6 +41,7 @@ export function detectHardwareTier() {
           renderer.includes('swiftshader') ||
           renderer.includes('llvmpipe');
       }
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch {
     isIntegratedGPU = true;

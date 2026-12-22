@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { THEME } from '../config/theme';
 import { PHASES } from '../config/phases';
@@ -13,10 +12,11 @@ import ReflectiveGround from './ReflectiveGround';
 import EmeraldGiftBox from './EmeraldGiftBox';
 import FriendshipMeadow from './shared/FriendshipMeadow';
 import BenchBunny3D from './shared/BenchBunny3D';
-import PaperPlane3D from './shared/PaperPlane3D';
-import BicycleRabbit3D from './shared/BicycleRabbit3D';
 
-// Lazy-load major 3D phase environments so only the active phase is retained in memory
+// Lazy-load major 3D phase environments & optional postprocessing so only active assets load
+const PostProcessingEffects = lazy(() => import('./PostProcessingEffects'));
+const PaperPlane3D = lazy(() => import('./shared/PaperPlane3D'));
+const BicycleRabbit3D = lazy(() => import('./shared/BicycleRabbit3D'));
 const BirthdayOpeningScene = lazy(() => import('./opening/BirthdayOpeningScene'));
 const MemoryUniverse = lazy(() => import('./MemoryUniverse'));
 const JourneyUniverse = lazy(() => import('./JourneyUniverse'));
@@ -219,17 +219,7 @@ export default function ExperienceCanvas() {
           <HiddenSurprise3D />
           <GoldenButterfly3D />
 
-          {perfSettings.enablePostProcessing && (
-            <EffectComposer multisampling={0}>
-              <Bloom
-                mipmapBlur
-                luminanceThreshold={0.82}
-                luminanceSmoothing={0.35}
-                intensity={isDimmed ? 0.35 : 0.62}
-              />
-              <Vignette eskil={false} offset={0.18} darkness={isDimmed ? 0.68 : 0.52} />
-            </EffectComposer>
-          )}
+          {perfSettings.enablePostProcessing && <PostProcessingEffects isDimmed={isDimmed} />}
         </Suspense>
       </Canvas>
     </div>
