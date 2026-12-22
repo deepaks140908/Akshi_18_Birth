@@ -337,18 +337,18 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     if (eleEarLRef.current) eleEarLRef.current.rotation.y = -0.25 - earFlap;
     if (eleEarRRef.current) eleEarRRef.current.rotation.y = 0.25 + earFlap;
 
-    // 0.0..1.35s: Baby elephant walks from left garden side toward the closed gate
+    // 0.0..1.35s: Large baby elephant walks from left garden side toward the closed gate
     if (st < 1.35) {
       const p = easeInOutCubic(st / 1.35);
       if (eleRootRef.current) {
         eleRootRef.current.position.set(
-          THREE.MathUtils.lerp(-2.75, -0.82, p),
-          -1.61 + Math.abs(Math.sin(st * 8.5)) * 0.028,
-          THREE.MathUtils.lerp(1.85, 1.08, p)
+          THREE.MathUtils.lerp(-3.2, -0.88, p),
+          -1.61 + Math.abs(Math.sin(st * 8.0)) * 0.035,
+          THREE.MathUtils.lerp(2.35, 1.68, p)
         );
         eleRootRef.current.rotation.y = THREE.MathUtils.lerp(1.85, 3.05, p);
       }
-      setWalkLegs(0.3);
+      setWalkLegs(0.28);
       setTrunk(-0.2, -0.25, 0.15);
       if (eleHeadRef.current) eleHeadRef.current.rotation.set(0, 0, Math.sin(st * 5) * 0.04);
     }
@@ -359,18 +359,17 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       const push = easeInOutCubic(Math.max(0, (p - 0.2) / 0.8));
       if (eleRootRef.current) {
         eleRootRef.current.position.set(
-          THREE.MathUtils.lerp(-0.82, -0.96, push),
+          THREE.MathUtils.lerp(-0.88, -0.98, push),
           -1.61,
-          THREE.MathUtils.lerp(1.08, 0.9, push)
+          THREE.MathUtils.lerp(1.68, 1.48, push)
         );
         eleRootRef.current.rotation.y = THREE.MathUtils.lerp(3.05, 3.16, reach);
       }
-      setWalkLegs(0.15 * (1 - p));
-      // Trunk bends naturally while pressing against the gate
+      setWalkLegs(0.14 * (1 - p));
       setTrunk(
-        THREE.MathUtils.lerp(-0.2, -0.98, reach),
-        THREE.MathUtils.lerp(-0.25, -0.32, reach),
-        THREE.MathUtils.lerp(0.15, 0.4, reach)
+        THREE.MathUtils.lerp(-0.2, -0.95, reach),
+        THREE.MathUtils.lerp(-0.25, -0.3, reach),
+        THREE.MathUtils.lerp(0.15, 0.35, reach)
       );
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.85 * push;
       if (emergingLightRef.current) emergingLightRef.current.intensity = 0.25 + push * 2.1;
@@ -382,14 +381,14 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       const pushRight = easeInOutCubic(Math.max(0, (p - 0.22) / 0.78));
       if (eleRootRef.current) {
         eleRootRef.current.position.set(
-          THREE.MathUtils.lerp(-0.96, 0.8, walkAcross),
-          -1.61 + Math.abs(Math.sin(st * 8.5)) * 0.022 * (1 - pushRight),
-          0.92
+          THREE.MathUtils.lerp(-0.98, 0.86, walkAcross),
+          -1.61 + Math.abs(Math.sin(st * 8.0)) * 0.028 * (1 - pushRight),
+          1.52
         );
         eleRootRef.current.rotation.y = THREE.MathUtils.lerp(2.75, 3.12, walkAcross);
       }
-      setWalkLegs(0.22 * (1 - pushRight));
-      setTrunk(-0.98, -0.32, 0.4);
+      setWalkLegs(0.2 * (1 - pushRight));
+      setTrunk(-0.95, -0.3, 0.35);
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.85;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.85 * pushRight;
       if (emergingLightRef.current) emergingLightRef.current.intensity = 2.35 + pushRight * 2.4;
@@ -403,17 +402,17 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       const turn = easeInOutCubic(p);
       if (eleRootRef.current) {
         eleRootRef.current.position.set(
-          THREE.MathUtils.lerp(0.8, 0.22, turn),
+          THREE.MathUtils.lerp(0.86, 0.25, turn),
           -1.61,
-          THREE.MathUtils.lerp(0.92, 1.0, turn)
+          THREE.MathUtils.lerp(1.52, 1.55, turn)
         );
         eleRootRef.current.rotation.y = THREE.MathUtils.lerp(3.12, -0.1, turn);
       }
       setWalkLegs(0.16 * (1 - turn));
       setTrunk(
-        THREE.MathUtils.lerp(-0.98, -0.78, turn),
-        THREE.MathUtils.lerp(-0.32, -0.35, turn),
-        THREE.MathUtils.lerp(0.4, -0.25, turn)
+        THREE.MathUtils.lerp(-0.95, -0.78, turn),
+        THREE.MathUtils.lerp(-0.3, -0.35, turn),
+        THREE.MathUtils.lerp(0.35, -0.25, turn)
       );
       if (p >= 1) {
         stageRef.current = 'ASKING_BANANA';
@@ -423,7 +422,7 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     // Paused waiting for visitor to click "THROW BANANA 🍌"
     else if (stageRef.current === 'ASKING_BANANA') {
       if (eleRootRef.current) {
-        eleRootRef.current.position.set(0.22, -1.61, 1.0);
+        eleRootRef.current.position.set(0.25, -1.61, 1.55);
         eleRootRef.current.rotation.y = -0.1;
       }
       setWalkLegs(0);
@@ -442,9 +441,9 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         if (bananaRef.current) {
           bananaRef.current.visible = true;
           bananaRef.current.position.set(
-            THREE.MathUtils.lerp(0.05, 0.16, bp),
-            THREE.MathUtils.lerp(-0.25, -1.56, bp) + Math.sin(bp * Math.PI) * 1.15,
-            THREE.MathUtils.lerp(3.5, 1.62, bp)
+            THREE.MathUtils.lerp(0.05, 0.22, bp),
+            THREE.MathUtils.lerp(-0.25, -1.55, bp) + Math.sin(bp * Math.PI) * 1.25,
+            THREE.MathUtils.lerp(4.1, 2.65, bp)
           );
           bananaRef.current.rotation.set(bp * Math.PI * 1.4, bp * Math.PI * 2.2, 0.4);
         }
@@ -456,20 +455,20 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         const reachDown = p < 0.55 ? easeInOutCubic(p / 0.55) : 1 - easeInOutCubic((p - 0.55) / 0.45);
         if (eleHeadRef.current) eleHeadRef.current.rotation.set(0.22 * (1 - p * 0.4), 0, 0);
         setTrunk(
-          THREE.MathUtils.lerp(-0.78, -0.35, reachDown),
-          THREE.MathUtils.lerp(-0.35, 0.18, reachDown),
-          THREE.MathUtils.lerp(-0.25, 0.35, reachDown)
+          THREE.MathUtils.lerp(-0.78, -0.32, reachDown),
+          THREE.MathUtils.lerp(-0.35, 0.16, reachDown),
+          THREE.MathUtils.lerp(-0.25, 0.32, reachDown)
         );
         if (bananaRef.current) {
           bananaRef.current.visible = true;
           if (p < 0.55) {
-            bananaRef.current.position.set(0.16, -1.56, 1.62);
+            bananaRef.current.position.set(0.22, -1.55, 2.65);
           } else {
             const lift = easeInOutCubic((p - 0.55) / 0.45);
             bananaRef.current.position.set(
-              THREE.MathUtils.lerp(0.16, 0.18, lift),
-              THREE.MathUtils.lerp(-1.56, -0.95, lift),
-              THREE.MathUtils.lerp(1.62, 1.56, lift)
+              0.22,
+              THREE.MathUtils.lerp(-1.55, -0.65, lift),
+              THREE.MathUtils.lerp(2.65, 2.45, lift)
             );
           }
         }
@@ -486,9 +485,9 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         if (bananaRef.current) {
           bananaRef.current.visible = p < 0.48;
           bananaRef.current.position.set(
-            0.18,
-            THREE.MathUtils.lerp(-0.95, -0.78, toMouth),
-            THREE.MathUtils.lerp(1.56, 1.38, toMouth)
+            0.22,
+            THREE.MathUtils.lerp(-0.65, -0.38, toMouth),
+            THREE.MathUtils.lerp(2.45, 2.15, toMouth)
           );
         }
         if (eleHeadRef.current) {
@@ -515,9 +514,9 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         const stepAside = easeInOutCubic(Math.min(1, p * 1.45));
         if (eleRootRef.current) {
           eleRootRef.current.position.set(
-            THREE.MathUtils.lerp(0.22, 1.48, stepAside),
+            THREE.MathUtils.lerp(0.25, 1.85, stepAside),
             -1.61,
-            THREE.MathUtils.lerp(1.0, 1.12, stepAside)
+            THREE.MathUtils.lerp(1.55, 1.5, stepAside)
           );
           eleRootRef.current.rotation.y = THREE.MathUtils.lerp(-0.1, -0.58, stepAside);
         }
