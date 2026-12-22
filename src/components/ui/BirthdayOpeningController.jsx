@@ -466,7 +466,7 @@ export default function BirthdayOpeningController() {
                 onClick={handleOpenRoyalDoors}
               >
                 <Sparkles size={15} />
-                <span>OPEN YOUR WORLD ✨</span>
+                <span>OPEN THE WORLD</span>
               </button>
             </div>
           )}

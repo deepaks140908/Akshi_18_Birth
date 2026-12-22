@@ -1,62 +1,59 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import gsap from 'gsap';
+import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { THEME } from '../../config/theme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { createSeededRandom } from '../../utils/random';
+import BabyElephant3D from './BabyElephant3D';
 
-function DoorLeaf({ side, materials }) {
+function easeInOutCubic(p) {
+  const c = THREE.MathUtils.clamp(p, 0, 1);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+/**
+ * Shared zero-rerender camera progress for gliding through the Wonderland gate
+ * after the baby elephant physically pushes both doors open.
+ */
+export const wonderlandGateState = {
+  cameraProgress: 0,
+};
+
+function WonderlandGateLeaf({ side, materials }) {
   const isLeft = side === 'left';
   const xCenter = isLeft ? 0.62 : -0.62;
   const handleX = isLeft ? 1.06 : -1.06;
-  const crestX = isLeft ? 1.24 : -1.24;
 
   return (
     <group>
-      {/* Main Velvet Obsidian Door Slab */}
-      <mesh position={[xCenter, 0, 0]} material={materials.velvetDoor} castShadow receiveShadow>
-        <boxGeometry args={[1.24, 3.3, 0.12]} />
+      {/* Premium Carved Wooden Gate Slab */}
+      <mesh position={[xCenter, 0, 0]} material={materials.woodGate}>
+        <boxGeometry args={[1.24, 3.24, 0.11]} />
       </mesh>
 
-      {/* Outer Champagne-Gold Frame Trim */}
-      <mesh position={[xCenter, 1.59, 0.065]} material={materials.champagneGold}>
+      {/* Golden Outer Trim */}
+      <mesh position={[xCenter, 1.56, 0.06]} material={materials.champagneGold}>
         <boxGeometry args={[1.22, 0.09, 0.03]} />
       </mesh>
-      <mesh position={[xCenter, -1.59, 0.065]} material={materials.champagneGold}>
+      <mesh position={[xCenter, -1.56, 0.06]} material={materials.champagneGold}>
         <boxGeometry args={[1.22, 0.09, 0.03]} />
       </mesh>
-      <mesh
-        position={[isLeft ? 0.045 : -0.045, 0, 0.065]}
-        material={materials.champagneGold}
-      >
-        <boxGeometry args={[0.08, 3.24, 0.03]} />
+      <mesh position={[isLeft ? 0.045 : -0.045, 0, 0.06]} material={materials.champagneGold}>
+        <boxGeometry args={[0.08, 3.18, 0.03]} />
       </mesh>
-      <mesh
-        position={[isLeft ? 1.195 : -1.195, 0, 0.065]}
-        material={materials.champagneGold}
-      >
-        <boxGeometry args={[0.07, 3.24, 0.03]} />
+      <mesh position={[isLeft ? 1.195 : -1.195, 0, 0.06]} material={materials.champagneGold}>
+        <boxGeometry args={[0.07, 3.18, 0.03]} />
       </mesh>
 
-      {/* Upper & Lower Recessed Ornamental Panels */}
-      {[0.72, -0.78].map((py, idx) => (
-        <group key={idx} position={[xCenter, py, 0.068]}>
-          <mesh material={materials.plumPanel}>
-            <boxGeometry args={[0.88, idx === 0 ? 1.18 : 1.06, 0.025]} />
+      {/* Ornamental Golden Medallions & Filigree Bars */}
+      {[0.72, -0.76].map((py, idx) => (
+        <group key={idx} position={[xCenter, py, 0.065]}>
+          <mesh material={materials.creamPanel}>
+            <boxGeometry args={[0.88, idx === 0 ? 1.12 : 1.02, 0.024]} />
           </mesh>
-          <mesh position={[0, 0, 0.016]} material={materials.liquidGold}>
-            <boxGeometry args={[0.92, 0.03, 0.02]} />
-          </mesh>
-          <mesh position={[0, idx === 0 ? 0.58 : 0.52, 0.016]} material={materials.liquidGold}>
-            <boxGeometry args={[0.92, 0.03, 0.02]} />
-          </mesh>
-          <mesh position={[0, idx === 0 ? -0.58 : -0.52, 0.016]} material={materials.liquidGold}>
-            <boxGeometry args={[0.92, 0.03, 0.02]} />
-          </mesh>
-          {/* Ornamental Medallion Ring */}
-          <mesh position={[0, 0, 0.02]} material={materials.champagneGold}>
-            <torusGeometry args={[0.24, 0.018, 10, 28]} />
+          <mesh position={[0, 0, 0.018]} material={materials.champagneGold}>
+            <torusGeometry args={[0.24, 0.02, 8, 24]} />
           </mesh>
           <mesh position={[0, 0, 0.022]} material={materials.liquidGold}>
             <octahedronGeometry args={[0.075, 0]} />
@@ -64,22 +61,13 @@ function DoorLeaf({ side, materials }) {
         </group>
       ))}
 
-      {/* Central Royal Crest Half-Arc */}
-      <mesh
-        position={[crestX, 0.02, 0.078]}
-        rotation={[0, 0, isLeft ? Math.PI / 2 : -Math.PI / 2]}
-        material={materials.liquidGold}
-      >
-        <torusGeometry args={[0.32, 0.022, 10, 24, Math.PI]} />
-      </mesh>
-
-      {/* Luxury Palace Door Handle */}
-      <group position={[handleX, -0.06, 0.085]}>
-        <mesh material={materials.antiqueGold}>
-          <cylinderGeometry args={[0.045, 0.055, 0.36, 14]} />
+      {/* Golden Gate Handle */}
+      <group position={[handleX, -0.06, 0.08]}>
+        <mesh material={materials.champagneGold}>
+          <cylinderGeometry args={[0.042, 0.052, 0.34, 12]} />
         </mesh>
         <mesh position={[0, 0, 0.045]} material={materials.liquidGold}>
-          <torusGeometry args={[0.075, 0.016, 10, 22]} />
+          <torusGeometry args={[0.075, 0.016, 8, 20]} />
         </mesh>
       </group>
     </group>
@@ -87,8 +75,9 @@ function DoorLeaf({ side, materials }) {
 }
 
 /**
- * Full-screen 3D Royal Golden Double Doors placed in front of the birthday cake stage.
- * Conceals the cake initially, then swings outward with emerging golden light rays & particles.
+ * Wonderland Entrance with curved ornamental arch, "WONDERLAND" signboard,
+ * wooden & golden double gate, flowers, greenery, glowing lanterns, butterflies,
+ * and a 3D baby elephant that walks in and physically pushes both gate doors open.
  */
 const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   isOpening,
@@ -101,41 +90,58 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const raysRef = useRef(null);
   const emergingLightRef = useRef(null);
   const dustRef = useRef(null);
+  const butterflyRefs = useRef([]);
+
+  // Baby Elephant Refs
+  const eleRootRef = useRef(null);
+  const eleHeadRef = useRef(null);
+  const eleEarLRef = useRef(null);
+  const eleEarRRef = useRef(null);
+  const eleLidLRef = useRef(null);
+  const eleLidRRef = useRef(null);
+  const eleTrunkBaseRef = useRef(null);
+  const eleTrunkMidRef = useRef(null);
+  const eleTrunkTipRef = useRef(null);
+  const eleLegFLRef = useRef(null);
+  const eleLegFRRef = useRef(null);
+  const eleLegBLRef = useRef(null);
+  const eleLegBRRef = useRef(null);
+
+  const openTimeRef = useRef(0);
+  const completedRef = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
   const materials = useMemo(
     () => ({
-      velvetDoor: new THREE.MeshStandardMaterial({
-        color: THEME.colors.woodenBrown,
-        roughness: 0.62,
+      woodGate: new THREE.MeshStandardMaterial({
+        color: '#7A4E2D',
+        roughness: 0.56,
         metalness: 0.08,
       }),
-      plumPanel: new THREE.MeshStandardMaterial({
-        color: THEME.colors.cloudWhite,
+      creamPanel: new THREE.MeshStandardMaterial({
+        color: '#FFF6E5',
         roughness: 0.48,
-        metalness: 0.06,
+        metalness: 0.05,
       }),
-      obsidianArch: new THREE.MeshStandardMaterial({
-        color: THEME.colors.freshGrass,
-        roughness: 0.72,
-        metalness: 0.04,
+      hedgeGreen: new THREE.MeshStandardMaterial({
+        color: '#4E8F58',
+        roughness: 0.82,
+      }),
+      ivoryPillar: new THREE.MeshStandardMaterial({
+        color: '#FFF9EF',
+        roughness: 0.52,
       }),
       champagneGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.flowerYellow,
-        metalness: 0.78,
+        color: '#D8B56D',
+        metalness: 0.75,
         roughness: 0.24,
       }),
       liquidGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.warmSunlight,
-        emissive: THEME.colors.flowerYellow,
-        emissiveIntensity: 0.2,
-        metalness: 0.8,
+        color: '#F4DFA9',
+        emissive: '#E7CC91',
+        emissiveIntensity: 0.35,
+        metalness: 0.82,
         roughness: 0.2,
-      }),
-      antiqueGold: new THREE.MeshStandardMaterial({
-        color: THEME.colors.softOrange,
-        metalness: 0.65,
-        roughness: 0.3,
       }),
     }),
     []
@@ -161,9 +167,11 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     };
   }, [materials, dustGeo]);
 
-  // Reset closed state or animate outward opening
   useEffect(() => {
     if (!visible) return undefined;
+    openTimeRef.current = 0;
+    completedRef.current = false;
+    wonderlandGateState.cameraProgress = 0;
 
     if (!isOpening) {
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
@@ -176,49 +184,165 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     if (prefersReducedMotion) {
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.7;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.7;
-      const t = setTimeout(() => onOpenComplete?.(), 250);
+      wonderlandGateState.cameraProgress = 1;
+      const t = setTimeout(() => onOpenComplete?.(), 300);
       return () => clearTimeout(t);
     }
 
-    const tl = gsap.timeline({
-      onComplete: () => {
-        onOpenComplete?.();
-      },
-    });
-
-    tl.to(
-      leftDoorRef.current.rotation,
-      { y: -1.78, duration: 2.05, ease: 'power3.inOut' },
-      0
-    )
-      .to(
-        rightDoorRef.current.rotation,
-        { y: 1.78, duration: 2.05, ease: 'power3.inOut' },
-        0
-      )
-      .to(
-        emergingLightRef.current,
-        { intensity: 4.5, duration: 1.7, ease: 'power2.out' },
-        0.2
-      )
-      .to(
-        raysRef.current.scale,
-        { x: 1, y: 1, z: 1, duration: 1.6, ease: 'power2.out' },
-        0.25
-      );
-
-    return () => tl.kill();
+    return undefined;
   }, [isOpening, visible, prefersReducedMotion, onOpenComplete]);
 
   useFrame(({ clock }, delta) => {
-    if (!visible || prefersReducedMotion) return;
+    if (!visible) return;
     const t = clock.getElapsedTime();
-    if (dustRef.current) {
-      dustRef.current.rotation.y = Math.sin(t * 0.22) * 0.08;
-      dustRef.current.position.y = Math.sin(t * 0.8) * 0.06;
+    const dt = Math.min(delta, 0.05);
+
+    // Gentle atmospheric sparkles & butterflies
+    if (!prefersReducedMotion) {
+      if (dustRef.current) {
+        dustRef.current.rotation.y = Math.sin(t * 0.22) * 0.08;
+        dustRef.current.position.y = Math.sin(t * 0.8) * 0.06;
+      }
+      if (raysRef.current && isOpening) {
+        raysRef.current.rotation.z += dt * 0.12;
+      }
+      butterflyRefs.current.forEach((bf, idx) => {
+        if (!bf) return;
+        const base = [
+          [-1.95, -0.45, 0.75],
+          [2.05, 0.35, 0.82],
+          [-1.25, 1.35, 0.65],
+        ][idx];
+        bf.position.set(
+          base[0] + Math.sin(t * 1.4 + idx * 2) * 0.22,
+          base[1] + Math.cos(t * 2.1 + idx) * 0.14,
+          base[2] + Math.sin(t * 1.1 + idx) * 0.12
+        );
+        bf.rotation.y = Math.sin(t * 1.2 + idx) * 0.6;
+        const flap = Math.sin(t * 12 + idx) * 0.45;
+        if (bf.children[0]) bf.children[0].rotation.z = 0.35 + flap;
+        if (bf.children[1]) bf.children[1].rotation.z = -0.35 - flap;
+      });
     }
-    if (raysRef.current && isOpening) {
-      raysRef.current.rotation.z += delta * 0.12;
+
+    if (!isOpening || prefersReducedMotion) return;
+
+    // Blinking baby elephant eyes
+    const blink = t % 3.7 > 3.56 ? 1.0 : 0.08;
+    if (eleLidLRef.current) eleLidLRef.current.scale.y = blink;
+    if (eleLidRRef.current) eleLidRRef.current.scale.y = blink;
+
+    openTimeRef.current += dt;
+    const st = openTimeRef.current;
+
+    const setWalkLegs = (strideAmp, speed = 8.5) => {
+      const s = Math.sin(st * speed) * strideAmp;
+      if (eleLegFLRef.current) eleLegFLRef.current.rotation.x = s;
+      if (eleLegBRRef.current) eleLegBRRef.current.rotation.x = s;
+      if (eleLegFRRef.current) eleLegFRRef.current.rotation.x = -s;
+      if (eleLegBLRef.current) eleLegBLRef.current.rotation.x = -s;
+    };
+
+    const setTrunk = (baseX, midX, tipX, baseZ = 0) => {
+      if (eleTrunkBaseRef.current) eleTrunkBaseRef.current.rotation.set(baseX, 0, baseZ);
+      if (eleTrunkMidRef.current) eleTrunkMidRef.current.rotation.set(midX, 0, 0);
+      if (eleTrunkTipRef.current) eleTrunkTipRef.current.rotation.set(tipX, 0, 0);
+    };
+
+    // Gentle ear flapping
+    const earFlap = Math.sin(t * 3.8) * 0.14;
+    if (eleEarLRef.current) eleEarLRef.current.rotation.y = -0.25 - earFlap;
+    if (eleEarRRef.current) eleEarRRef.current.rotation.y = 0.25 + earFlap;
+
+    // 0.0..1.3s: Baby elephant walks in cheerfully from left side towards the gate
+    if (st < 1.3) {
+      const p = easeInOutCubic(st / 1.3);
+      if (eleRootRef.current) {
+        eleRootRef.current.position.set(
+          THREE.MathUtils.lerp(-2.35, -0.58, p),
+          -1.61 + Math.abs(Math.sin(st * 8.5)) * 0.025,
+          THREE.MathUtils.lerp(1.55, 0.72, p)
+        );
+        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(1.9, 2.95, p);
+      }
+      setWalkLegs(0.32);
+      setTrunk(-0.15, -0.2, 0.1);
+      if (eleHeadRef.current) eleHeadRef.current.rotation.set(0, 0, Math.sin(st * 5) * 0.04);
+    }
+    // 1.3..2.7s: Approaches left gate door, raises trunk to touch it & pushes left door open!
+    else if (st < 2.7) {
+      const p = easeInOutCubic((st - 1.3) / 1.4);
+      const reach = Math.min(1, p * 2.2);
+      const push = easeInOutCubic(Math.max(0, (p - 0.22) / 0.78));
+      if (eleRootRef.current) {
+        eleRootRef.current.position.set(
+          THREE.MathUtils.lerp(-0.58, -0.68, push),
+          -1.61,
+          THREE.MathUtils.lerp(0.72, 0.56, push)
+        );
+        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(2.95, 3.1, reach);
+      }
+      setWalkLegs(0.15 * (1 - p));
+      // Extend trunk forward so tip makes physical contact with left door
+      setTrunk(
+        THREE.MathUtils.lerp(-0.15, -0.82, reach),
+        THREE.MathUtils.lerp(-0.2, -0.28, reach),
+        THREE.MathUtils.lerp(0.1, 0.15, reach)
+      );
+      if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.72 * push;
+      if (emergingLightRef.current) emergingLightRef.current.intensity = 0.2 + push * 2.0;
+    }
+    // 2.7..4.1s: Steps across to right gate door & uses trunk to push right door open!
+    else if (st < 4.1) {
+      const p = easeInOutCubic((st - 2.7) / 1.4);
+      const walkAcross = Math.min(1, p * 1.8);
+      const pushRight = easeInOutCubic(Math.max(0, (p - 0.25) / 0.75));
+      if (eleRootRef.current) {
+        eleRootRef.current.position.set(
+          THREE.MathUtils.lerp(-0.68, 0.56, walkAcross),
+          -1.61 + Math.abs(Math.sin(st * 8.5)) * 0.02 * (1 - pushRight),
+          THREE.MathUtils.lerp(0.56, 0.54, walkAcross)
+        );
+        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(2.6, 3.12, walkAcross);
+      }
+      setWalkLegs(0.24 * (1 - pushRight));
+      setTrunk(-0.85, -0.25, 0.15);
+      if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.72;
+      if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.72 * pushRight;
+      if (emergingLightRef.current) emergingLightRef.current.intensity = 2.2 + pushRight * 2.3;
+      if (raysRef.current) {
+        const s = 0.01 + pushRight * 0.99;
+        raysRef.current.scale.setScalar(s);
+      }
+    }
+    // 4.1..6.2s: Elephant moves slightly to side, waves trunk in welcome; camera glides through gate!
+    else {
+      const p = Math.min(1, (st - 4.1) / 2.1);
+      const stepAside = easeInOutCubic(Math.min(1, p * 1.6));
+      if (eleRootRef.current) {
+        eleRootRef.current.position.set(
+          THREE.MathUtils.lerp(0.56, 1.08, stepAside),
+          -1.61,
+          THREE.MathUtils.lerp(0.54, 0.88, stepAside)
+        );
+        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(3.12, -0.58, stepAside);
+      }
+      setWalkLegs(0.18 * (1 - stepAside));
+      // Cute welcoming trunk curl & wave
+      const wave = Math.sin(t * 5.2) * 0.14;
+      setTrunk(
+        THREE.MathUtils.lerp(-0.85, -1.25, stepAside),
+        THREE.MathUtils.lerp(-0.25, -0.55, stepAside),
+        THREE.MathUtils.lerp(0.15, -0.45, stepAside),
+        wave * stepAside
+      );
+      if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.08 * stepAside, 0, wave * 0.4);
+      wonderlandGateState.cameraProgress = easeInOutCubic(Math.max(0, (p - 0.15) / 0.85));
+
+      if (p >= 1 && !completedRef.current) {
+        completedRef.current = true;
+        onOpenComplete?.();
+      }
     }
   });
 
@@ -226,12 +350,12 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
 
   return (
     <group position={[0, 0.85, 3.35]}>
-      {/* Warm Front Key Light for Door Engravings */}
-      <pointLight position={[0, 1.35, 2.8]} intensity={2.1} distance={9} color="#FFF3E2" />
-      <pointLight position={[-1.8, 0.4, 2.2]} intensity={1.1} distance={6} color="#E7CC91" />
-      <pointLight position={[1.8, 0.4, 2.2]} intensity={1.1} distance={6} color="#E7CC91" />
+      {/* Bright Cheerful Wonderland Exterior Lighting */}
+      <pointLight position={[0, 1.8, 3.2]} intensity={2.2} distance={11} color="#FFF8EC" />
+      <pointLight position={[-1.6, 0.7, 1.4]} intensity={1.15} distance={6} color="#FFD78A" />
+      <pointLight position={[1.6, 0.7, 1.4]} intensity={1.15} distance={6} color="#FFD78A" />
 
-      {/* Emerging Golden Light Behind the Doors */}
+      {/* Warm Golden Magical Light Emerging From Inside Wonderland */}
       <pointLight
         ref={emergingLightRef}
         position={[0, 0.2, -0.8]}
@@ -239,15 +363,13 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         distance={10}
         color={THEME.colors.liquidGold}
       />
-
-      {/* Subtle Volumetric Light Rays Emerging as Doors Open */}
       <group ref={raysRef} position={[0, 0.1, -0.5]} scale={0.01}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <coneGeometry args={[2.1, 4.2, 24, 1, true]} />
           <meshBasicMaterial
             color="#F4DFA9"
             transparent
-            opacity={0.14}
+            opacity={0.16}
             side={THREE.DoubleSide}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
@@ -255,40 +377,152 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         </mesh>
       </group>
 
-      {/* Dark Velvet Surroundings & Royal Archway (Conceals Cake Behind Closed Doors) */}
-      <mesh position={[-3.35, 0, -0.05]} material={materials.obsidianArch}>
-        <boxGeometry args={[4.2, 6.2, 0.3]} />
+      {/* Lush Greenery Hedge Wall Flanking Gate (Conceals Cake Behind Closed Doors) */}
+      <mesh position={[-3.45, 0, -0.05]} material={materials.hedgeGreen}>
+        <boxGeometry args={[4.2, 5.8, 0.3]} />
       </mesh>
-      <mesh position={[3.35, 0, -0.05]} material={materials.obsidianArch}>
-        <boxGeometry args={[4.2, 6.2, 0.3]} />
+      <mesh position={[3.45, 0, -0.05]} material={materials.hedgeGreen}>
+        <boxGeometry args={[4.2, 5.8, 0.3]} />
       </mesh>
-      <mesh position={[0, 2.85, -0.05]} material={materials.obsidianArch}>
+      <mesh position={[0, 2.85, -0.05]} material={materials.hedgeGreen}>
         <boxGeometry args={[6.8, 2.3, 0.3]} />
       </mesh>
-      <mesh position={[0, -2.25, -0.05]} material={materials.obsidianArch}>
+      <mesh position={[0, -2.25, -0.05]} material={materials.hedgeGreen}>
         <boxGeometry args={[6.8, 1.2, 0.3]} />
       </mesh>
 
-      {/* Champagne-Gold Architectural Pillars & Top Arch Lintel */}
-      <mesh position={[-1.34, 0, 0.08]} material={materials.champagneGold}>
-        <boxGeometry args={[0.16, 3.45, 0.24]} />
-      </mesh>
-      <mesh position={[1.34, 0, 0.08]} material={materials.champagneGold}>
-        <boxGeometry args={[0.16, 3.45, 0.24]} />
-      </mesh>
-      <mesh position={[0, 1.76, 0.1]} material={materials.liquidGold}>
-        <boxGeometry args={[2.95, 0.18, 0.28]} />
-      </mesh>
+      {/* Ivory & Gold Gate Pillars + Curved Ornamental Arch */}
+      {[-1.36, 1.36].map((px) => (
+        <group key={px} position={[px, 0, 0.1]}>
+          <mesh material={materials.ivoryPillar}>
+            <cylinderGeometry args={[0.13, 0.15, 3.28, 14]} />
+          </mesh>
+          <mesh position={[0, 1.62, 0]} material={materials.champagneGold}>
+            <cylinderGeometry args={[0.2, 0.15, 0.14, 14]} />
+          </mesh>
+          <mesh position={[0, -1.58, 0]} material={materials.champagneGold}>
+            <cylinderGeometry args={[0.16, 0.2, 0.14, 14]} />
+          </mesh>
+          {/* Glowing Fairy Lantern Hanging From Each Pillar */}
+          <group position={[px < 0 ? -0.26 : 0.26, 1.15, 0.18]}>
+            <mesh position={[px < 0 ? 0.13 : -0.13, 0.16, 0]} rotation={[0, 0, px < 0 ? -0.4 : 0.4]} material={materials.champagneGold}>
+              <boxGeometry args={[0.28, 0.03, 0.03]} />
+            </mesh>
+            <mesh>
+              <cylinderGeometry args={[0.09, 0.07, 0.18, 8]} />
+              <meshStandardMaterial color="#FFE29A" emissive="#FFD26A" emissiveIntensity={1.6} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.12, 0]} material={materials.champagneGold}>
+              <coneGeometry args={[0.12, 0.09, 8]} />
+            </mesh>
+          </group>
+        </group>
+      ))}
 
-      {/* Hinged Left & Right Palace Doors */}
+      {/* Curved Ornamental Entrance Arch + Flowers */}
+      <mesh position={[0, 1.56, 0.14]} material={materials.champagneGold}>
+        <torusGeometry args={[1.42, 0.12, 10, 28, Math.PI]} />
+      </mesh>
+      {[-1.1, -0.55, 0.55, 1.1].map((fx, idx) => (
+        <mesh
+          key={fx}
+          position={[fx, 1.56 + Math.sqrt(Math.max(0, 1.42 * 1.42 - fx * fx)), 0.26]}
+        >
+          <sphereGeometry args={[0.085, 8, 8]} />
+          <meshStandardMaterial color={idx % 2 === 0 ? '#F4A6B8' : '#FFD78A'} roughness={0.55} />
+        </mesh>
+      ))}
+
+      {/* "WONDERLAND" Signboard Above the Gate */}
+      <group position={[0, 2.28, 0.22]}>
+        <RoundedBox args={[2.5, 0.46, 0.08]} radius={0.02}>
+          <meshStandardMaterial color="#D8B56D" metalness={0.68} roughness={0.26} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.026]}>
+          <boxGeometry args={[2.36, 0.36, 0.036]} />
+          <meshStandardMaterial color="#FFF9EF" roughness={0.48} />
+        </mesh>
+        <Text
+          position={[0, 0, 0.052]}
+          fontSize={0.185}
+          fontWeight={700}
+          letterSpacing={0.08}
+          color="#294B3A"
+          anchorX="center"
+          anchorY="middle"
+        >
+          WONDERLAND
+        </Text>
+      </group>
+
+      {/* Colourful Wonderland Flowers & Greenery Around Base of Gate */}
+      {[
+        [-2.0, -1.52, 0.55, '#F4A6B8'],
+        [-1.65, -1.5, 0.72, '#FFD78A'],
+        [-2.25, -1.5, 0.9, '#8ECAE6'],
+        [1.65, -1.5, 0.72, '#FFD78A'],
+        [2.0, -1.52, 0.55, '#F4A6B8'],
+        [2.25, -1.5, 0.9, '#EFA58F'],
+      ].map(([fx, fy, fz, fc], idx) => (
+        <group key={idx} position={[fx, fy, fz]}>
+          <mesh position={[0, -0.04, 0]} scale={[1.4, 0.7, 1.2]}>
+            <sphereGeometry args={[0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color="#5CA366" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.06, 0.02]}>
+            <sphereGeometry args={[0.065, 8, 8]} />
+            <meshStandardMaterial color={fc} roughness={0.55} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Gentle Fluttering Butterflies */}
+      {[0, 1, 2].map((idx) => (
+        <group
+          key={idx}
+          ref={(el) => {
+            butterflyRefs.current[idx] = el;
+          }}
+          position={[idx === 1 ? 2.0 : -1.9, idx === 2 ? 1.3 : -0.4, 0.75]}
+        >
+          <mesh position={[-0.045, 0, 0]} rotation={[0.25, 0, 0.35]}>
+            <planeGeometry args={[0.09, 0.065]} />
+            <meshBasicMaterial color={idx === 1 ? '#F4A6B8' : '#FFD78A'} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0.045, 0, 0]} rotation={[0.25, 0, -0.35]}>
+            <planeGeometry args={[0.09, 0.065]} />
+            <meshBasicMaterial color={idx === 1 ? '#F4A6B8' : '#FFD78A'} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Hinged Left & Right Wooden + Golden Double Gate Doors */}
       <group ref={leftDoorRef} position={[-1.25, 0, 0]}>
-        <DoorLeaf side="left" materials={materials} />
+        <WonderlandGateLeaf side="left" materials={materials} />
       </group>
       <group ref={rightDoorRef} position={[1.25, 0, 0]}>
-        <DoorLeaf side="right" materials={materials} />
+        <WonderlandGateLeaf side="right" materials={materials} />
       </group>
 
-      {/* Restrained Atmospheric Golden Particles */}
+      {/* 3D Baby Elephant Character (Appears & Physically Opens Gate on "OPEN THE WORLD") */}
+      <BabyElephant3D
+        visible={isOpening}
+        rootRef={eleRootRef}
+        headRef={eleHeadRef}
+        earLRef={eleEarLRef}
+        earRRef={eleEarRRef}
+        lidLRef={eleLidLRef}
+        lidRRef={eleLidRRef}
+        trunkBaseRef={eleTrunkBaseRef}
+        trunkMidRef={eleTrunkMidRef}
+        trunkTipRef={eleTrunkTipRef}
+        legFLRef={eleLegFLRef}
+        legFRRef={eleLegFRRef}
+        legBLRef={eleLegBLRef}
+        legBRRef={eleLegBRRef}
+      />
+
+      {/* Atmospheric Golden Sparkles */}
       <points ref={dustRef} geometry={dustGeo} position={[0, 0, 0.9]}>
         <pointsMaterial
           size={0.045}

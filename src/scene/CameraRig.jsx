@@ -6,6 +6,7 @@ import { PHASES, OPENING_STAGES } from '../config/phases';
 import { MEMORIES } from '../data/memories';
 import { JOURNEY_MILESTONES, journeyTrainState } from '../data/journey';
 import { SPECIAL_QUALITIES, getCircularCameraPose, museumCameraState } from '../data/specialQualities';
+import { wonderlandGateState } from './opening/RoyalGoldenDoorIntro';
 import { WORLD_ZONES } from '../data/littleWorld';
 import { FRIENDSHIP_PROMISES } from '../data/promises';
 import { useExperience } from '../context/ExperienceContext';
@@ -423,6 +424,31 @@ export default function CameraRig() {
       const [lx, ly, lz] = museumCameraState.lookAt;
       const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
 
+      basePos.current.set(cx, cy, cz);
+      tempLookVec.set(lx, ly, lz);
+      targetLookAt.current.lerp(tempLookVec, followSmooth);
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, cx, followSmooth);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, cy, followSmooth);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, cz, followSmooth);
+      camera.lookAt(targetLookAt.current);
+      return;
+    }
+
+    if (currentPhase === PHASES.OPENING && openingStage === OPENING_STAGES.DOOR_OPENING) {
+      const startZ = isSmallPhone ? 9.5 : isMobile ? 8.7 : 7.6;
+      const startY = isSmallPhone ? 0.95 : isMobile ? 1.0 : 1.05;
+      const endZ = isMobile ? 4.9 : 4.4;
+      const endY = 1.35;
+      const gp = prefersReducedMotion ? 1 : wonderlandGateState.cameraProgress;
+
+      const cx = 0;
+      const cy = THREE.MathUtils.lerp(startY, endY, gp);
+      const cz = THREE.MathUtils.lerp(startZ, endZ, gp);
+      const lx = 0;
+      const ly = THREE.MathUtils.lerp(0.85, 0.45, gp);
+      const lz = THREE.MathUtils.lerp(3.35, 1.2, gp);
+
+      const followSmooth = prefersReducedMotion ? 1 : 1 - Math.exp(-7.5 * dt);
       basePos.current.set(cx, cy, cz);
       tempLookVec.set(lx, ly, lz);
       targetLookAt.current.lerp(tempLookVec, followSmooth);
