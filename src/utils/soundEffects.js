@@ -272,3 +272,170 @@ export function playDoorUnlock(enabled = true) {
     osc.stop(now + 1.45 + idx * 0.09);
   });
 }
+
+/**
+ * Resumes the shared Web Audio context inside a direct user gesture so
+ * subsequent elephant trumpets, eating sounds, and speech play reliably.
+ */
+export function unlockSoundEffects() {
+  getAudioContext();
+}
+
+/**
+ * Cute, natural baby elephant trumpet synthesized via Web Audio formant filtering.
+ * @param {'full' | 'short'} variant - 'full' for gate pushes & leaving; 'short' for attention.
+ */
+export function playElephantTrumpet(variant = 'full') {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const dur = variant === 'short' ? 0.34 : 0.62;
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc1.type = 'sawtooth';
+  osc2.type = 'triangle';
+
+  // Rising-and-settling cute baby elephant pitch contour
+  osc1.frequency.setValueAtTime(280, now);
+  osc1.frequency.exponentialRampToValueAtTime(variant === 'short' ? 540 : 620, now + dur * 0.32);
+  osc1.frequency.exponentialRampToValueAtTime(360, now + dur);
+
+  osc2.frequency.setValueAtTime(140, now);
+  osc2.frequency.exponentialRampToValueAtTime(variant === 'short' ? 270 : 310, now + dur * 0.32);
+  osc2.frequency.exponentialRampToValueAtTime(180, now + dur);
+
+  // Subtle brassy vibrato
+  lfo.frequency.setValueAtTime(14, now);
+  lfoGain.gain.setValueAtTime(16, now);
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc1.frequency);
+
+  filter.type = 'bandpass';
+  filter.Q.setValueAtTime(2.6, now);
+  filter.frequency.setValueAtTime(480, now);
+  filter.frequency.exponentialRampToValueAtTime(980, now + dur * 0.35);
+  filter.frequency.exponentialRampToValueAtTime(620, now + dur);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.14, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.1, now + dur * 0.65);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  lfo.start(now);
+  osc1.stop(now + dur + 0.03);
+  osc2.stop(now + dur + 0.03);
+  lfo.stop(now + dur + 0.03);
+}
+
+/**
+ * Cute, natural banana-eating munch sound (3 soft rhythmic chews).
+ */
+export function playElephantEat() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  [0, 0.19, 0.38].forEach((offset, idx) => {
+    const t0 = now + offset;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240 + idx * 18, t0);
+    osc.frequency.exponentialRampToValueAtTime(115, t0 + 0.13);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(880, t0);
+
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(t0);
+    osc.stop(t0 + 0.16);
+  });
+}
+
+let activeSpeechTimer = null;
+
+/**
+ * Speaks "Hey! Can you give me a banana, please?" in a cute baby-elephant style voice,
+ * invoking onDone exactly once when speaking completes (with safe fallback timeout).
+ */
+export function speakElephantRequest(onDone) {
+  if (typeof window === 'undefined') {
+    onDone?.();
+    return;
+  }
+  if (activeSpeechTimer) {
+    clearTimeout(activeSpeechTimer);
+    activeSpeechTimer = null;
+  }
+
+  let finished = false;
+  const completeOnce = () => {
+    if (finished) return;
+    finished = true;
+    if (activeSpeechTimer) {
+      clearTimeout(activeSpeechTimer);
+      activeSpeechTimer = null;
+    }
+    onDone?.();
+  };
+
+  if ('speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance('Hey! Can you give me a banana, please?');
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => /en/i.test(v.lang) && /(aria|samantha|zira|google|female|child)/i.test(v.name)) ||
+        voices.find((v) => /en/i.test(v.lang));
+      if (preferred) utter.voice = preferred;
+      utter.lang = 'en-US';
+      utter.pitch = 1.48;
+      utter.rate = 0.94;
+      utter.volume = 1.0;
+      utter.onend = completeOnce;
+      utter.onerror = completeOnce;
+      window.speechSynthesis.speak(utter);
+      activeSpeechTimer = setTimeout(completeOnce, 3200);
+      return;
+    } catch {
+      // Fall through to safe timer
+    }
+  }
+  activeSpeechTimer = setTimeout(completeOnce, 2200);
+}
+
+export function cancelElephantSpeech() {
+  if (activeSpeechTimer) {
+    clearTimeout(activeSpeechTimer);
+    activeSpeechTimer = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore
+    }
+  }
+}

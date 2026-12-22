@@ -4,7 +4,7 @@ import { OPENING_STAGES } from '../../config/phases';
 import { useExperience } from '../../context/ExperienceContext';
 import { useAmbientAudio } from '../../hooks/useAmbientAudio';
 import { useBlowDetection } from '../../hooks/useBlowDetection';
-import { playCakeCut, playCandleExtinguish, playDoorUnlock } from '../../utils/soundEffects';
+import { playCakeCut, playCandleExtinguish, playDoorUnlock, unlockSoundEffects } from '../../utils/soundEffects';
 import {
   playMascotSpeech,
   startDanceInstrumental,
@@ -44,7 +44,8 @@ export default function BirthdayOpeningController() {
   const [showWelcomeMascotText, setShowWelcomeMascotText] = useState(false);
   const [mascotCaption, setMascotCaption] = useState(null);
   const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
-  const [showBananaPrompt, setShowBananaPrompt] = useState(false);
+  const [showBananaBubble, setShowBananaBubble] = useState(false);
+  const [showThrowBananaBtn, setShowThrowBananaBtn] = useState(false);
   const [bananaThrown, setBananaThrown] = useState(false);
   const celebrationTimersRef = useRef([]);
 
@@ -91,18 +92,21 @@ export default function BirthdayOpeningController() {
 
   useEffect(() => {
     const onBananaPrompt = (e) => {
-      const show = Boolean(e.detail?.show);
-      setShowBananaPrompt(show);
-      if (show) setBananaThrown(false);
+      const showBubble = Boolean(e.detail?.showBubble);
+      const showButton = Boolean(e.detail?.showButton);
+      setShowBananaBubble(showBubble);
+      setShowThrowBananaBtn(showButton);
+      if (showBubble && !showButton) setBananaThrown(false);
     };
     window.addEventListener('wonderland:banana-prompt', onBananaPrompt);
     return () => window.removeEventListener('wonderland:banana-prompt', onBananaPrompt);
   }, []);
 
   const handleThrowBanana = () => {
-    if (bananaThrown) return;
+    if (bananaThrown || !showThrowBananaBtn) return;
     setBananaThrown(true);
-    setShowBananaPrompt(false);
+    setShowBananaBubble(false);
+    setShowThrowBananaBtn(false);
     window.dispatchEvent(new CustomEvent('wonderland:throw-banana'));
   };
 
@@ -258,6 +262,7 @@ export default function BirthdayOpeningController() {
 
   const handleOpenRoyalDoors = () => {
     unlockBirthdayVoice();
+    unlockSoundEffects();
     if (!isAudioEnabled) {
       toggleAudio();
     }
@@ -464,17 +469,19 @@ export default function BirthdayOpeningController() {
         </div>
       )}
 
-      {/* Elephant Banana Prompt & Interactive "THROW BANANA 🍌" Button */}
-      {openingStage === OPENING_STAGES.DOOR_OPENING && showBananaPrompt && !bananaThrown && (
+      {/* Elephant Banana Speech Bubble & Delayed "THROW BANANA 🍌" Button */}
+      {openingStage === OPENING_STAGES.DOOR_OPENING && showBananaBubble && !bananaThrown && (
         <div className="elephant-banana-prompt" aria-live="polite">
-          <div className="elephant-speech-bubble">Can I have a banana? 🍌</div>
-          <button
-            type="button"
-            className="enter-world-btn throw-banana-btn"
-            onClick={handleThrowBanana}
-          >
-            <span>THROW BANANA 🍌</span>
-          </button>
+          <div className="elephant-speech-bubble">Hey! Can you give me a banana, please?</div>
+          {showThrowBananaBtn && (
+            <button
+              type="button"
+              className="enter-world-btn throw-banana-btn"
+              onClick={handleThrowBanana}
+            >
+              <span>THROW BANANA 🍌</span>
+            </button>
+          )}
         </div>
       )}
 

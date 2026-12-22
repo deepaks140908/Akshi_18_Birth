@@ -5,6 +5,12 @@ import * as THREE from 'three';
 import { THEME } from '../../config/theme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { createSeededRandom } from '../../utils/random';
+import {
+  cancelElephantSpeech,
+  playElephantEat,
+  playElephantTrumpet,
+  speakElephantRequest,
+} from '../../utils/soundEffects';
 import BabyElephant3D from './BabyElephant3D';
 
 function easeInOutCubic(p) {
@@ -149,6 +155,13 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const openTimeRef = useRef(0);
   const bananaTimeRef = useRef(0);
   const stageRef = useRef('IDLE'); // 'IDLE' | 'OPENING_GATE' | 'ASKING_BANANA' | 'BANANA_SEQUENCE'
+  const soundFlagsRef = useRef({
+    door1: false,
+    door2: false,
+    attention: false,
+    eat: false,
+    leave: false,
+  });
   const completedRef = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
@@ -252,13 +265,17 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     openTimeRef.current = 0;
     bananaTimeRef.current = 0;
     stageRef.current = isOpening ? 'OPENING_GATE' : 'IDLE';
+    soundFlagsRef.current = { door1: false, door2: false, attention: false, eat: false, leave: false };
     completedRef.current = false;
     wonderlandGateState.cameraProgress = 0;
-    window.dispatchEvent(new CustomEvent('wonderland:banana-prompt', { detail: { show: false } }));
+    window.dispatchEvent(
+      new CustomEvent('wonderland:banana-prompt', { detail: { showBubble: false, showButton: false } })
+    );
 
     if (bananaRef.current) bananaRef.current.visible = false;
 
     if (!isOpening) {
+      cancelElephantSpeech();
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 0;
       if (emergingLightRef.current) emergingLightRef.current.intensity = 0.25;
@@ -274,7 +291,9 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       return () => clearTimeout(t);
     }
 
-    return undefined;
+    return () => {
+      cancelElephantSpeech();
+    };
   }, [isOpening, visible, prefersReducedMotion, onOpenComplete]);
 
   useFrame(({ clock }, delta) => {
@@ -372,6 +391,10 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         THREE.MathUtils.lerp(0.15, 0.35, reach)
       );
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.85 * push;
+      if (push > 0.02 && !soundFlagsRef.current.door1) {
+        soundFlagsRef.current.door1 = true;
+        playElephantTrumpet('full');
+      }
       if (emergingLightRef.current) emergingLightRef.current.intensity = 0.25 + push * 2.1;
     }
     // 2.85..4.35s: Repositions toward right door & pushes second door outward using trunk
@@ -391,12 +414,16 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       setTrunk(-0.95, -0.3, 0.35);
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = -1.85;
       if (rightDoorRef.current) rightDoorRef.current.rotation.y = 1.85 * pushRight;
+      if (pushRight > 0.02 && !soundFlagsRef.current.door2) {
+        soundFlagsRef.current.door2 = true;
+        playElephantTrumpet('full');
+      }
       if (emergingLightRef.current) emergingLightRef.current.intensity = 2.35 + pushRight * 2.4;
       if (raysRef.current) {
         raysRef.current.scale.setScalar(0.01 + pushRight * 0.99);
       }
     }
-    // 4.35..5.1s: Elephant turns to face visitor & pauses to ask for a banana!
+    // 4.35..5.1s: Elephant turns to face visitor, plays attention trumpet, then speaks!
     else if (stageRef.current === 'OPENING_GATE') {
       const p = Math.min(1, (st - 4.35) / 0.75);
       const turn = easeInOutCubic(p);
@@ -416,7 +443,27 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
       );
       if (p >= 1) {
         stageRef.current = 'ASKING_BANANA';
-        window.dispatchEvent(new CustomEvent('wonderland:banana-prompt', { detail: { show: true } }));
+        if (!soundFlagsRef.current.attention) {
+          soundFlagsRef.current.attention = true;
+          playElephantTrumpet('short');
+          setTimeout(() => {
+            if (stageRef.current !== 'ASKING_BANANA') return;
+            window.dispatchEvent(
+              new CustomEvent('wonderland:banana-prompt', {
+                detail: { showBubble: true, showButton: false },
+              })
+            );
+            speakElephantRequest(() => {
+              if (stageRef.current === 'ASKING_BANANA') {
+                window.dispatchEvent(
+                  new CustomEvent('wonderland:banana-prompt', {
+                    detail: { showBubble: true, showButton: true },
+                  })
+                );
+              }
+            });
+          }, 420);
+        }
       }
     }
     // Paused waiting for visitor to click "THROW BANANA 🍌"
@@ -490,6 +537,10 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
             THREE.MathUtils.lerp(2.45, 2.15, toMouth)
           );
         }
+        if (p >= 0.48 && !soundFlagsRef.current.eat) {
+          soundFlagsRef.current.eat = true;
+          playElephantEat();
+        }
         if (eleHeadRef.current) {
           const chew = p >= 0.45 ? Math.sin((p - 0.45) * Math.PI * 6) * 0.08 : 0;
           eleHeadRef.current.rotation.set(0.12 * (1 - toMouth) + chew, 0, chew * 0.4);
@@ -508,9 +559,13 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         );
         if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.14 * p, 0, cheer * 0.5);
       }
-      // 4.3..6.5s: Elephant steps to the right side clearing pathway; camera enters Wonderland!
+      // 4.3..6.5s: Elephant walks away to side with one leaving trumpet sound; camera enters Wonderland!
       else {
         const p = Math.min(1, (bt - 4.3) / 2.2);
+        if (!soundFlagsRef.current.leave) {
+          soundFlagsRef.current.leave = true;
+          playElephantTrumpet('full');
+        }
         const stepAside = easeInOutCubic(Math.min(1, p * 1.45));
         if (eleRootRef.current) {
           eleRootRef.current.position.set(
