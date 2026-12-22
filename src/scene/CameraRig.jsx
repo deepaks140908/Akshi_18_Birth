@@ -18,7 +18,7 @@ import { useViewport } from '../hooks/useViewport';
  * responsive mobile/tablet/orientation framing, and subtle pointer parallax.
  */
 export default function CameraRig() {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const { isMobile, isSmallPhone, isTablet, isLandscape } = useViewport();
   const {
     currentPhase,
@@ -139,19 +139,34 @@ export default function CameraRig() {
         isFocused: false,
       };
     }
-    if (currentPhase === PHASES.MEMORIES && selectedMemoryIndex !== null) {
-      const mem = MEMORIES[selectedMemoryIndex];
-      if (mem) {
-        return {
-          position: [
-            mem.position[0] * 0.72,
-            mem.position[1] + 0.35,
-            mem.position[2] + (isMobile ? 4.2 : 3.2),
-          ],
-          target: [mem.position[0], mem.position[1], mem.position[2]],
-          isFocused: true,
-        };
+    if (currentPhase === PHASES.MEMORIES) {
+      if (selectedMemoryIndex !== null) {
+        const mem = MEMORIES[selectedMemoryIndex];
+        if (mem) {
+          return {
+            position: [
+              mem.position[0] * 0.72,
+              mem.position[1] + 0.35,
+              mem.position[2] + (isMobile ? 4.2 : 3.2),
+            ],
+            target: [mem.position[0], mem.position[1], mem.position[2]],
+            isFocused: true,
+          };
+        }
       }
+      return {
+        position: isSmallPhone
+          ? [0, 1.78, 2.4]
+          : isMobile
+            ? isLandscape
+              ? [0, 1.55, -2.6]
+              : [0, 1.72, 1.6]
+            : isTablet
+              ? [0, 1.56, -1.8]
+              : [0, 1.48, -3.4],
+        target: [0, isMobile && !isLandscape ? 0.68 : 0.72, -12.1],
+        isFocused: false,
+      };
     }
     if (currentPhase === PHASES.JOURNEY) {
       const idx = selectedMilestoneIndex !== null ? selectedMilestoneIndex : journeyStationIndex;
@@ -280,20 +295,32 @@ export default function CameraRig() {
     isLandscape,
   ]);
 
-  // Adapt FOV on narrow portrait phones so wide 3D scenes stay framed
+  // Sync aspect ratio on resize and adapt FOV per viewport/phase so scenes never stretch
   useEffect(() => {
-    const targetFov = isSmallPhone
+    const aspect = size.width / Math.max(size.height, 1);
+    const memoriesFov = isSmallPhone ? 50 : isMobile ? (isLandscape ? 40 : 48) : 38;
+    const defaultFov = isSmallPhone
       ? 56
       : isMobile
         ? isLandscape
           ? 44
           : 52
         : phaseConfig.fov || 42;
+    const targetFov = currentPhase === PHASES.MEMORIES ? memoriesFov : defaultFov;
+
+    let needsUpdate = false;
+    if (Math.abs(camera.aspect - aspect) > 0.001) {
+      camera.aspect = aspect;
+      needsUpdate = true;
+    }
     if (camera.fov !== targetFov) {
       camera.fov = targetFov;
+      needsUpdate = true;
+    }
+    if (needsUpdate) {
       camera.updateProjectionMatrix();
     }
-  }, [camera, isMobile, isSmallPhone, isLandscape, phaseConfig.fov]);
+  }, [camera, size.width, size.height, isMobile, isSmallPhone, isLandscape, currentPhase, phaseConfig.fov]);
 
   useEffect(() => {
     if (currentPhase === PHASES.JOURNEY && isTrainTravelling) {
