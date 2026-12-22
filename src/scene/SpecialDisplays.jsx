@@ -4,6 +4,11 @@ import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import RealisticPrincess3D from './RealisticPrincess3D';
+import {
+  RealisticMother3D,
+  RealisticSon3D,
+  useMotherSonTextures,
+} from './RealisticMotherSon3D';
 
 function easeInOutCubic(p) {
   const c = THREE.MathUtils.clamp(p, 0, 1);
@@ -397,6 +402,7 @@ const BeautifulHeartExhibit = memo(function BeautifulHeartExhibit({ isActive, is
  */
 const SecondMotherExhibit = memo(function SecondMotherExhibit({ isActive, isSceneActive }) {
   const prefersReducedMotion = useReducedMotion();
+  const motherSonTextures = useMotherSonTextures();
 
   const motherHeadRef = useRef(null);
   const mArmLRef = useRef(null);
@@ -646,77 +652,15 @@ const SecondMotherExhibit = memo(function SecondMotherExhibit({ isActive, isScen
           </mesh>
         ))}
 
-        {/* Mother Character Seated Naturally */}
-        <group position={[0.03, 0.16, 0]} rotation={[0, 0.38, 0]} scale={0.58}>
-          {/* Seated Lower Dress / Saree */}
-          <RoundedBox args={[0.24, 0.16, 0.22]} radius={0.04} position={[0, 0.08, 0.05]}>
-            <meshStandardMaterial color="#1F6A5B" roughness={0.75} />
-          </RoundedBox>
-          {/* Torso + Gold-Bordered Maroon Pallu Drape */}
-          <RoundedBox args={[0.24, 0.34, 0.15]} radius={0.05} position={[0, 0.3, 0]}>
-            <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
-          </RoundedBox>
-          <mesh position={[-0.02, 0.31, 0.078]} rotation={[0, 0, -0.32]}>
-            <boxGeometry args={[0.1, 0.34, 0.015]} />
-            <meshStandardMaterial color="#7A2E3B" roughness={0.7} />
-          </mesh>
-          <mesh position={[-0.05, 0.31, 0.082]} rotation={[0, 0, -0.32]}>
-            <boxGeometry args={[0.018, 0.34, 0.016]} />
-            <meshStandardMaterial color="#D6B779" metalness={0.55} roughness={0.35} />
-          </mesh>
-          {/* Head + Hair Bun + Caring Smile */}
-          <group ref={motherHeadRef} position={[0, 0.59, 0.01]}>
-            <mesh>
-              <sphereGeometry args={[0.125, 14, 12]} />
-              <meshStandardMaterial color="#D9A782" roughness={0.68} />
-            </mesh>
-            <mesh position={[0, 0.035, -0.015]} scale={[1.04, 0.96, 1.04]}>
-              <sphereGeometry args={[0.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
-              <meshStandardMaterial color="#1E1816" roughness={0.82} />
-            </mesh>
-            <mesh position={[0, -0.02, -0.125]}>
-              <sphereGeometry args={[0.058, 10, 8]} />
-              <meshStandardMaterial color="#1E1816" roughness={0.82} />
-            </mesh>
-            {[-0.04, 0.04].map((ex, idx) => (
-              <group key={idx} position={[ex, 0.012, 0.112]}>
-                <mesh>
-                  <sphereGeometry args={[0.014, 8, 8]} />
-                  <meshBasicMaterial color="#181210" />
-                </mesh>
-                <mesh ref={idx === 0 ? mLidLRef : mLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
-                  <sphereGeometry args={[0.015, 8, 8]} />
-                  <meshStandardMaterial color="#D9A782" roughness={0.68} />
-                </mesh>
-              </group>
-            ))}
-            <mesh position={[0, -0.038, 0.115]} rotation={[0.1, 0, Math.PI]}>
-              <torusGeometry args={[0.024, 0.0045, 6, 12, Math.PI]} />
-              <meshStandardMaterial color="#7A463B" roughness={0.6} />
-            </mesh>
-          </group>
-          {/* Left & Right Arms */}
-          <group ref={mArmLRef} position={[-0.16, 0.42, 0]}>
-            <mesh position={[0, -0.12, 0]}>
-              <capsuleGeometry args={[0.042, 0.19, 4, 8]} />
-              <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
-            </mesh>
-            <mesh position={[0, -0.26, 0.03]}>
-              <capsuleGeometry args={[0.034, 0.14, 4, 8]} />
-              <meshStandardMaterial color="#D9A782" roughness={0.68} />
-            </mesh>
-          </group>
-          <group ref={mArmRRef} position={[0.16, 0.42, 0]}>
-            <mesh position={[0, -0.12, 0]}>
-              <capsuleGeometry args={[0.042, 0.19, 4, 8]} />
-              <meshStandardMaterial color="#1F6A5B" roughness={0.72} />
-            </mesh>
-            <mesh position={[0, -0.26, 0.03]}>
-              <capsuleGeometry args={[0.034, 0.14, 4, 8]} />
-              <meshStandardMaterial color="#D9A782" roughness={0.68} />
-            </mesh>
-          </group>
-        </group>
+        {/* Realistic Adult Indian Mother Seated Naturally */}
+        <RealisticMother3D
+          textures={motherSonTextures}
+          motherHeadRef={motherHeadRef}
+          mArmLRef={mArmLRef}
+          mArmRRef={mArmRRef}
+          mLidLRef={mLidLRef}
+          mLidRRef={mLidRRef}
+        />
       </group>
 
       {/* Right Chair */}
@@ -740,74 +684,18 @@ const SecondMotherExhibit = memo(function SecondMotherExhibit({ isActive, isScen
         ))}
       </group>
 
-      {/* Son Character (Walks in & Sits Beside Mother) */}
-      <group ref={sonRef} position={[0.56, 0, 0.02]} rotation={[0, -0.55, 0]} scale={0.56}>
-        {/* Articulated Legs */}
-        <group ref={sLegLRef} position={[-0.075, 0.36, 0]}>
-          <mesh position={[0, -0.17, 0]}>
-            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
-            <meshStandardMaterial color="#262C3A" roughness={0.78} />
-          </mesh>
-        </group>
-        <group ref={sLegRRef} position={[0.075, 0.36, 0]}>
-          <mesh position={[0, -0.17, 0]}>
-            <capsuleGeometry args={[0.052, 0.26, 4, 8]} />
-            <meshStandardMaterial color="#262C3A" roughness={0.78} />
-          </mesh>
-        </group>
-        {/* Casual Shirt Torso */}
-        <RoundedBox args={[0.25, 0.34, 0.15]} radius={0.05} position={[0, 0.54, 0]}>
-          <meshStandardMaterial color="#4A7499" roughness={0.72} />
-        </RoundedBox>
-        {/* Head + Happy Smile */}
-        <group ref={sonHeadRef} position={[0, 0.83, 0.01]}>
-          <mesh>
-            <sphereGeometry args={[0.12, 14, 12]} />
-            <meshStandardMaterial color="#D9A782" roughness={0.68} />
-          </mesh>
-          <mesh position={[0, 0.035, -0.015]} scale={[1.04, 0.96, 1.04]}>
-            <sphereGeometry args={[0.123, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
-            <meshStandardMaterial color="#241D1A" roughness={0.82} />
-          </mesh>
-          {[-0.04, 0.04].map((ex, idx) => (
-            <group key={idx} position={[ex, 0.012, 0.108]}>
-              <mesh>
-                <sphereGeometry args={[0.014, 8, 8]} />
-                <meshBasicMaterial color="#181210" />
-              </mesh>
-              <mesh ref={idx === 0 ? sLidLRef : sLidRRef} position={[0, 0.002, 0.004]} scale={[1, 0.08, 1]}>
-                <sphereGeometry args={[0.015, 8, 8]} />
-                <meshStandardMaterial color="#D9A782" roughness={0.68} />
-              </mesh>
-            </group>
-          ))}
-          <mesh position={[0, -0.036, 0.111]} rotation={[0.1, 0, Math.PI]}>
-            <torusGeometry args={[0.022, 0.0045, 6, 12, Math.PI]} />
-            <meshStandardMaterial color="#7A463B" roughness={0.6} />
-          </mesh>
-        </group>
-        {/* Arms */}
-        <group ref={sArmLRef} position={[-0.16, 0.66, 0]}>
-          <mesh position={[0, -0.11, 0]}>
-            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
-            <meshStandardMaterial color="#4A7499" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, -0.24, 0.02]}>
-            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
-            <meshStandardMaterial color="#D9A782" roughness={0.68} />
-          </mesh>
-        </group>
-        <group ref={sArmRRef} position={[0.16, 0.66, 0]}>
-          <mesh position={[0, -0.11, 0]}>
-            <capsuleGeometry args={[0.04, 0.18, 4, 8]} />
-            <meshStandardMaterial color="#4A7499" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, -0.24, 0.02]}>
-            <capsuleGeometry args={[0.032, 0.13, 4, 8]} />
-            <meshStandardMaterial color="#D9A782" roughness={0.68} />
-          </mesh>
-        </group>
-      </group>
+      {/* Realistic Young Adult Indian Son (Walks in & Sits Beside Mother) */}
+      <RealisticSon3D
+        textures={motherSonTextures}
+        sonRef={sonRef}
+        sonHeadRef={sonHeadRef}
+        sArmLRef={sArmLRef}
+        sArmRRef={sArmRRef}
+        sLegLRef={sLegLRef}
+        sLegRRef={sLegRRef}
+        sLidLRef={sLidLRef}
+        sLidRRef={sLidRRef}
+      />
     </group>
   );
 });
