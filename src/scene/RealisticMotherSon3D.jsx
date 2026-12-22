@@ -35,6 +35,36 @@ function createSculptedHumanGeometries() {
   ];
   const maleHeadGeo = new THREE.LatheGeometry(maleHeadPts, 24);
 
+  // Helper to build exact-fit full-coverage hair shells (crown + back/sides) from a head profile
+  const buildHairGeos = (headPts, offsetR = 0.0075, offsetY = 0.006, backPhiStart = 0.36 * Math.PI) => {
+    const crownPts = [
+      new THREE.Vector2(headPts[5].x + offsetR, 0.048),
+      ...headPts.slice(5).map((p) => new THREE.Vector2(p.x === 0 ? 0 : p.x + offsetR, p.y + offsetY)),
+    ];
+    const crownGeo = new THREE.LatheGeometry(crownPts, 24);
+
+    const backPts = [
+      new THREE.Vector2(headPts[2].x + offsetR, headPts[2].y),
+      ...headPts.slice(3).map((p) => new THREE.Vector2(p.x === 0 ? 0 : p.x + offsetR, p.y + offsetY)),
+    ];
+    const backPhiLength = Math.PI * 2 - backPhiStart * 2;
+    const backGeo = new THREE.LatheGeometry(backPts, 24, backPhiStart, backPhiLength);
+    return { crownGeo, backGeo };
+  };
+
+  const { crownGeo: femaleCrownHairGeo, backGeo: femaleBackHairGeo } = buildHairGeos(
+    femaleHeadPts,
+    0.0075,
+    0.006,
+    0.35 * Math.PI
+  );
+  const { crownGeo: maleCrownHairGeo, backGeo: maleBackHairGeo } = buildHairGeos(
+    maleHeadPts,
+    0.0075,
+    0.006,
+    0.38 * Math.PI
+  );
+
   // 3. Sculpted Female Torso (hips -> tailored waist -> chest -> shoulders)
   const femaleTorsoPts = [
     new THREE.Vector2(0.0, 0.0),
@@ -93,6 +123,10 @@ function createSculptedHumanGeometries() {
   return {
     femaleHeadGeo,
     maleHeadGeo,
+    femaleCrownHairGeo,
+    femaleBackHairGeo,
+    maleCrownHairGeo,
+    maleBackHairGeo,
     femaleTorsoGeo,
     maleTorsoGeo,
     palluGeo,
@@ -235,6 +269,10 @@ export function useMotherSonTextures() {
     return () => {
       assets.femaleHeadGeo.dispose();
       assets.maleHeadGeo.dispose();
+      assets.femaleCrownHairGeo.dispose();
+      assets.femaleBackHairGeo.dispose();
+      assets.maleCrownHairGeo.dispose();
+      assets.maleBackHairGeo.dispose();
       assets.femaleTorsoGeo.dispose();
       assets.maleTorsoGeo.dispose();
       assets.palluGeo.dispose();
@@ -264,10 +302,11 @@ export const RealisticMother3D = memo(function RealisticMother3D({
 }) {
   const {
     femaleHeadGeo,
+    femaleCrownHairGeo,
+    femaleBackHairGeo,
     femaleTorsoGeo,
     palluGeo,
     browGeo,
-    hairLockGeo,
     skinTex,
     irisTex,
     hairTex,
@@ -400,48 +439,32 @@ export const RealisticMother3D = memo(function RealisticMother3D({
           <meshStandardMaterial color="#B56B65" roughness={0.42} />
         </mesh>
 
-        {/* Full-Coverage Neat Indian Black Hair (Zero Bald Patches) */}
-        {/* Crown + Back Scalp Shell extending down to nape */}
-        <mesh position={[0, 0.022, -0.016]} rotation={[-0.26, 0, 0]} scale={[0.98, 1.06, 1.05]}>
-          <sphereGeometry args={[0.098, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.72]} />
-          <meshStandardMaterial map={hairTex} roughness={0.72} />
+        {/* Full-Coverage Neat Indian Black Hair (Exact-Fit Lathe Shells, Zero Bald Patches) */}
+        <mesh geometry={femaleCrownHairGeo} scale={[0.96, 1.0, 1.0]}>
+          <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
         </mesh>
-        {/* Lower Nape Coverage */}
-        <mesh position={[0, -0.038, -0.052]} scale={[0.9, 0.85, 0.72]}>
-          <sphereGeometry args={[0.068, 14, 10]} />
-          <meshStandardMaterial map={hairTex} roughness={0.74} />
+        <mesh geometry={femaleBackHairGeo} scale={[0.96, 1.0, 1.0]}>
+          <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
         </mesh>
-        {/* Center-Parted Front Hair Waves Hugging Forehead & Temples */}
-        {[-0.036, 0.036].map((hx, idx) => (
+        {/* Center-Parted Front Hairline Waves */}
+        {[-0.032, 0.032].map((hx, idx) => (
           <mesh
             key={hx}
-            position={[hx, 0.072, 0.048]}
-            rotation={[0.38, idx === 0 ? 0.32 : -0.32, idx === 0 ? 0.24 : -0.24]}
-            scale={[1.25, 0.58, 0.85]}
+            position={[hx, 0.068, 0.056]}
+            rotation={[0.36, idx === 0 ? 0.34 : -0.34, idx === 0 ? 0.22 : -0.22]}
+            scale={[1.25, 0.55, 0.78]}
           >
-            <sphereGeometry args={[0.038, 12, 10]} />
-            <meshStandardMaterial map={hairTex} roughness={0.72} />
-          </mesh>
-        ))}
-        {/* Side Hair Sweeps Tucked Behind Ears */}
-        {[-0.076, 0.076].map((sx, idx) => (
-          <mesh
-            key={sx}
-            position={[sx, 0.016, -0.016]}
-            rotation={[0.18, 0, idx === 0 ? 0.16 : -0.16]}
-            scale={[0.62, 1.15, 0.95]}
-          >
-            <sphereGeometry args={[0.034, 10, 8]} />
-            <meshStandardMaterial map={hairTex} roughness={0.72} />
+            <sphereGeometry args={[0.032, 12, 10]} />
+            <meshStandardMaterial map={hairTex} roughness={0.74} />
           </mesh>
         ))}
         {/* Neat Low Traditional Bun + Jasmine Gajra */}
-        <mesh position={[0, -0.032, -0.105]}>
-          <sphereGeometry args={[0.048, 14, 10]} />
+        <mesh position={[0, -0.028, -0.102]}>
+          <sphereGeometry args={[0.046, 14, 10]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        <mesh position={[0, 0.002, -0.095]} rotation={[0.42, 0, 0]}>
-          <torusGeometry args={[0.04, 0.0055, 5, 14, Math.PI]} />
+        <mesh position={[0, 0.004, -0.092]} rotation={[0.42, 0, 0]}>
+          <torusGeometry args={[0.038, 0.0055, 5, 14, Math.PI]} />
           <meshStandardMaterial color="#FFF7EC" roughness={0.58} />
         </mesh>
       </group>
@@ -500,7 +523,17 @@ export const RealisticSon3D = memo(function RealisticSon3D({
   sLidLRef,
   sLidRRef,
 }) {
-  const { maleHeadGeo, maleTorsoGeo, browGeo, skinTex, irisTex, hairTex, shirtTex } = textures;
+  const {
+    maleHeadGeo,
+    maleCrownHairGeo,
+    maleBackHairGeo,
+    maleTorsoGeo,
+    browGeo,
+    skinTex,
+    irisTex,
+    hairTex,
+    shirtTex,
+  } = textures;
 
   return (
     <group ref={sonRef} position={[0.56, 0, 0.02]} rotation={[0, -0.55, 0]} scale={0.56}>
@@ -609,29 +642,26 @@ export const RealisticSon3D = memo(function RealisticSon3D({
           <meshStandardMaterial color="#AA6760" roughness={0.45} />
         </mesh>
 
-        {/* Full-Coverage Neat Short Black Male Hairstyle (Zero Bald Patches) */}
-        <mesh position={[0, 0.026, -0.014]} rotation={[-0.28, 0, 0]} scale={[1.0, 1.06, 1.04]}>
-          <sphereGeometry args={[0.099, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.68]} />
-          <meshStandardMaterial map={hairTex} roughness={0.74} />
+        {/* Full-Coverage Neat Short Black Male Hairstyle (Exact-Fit Lathe Shells, Zero Bald Patches) */}
+        <mesh geometry={maleCrownHairGeo} scale={[0.98, 1.0, 1.0]}>
+          <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
         </mesh>
-        {/* Lower Back & Nape Hair Coverage */}
-        <mesh position={[0, -0.028, -0.052]} scale={[0.92, 0.85, 0.72]}>
-          <sphereGeometry args={[0.068, 14, 10]} />
-          <meshStandardMaterial map={hairTex} roughness={0.75} />
+        <mesh geometry={maleBackHairGeo} scale={[0.98, 1.0, 1.0]}>
+          <meshStandardMaterial map={hairTex} roughness={0.74} side={THREE.DoubleSide} />
         </mesh>
         {/* Natural Side-Parted Front Hair Volume */}
-        <mesh position={[-0.016, 0.088, 0.034]} rotation={[0.28, 0.22, 0.08]} scale={[1.28, 0.52, 0.85]}>
-          <sphereGeometry args={[0.048, 12, 10]} />
+        <mesh position={[-0.016, 0.088, 0.036]} rotation={[0.26, 0.22, 0.08]} scale={[1.25, 0.5, 0.8]}>
+          <sphereGeometry args={[0.044, 12, 10]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        <mesh position={[0.024, 0.082, 0.03]} rotation={[0.22, -0.25, -0.1]} scale={[1.12, 0.46, 0.8]}>
-          <sphereGeometry args={[0.04, 10, 8]} />
+        <mesh position={[0.024, 0.082, 0.032]} rotation={[0.22, -0.24, -0.1]} scale={[1.1, 0.44, 0.76]}>
+          <sphereGeometry args={[0.036, 10, 8]} />
           <meshStandardMaterial map={hairTex} roughness={0.74} />
         </mesh>
-        {/* Neat Sideburns Framing Ears */}
-        {[-0.082, 0.082].map((sbx) => (
-          <mesh key={sbx} position={[sbx, 0.018, 0.008]} scale={[0.45, 1.15, 0.75]}>
-            <sphereGeometry args={[0.022, 8, 8]} />
+        {/* Neat Tapered Sideburns Framing Ears */}
+        {[-0.084, 0.084].map((sbx) => (
+          <mesh key={sbx} position={[sbx, 0.018, 0.008]} scale={[0.42, 1.15, 0.7]}>
+            <sphereGeometry args={[0.02, 8, 8]} />
             <meshStandardMaterial map={hairTex} roughness={0.75} />
           </mesh>
         ))}
