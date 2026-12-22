@@ -129,6 +129,7 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const emergingLightRef = useRef(null);
   const dustRef = useRef(null);
   const butterflyRefs = useRef([]);
+  const bananaRef = useRef(null);
 
   // Baby Elephant Refs
   const eleRootRef = useRef(null);
@@ -146,6 +147,8 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
   const eleLegBRRef = useRef(null);
 
   const openTimeRef = useRef(0);
+  const bananaTimeRef = useRef(0);
+  const stageRef = useRef('IDLE'); // 'IDLE' | 'OPENING_GATE' | 'ASKING_BANANA' | 'BANANA_SEQUENCE'
   const completedRef = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
@@ -200,6 +203,16 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     return new THREE.TubeGeometry(curve, 24, 0.58, 6, false);
   }, []);
 
+  const bananaGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.08, 0.02, 0),
+      new THREE.Vector3(-0.03, -0.02, 0),
+      new THREE.Vector3(0.03, -0.02, 0),
+      new THREE.Vector3(0.08, 0.025, 0),
+    ]);
+    return new THREE.TubeGeometry(curve, 14, 0.026, 8, false);
+  }, []);
+
   const dustGeo = useMemo(() => {
     const rand = createSeededRandom(318);
     const positions = new Float32Array(particleCount * 3);
@@ -217,15 +230,33 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
     return () => {
       Object.values(materials).forEach((m) => m.dispose());
       interiorPathGeo.dispose();
+      bananaGeo.dispose();
       dustGeo.dispose();
     };
-  }, [materials, interiorPathGeo, dustGeo]);
+  }, [materials, interiorPathGeo, bananaGeo, dustGeo]);
+
+  // Listen for visitor clicking "THROW BANANA 🍌"
+  useEffect(() => {
+    const onThrowBanana = () => {
+      if (stageRef.current === 'ASKING_BANANA') {
+        stageRef.current = 'BANANA_SEQUENCE';
+        bananaTimeRef.current = 0;
+      }
+    };
+    window.addEventListener('wonderland:throw-banana', onThrowBanana);
+    return () => window.removeEventListener('wonderland:throw-banana', onThrowBanana);
+  }, []);
 
   useEffect(() => {
     if (!visible) return undefined;
     openTimeRef.current = 0;
+    bananaTimeRef.current = 0;
+    stageRef.current = isOpening ? 'OPENING_GATE' : 'IDLE';
     completedRef.current = false;
     wonderlandGateState.cameraProgress = 0;
+    window.dispatchEvent(new CustomEvent('wonderland:banana-prompt', { detail: { show: false } }));
+
+    if (bananaRef.current) bananaRef.current.visible = false;
 
     if (!isOpening) {
       if (leftDoorRef.current) leftDoorRef.current.rotation.y = 0;
@@ -366,32 +397,140 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         raysRef.current.scale.setScalar(0.01 + pushRight * 0.99);
       }
     }
-    // 4.35..6.6s: Steps beside open entrance with welcoming trunk gesture; camera glides inside!
-    else {
-      const p = Math.min(1, (st - 4.35) / 2.25);
-      const stepAside = easeInOutCubic(Math.min(1, p * 1.5));
+    // 4.35..5.1s: Elephant turns to face visitor & pauses to ask for a banana!
+    else if (stageRef.current === 'OPENING_GATE') {
+      const p = Math.min(1, (st - 4.35) / 0.75);
+      const turn = easeInOutCubic(p);
       if (eleRootRef.current) {
         eleRootRef.current.position.set(
-          THREE.MathUtils.lerp(0.8, 1.48, stepAside),
+          THREE.MathUtils.lerp(0.8, 0.22, turn),
           -1.61,
-          THREE.MathUtils.lerp(0.92, 1.12, stepAside)
+          THREE.MathUtils.lerp(0.92, 1.0, turn)
         );
-        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(3.12, -0.58, stepAside);
+        eleRootRef.current.rotation.y = THREE.MathUtils.lerp(3.12, -0.1, turn);
       }
-      setWalkLegs(0.18 * (1 - stepAside));
-      const wave = Math.sin(t * 5.2) * 0.14;
+      setWalkLegs(0.16 * (1 - turn));
       setTrunk(
-        THREE.MathUtils.lerp(-1.05, -1.28, stepAside),
-        THREE.MathUtils.lerp(-0.35, -0.55, stepAside),
-        THREE.MathUtils.lerp(0.42, -0.45, stepAside),
-        wave * stepAside
+        THREE.MathUtils.lerp(-0.98, -0.78, turn),
+        THREE.MathUtils.lerp(-0.32, -0.35, turn),
+        THREE.MathUtils.lerp(0.4, -0.25, turn)
       );
-      if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.08 * stepAside, 0, wave * 0.4);
-      wonderlandGateState.cameraProgress = easeInOutCubic(Math.max(0, (p - 0.18) / 0.82));
+      if (p >= 1) {
+        stageRef.current = 'ASKING_BANANA';
+        window.dispatchEvent(new CustomEvent('wonderland:banana-prompt', { detail: { show: true } }));
+      }
+    }
+    // Paused waiting for visitor to click "THROW BANANA 🍌"
+    else if (stageRef.current === 'ASKING_BANANA') {
+      if (eleRootRef.current) {
+        eleRootRef.current.position.set(0.22, -1.61, 1.0);
+        eleRootRef.current.rotation.y = -0.1;
+      }
+      setWalkLegs(0);
+      const beg = Math.sin(t * 3.2) * 0.1;
+      setTrunk(-0.78 + beg, -0.35 + beg * 0.5, -0.25, Math.sin(t * 2.4) * 0.06);
+      if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.06 + Math.sin(t * 2.2) * 0.04, 0, 0);
+    }
+    // Banana Throw -> Pick Up -> Eat -> Happy Gesture -> Step Aside -> Enter Wonderland
+    else if (stageRef.current === 'BANANA_SEQUENCE') {
+      bananaTimeRef.current += dt;
+      const bt = bananaTimeRef.current;
 
-      if (p >= 1 && !completedRef.current) {
-        completedRef.current = true;
-        onOpenComplete?.();
+      // 0.0..1.05s: Banana flies in a smooth arc from visitor's side & lands on ground
+      if (bt < 1.05) {
+        const bp = easeInOutCubic(bt / 1.05);
+        if (bananaRef.current) {
+          bananaRef.current.visible = true;
+          bananaRef.current.position.set(
+            THREE.MathUtils.lerp(0.05, 0.16, bp),
+            THREE.MathUtils.lerp(-0.25, -1.56, bp) + Math.sin(bp * Math.PI) * 1.15,
+            THREE.MathUtils.lerp(3.5, 1.62, bp)
+          );
+          bananaRef.current.rotation.set(bp * Math.PI * 1.4, bp * Math.PI * 2.2, 0.4);
+        }
+        if (eleHeadRef.current) eleHeadRef.current.rotation.set(THREE.MathUtils.lerp(-0.06, 0.22, bp), 0, 0);
+      }
+      // 1.05..2.1s: Elephant notices banana, lowers trunk to ground & picks it up
+      else if (bt < 2.1) {
+        const p = easeInOutCubic((bt - 1.05) / 1.05);
+        const reachDown = p < 0.55 ? easeInOutCubic(p / 0.55) : 1 - easeInOutCubic((p - 0.55) / 0.45);
+        if (eleHeadRef.current) eleHeadRef.current.rotation.set(0.22 * (1 - p * 0.4), 0, 0);
+        setTrunk(
+          THREE.MathUtils.lerp(-0.78, -0.35, reachDown),
+          THREE.MathUtils.lerp(-0.35, 0.18, reachDown),
+          THREE.MathUtils.lerp(-0.25, 0.35, reachDown)
+        );
+        if (bananaRef.current) {
+          bananaRef.current.visible = true;
+          if (p < 0.55) {
+            bananaRef.current.position.set(0.16, -1.56, 1.62);
+          } else {
+            const lift = easeInOutCubic((p - 0.55) / 0.45);
+            bananaRef.current.position.set(
+              THREE.MathUtils.lerp(0.16, 0.18, lift),
+              THREE.MathUtils.lerp(-1.56, -0.95, lift),
+              THREE.MathUtils.lerp(1.62, 1.56, lift)
+            );
+          }
+        }
+      }
+      // 2.1..3.4s: Elephant brings banana to mouth & eats happily
+      else if (bt < 3.4) {
+        const p = (bt - 2.1) / 1.3;
+        const toMouth = easeInOutCubic(Math.min(1, p / 0.42));
+        setTrunk(
+          THREE.MathUtils.lerp(-0.78, -1.45, toMouth),
+          THREE.MathUtils.lerp(-0.35, -1.05, toMouth),
+          THREE.MathUtils.lerp(-0.25, -0.65, toMouth)
+        );
+        if (bananaRef.current) {
+          bananaRef.current.visible = p < 0.48;
+          bananaRef.current.position.set(
+            0.18,
+            THREE.MathUtils.lerp(-0.95, -0.78, toMouth),
+            THREE.MathUtils.lerp(1.56, 1.38, toMouth)
+          );
+        }
+        if (eleHeadRef.current) {
+          const chew = p >= 0.45 ? Math.sin((p - 0.45) * Math.PI * 6) * 0.08 : 0;
+          eleHeadRef.current.rotation.set(0.12 * (1 - toMouth) + chew, 0, chew * 0.4);
+        }
+      }
+      // 3.4..4.3s: Happy trunk raise in cheerful gratitude!
+      else if (bt < 4.3) {
+        const p = easeInOutCubic((bt - 3.4) / 0.9);
+        if (bananaRef.current) bananaRef.current.visible = false;
+        const cheer = Math.sin(t * 7) * 0.1;
+        setTrunk(
+          THREE.MathUtils.lerp(-1.45, -1.65, p),
+          THREE.MathUtils.lerp(-1.05, -0.35, p),
+          THREE.MathUtils.lerp(-0.65, -0.25, p),
+          cheer
+        );
+        if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.14 * p, 0, cheer * 0.5);
+      }
+      // 4.3..6.5s: Elephant steps to the right side clearing pathway; camera enters Wonderland!
+      else {
+        const p = Math.min(1, (bt - 4.3) / 2.2);
+        const stepAside = easeInOutCubic(Math.min(1, p * 1.45));
+        if (eleRootRef.current) {
+          eleRootRef.current.position.set(
+            THREE.MathUtils.lerp(0.22, 1.48, stepAside),
+            -1.61,
+            THREE.MathUtils.lerp(1.0, 1.12, stepAside)
+          );
+          eleRootRef.current.rotation.y = THREE.MathUtils.lerp(-0.1, -0.58, stepAside);
+        }
+        setWalkLegs(0.2 * (1 - stepAside));
+        const wave = Math.sin(t * 5.2) * 0.12;
+        setTrunk(-1.28, -0.55, -0.45, wave * stepAside);
+        if (eleHeadRef.current) eleHeadRef.current.rotation.set(-0.08 * stepAside, 0, wave * 0.35);
+        wonderlandGateState.cameraProgress = easeInOutCubic(Math.max(0, (p - 0.15) / 0.85));
+
+        if (p >= 1 && !completedRef.current) {
+          completedRef.current = true;
+          onOpenComplete?.();
+        }
       }
     }
   });
@@ -620,6 +759,21 @@ const RoyalGoldenDoorIntro = memo(function RoyalGoldenDoorIntro({
         legBLRef={eleLegBLRef}
         legBRRef={eleLegBRRef}
       />
+
+      {/* 3D Banana for Interactive Reward Sequence */}
+      <group ref={bananaRef} visible={false} scale={1.35}>
+        <mesh geometry={bananaGeo}>
+          <meshStandardMaterial color="#F7D24B" roughness={0.42} />
+        </mesh>
+        <mesh position={[-0.082, 0.024, 0]}>
+          <sphereGeometry args={[0.014, 6, 6]} />
+          <meshStandardMaterial color="#5C4028" roughness={0.75} />
+        </mesh>
+        <mesh position={[0.084, 0.032, 0]} rotation={[0, 0, -0.4]}>
+          <cylinderGeometry args={[0.008, 0.012, 0.028, 6]} />
+          <meshStandardMaterial color="#5C4028" roughness={0.75} />
+        </mesh>
+      </group>
 
       {/* Atmospheric Golden Sparkles */}
       <points ref={dustRef} geometry={dustGeo} position={[0, 0, 0.9]}>

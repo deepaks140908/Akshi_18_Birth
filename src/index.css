@@ -243,6 +243,44 @@ body,
   transform: translateX(3px);
 }
 
+.elephant-banana-prompt {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(1.6rem, env(safe-area-inset-bottom, 1rem));
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+  padding-inline: 1rem;
+}
+
+.elephant-speech-bubble {
+  background: rgba(255, 249, 239, 0.96);
+  color: #294b3a;
+  border: 1.5px solid #d8b56d;
+  border-radius: 999px;
+  padding: 0.55rem 1.15rem;
+  font-size: clamp(0.92rem, 2.2vw, 1.05rem);
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(24, 34, 28, 0.18);
+  animation: gentleFloat 2.4s ease-in-out infinite;
+}
+
+.throw-banana-btn {
+  pointer-events: auto;
+  background: linear-gradient(135deg, #ffd78a, #f2b749);
+  color: #294b3a;
+  border-color: #fff4df;
+  box-shadow: 0 10px 28px rgba(242, 183, 73, 0.42);
+}
+
+.throw-banana-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 14px 32px rgba(242, 183, 73, 0.55);
+}
+
 .explore-hint {
   display: inline-flex;
   align-items: center;

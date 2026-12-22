@@ -44,6 +44,8 @@ export default function BirthdayOpeningController() {
   const [showWelcomeMascotText, setShowWelcomeMascotText] = useState(false);
   const [mascotCaption, setMascotCaption] = useState(null);
   const [cakeAnnouncementDone, setCakeAnnouncementDone] = useState(false);
+  const [showBananaPrompt, setShowBananaPrompt] = useState(false);
+  const [bananaThrown, setBananaThrown] = useState(false);
   const celebrationTimersRef = useRef([]);
 
   const allCandlesOut = candlesLit.every((lit) => !lit);
@@ -86,6 +88,23 @@ export default function BirthdayOpeningController() {
     }
     return undefined;
   }, [cakeCutDone, setCakeCelebrationStage, setIsMascotTalking]);
+
+  useEffect(() => {
+    const onBananaPrompt = (e) => {
+      const show = Boolean(e.detail?.show);
+      setShowBananaPrompt(show);
+      if (show) setBananaThrown(false);
+    };
+    window.addEventListener('wonderland:banana-prompt', onBananaPrompt);
+    return () => window.removeEventListener('wonderland:banana-prompt', onBananaPrompt);
+  }, []);
+
+  const handleThrowBanana = () => {
+    if (bananaThrown) return;
+    setBananaThrown(true);
+    setShowBananaPrompt(false);
+    window.dispatchEvent(new CustomEvent('wonderland:throw-banana'));
+  };
 
   useEffect(() => {
     return () => {
@@ -442,6 +461,20 @@ export default function BirthdayOpeningController() {
               <span>CUT THE CAKE</span>
             </button>
           )}
+        </div>
+      )}
+
+      {/* Elephant Banana Prompt & Interactive "THROW BANANA 🍌" Button */}
+      {openingStage === OPENING_STAGES.DOOR_OPENING && showBananaPrompt && !bananaThrown && (
+        <div className="elephant-banana-prompt" aria-live="polite">
+          <div className="elephant-speech-bubble">Can I have a banana? 🍌</div>
+          <button
+            type="button"
+            className="enter-world-btn throw-banana-btn"
+            onClick={handleThrowBanana}
+          >
+            <span>THROW BANANA 🍌</span>
+          </button>
         </div>
       )}
 
